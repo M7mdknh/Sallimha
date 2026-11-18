@@ -58,23 +58,18 @@ def test_a_refused_number_says_why_and_registers_nothing(ops, phone, region, cod
 @pytest.mark.parametrize("fields,code", [
     ({"plate_letters": "اب ث"}, "plate_letter_unknown"), ({"plate_digits": "12345"}, "plate_digits_count"),
     ({"plate_kind": "OTHER", "plate_text": "x"}, "plate_other_invalid"),
-    ({"plate_kind": "NONE", "vehicle_description": "سيارة", "plate_missing_reason": ""}, "reason_required"),
-    ({"plate_kind": "NONE", "vehicle_description": "", "plate_missing_reason": "no plate"}, "vehicle_unidentified")])
+    # ADR-0015: "no plate / unreadable" is no longer offered; a plate is always entered.
+    ({"plate_kind": "NONE", "vehicle_description": "سيارة", "plate_missing_reason": "no plate"}, "plate_required")])
 def test_plate_refusals(ops, fields, code):
     response = intake(login_as(ops.valets[0]), **fields)
     assert response.status_code == 409 and response.json()["code"] == code
     assert not Ticket.objects.exists()
 
 
-def test_other_and_missing_plates(ops):
+def test_other_plates_are_kept_as_written(ops):
     other = intake(login_as(ops.valets[0]), plate_kind="OTHER", plate_text="dxb a 12345")
     ticket = Ticket.objects.get(pk=other.json()["id"])
     assert (ticket.plate_kind, ticket.vehicle_plate, ticket.plate_key) == ("OTHER", "DXB A 12345", "DXBA12345")
-    missing = intake(login_as(ops.valets[1]), plate_kind="NONE", vehicle_description="Silver Lexus, dented door",
-                     plate_missing_reason="no front or rear plate")
-    ticket = Ticket.objects.get(pk=missing.json()["id"])
-    assert (ticket.plate_kind, ticket.vehicle_plate, ticket.plate_key) == ("NONE", "", "")
-    assert ticket.vehicle_exception_reason == "no front or rear plate"
 
 
 def test_one_customer_number_may_have_several_cars(ops):

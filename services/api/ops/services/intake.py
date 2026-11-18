@@ -163,12 +163,7 @@ def vehicle_entry(kind: str, *, letters: str = "", digits: str = "", text: str =
         elif kind == Ticket.PlateKind.OTHER:
             plate = other_plate(text)
         elif kind == Ticket.PlateKind.NONE:
-            if len(description) < 2:
-                raise DomainError("vehicle_unidentified")  # make, colour, marks: something staff can match
-            if not (missing_reason or "").strip():
-                raise DomainError("reason_required")
-            return VehicleEntry(kind=kind, plate="", key="", description=description,
-                                missing_reason=missing_reason.strip()[:200])
+            raise DomainError("plate_required")  # ADR-0015: no longer offered; a plate is always entered
         else:
             raise DomainError("invalid_input")
     except PlateInvalid as exc:

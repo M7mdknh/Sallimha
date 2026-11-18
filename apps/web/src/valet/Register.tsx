@@ -171,7 +171,8 @@ function Corrections({ task, refresh, onClose }: { task: ValetTask; refresh: () 
   const { t, verror, state } = useT();
   const ticket = task.ticket;
   const entry = ticket.entry!;
-  const [plate, setPlate] = useState<PlateValue>({ kind: entry.plate_kind, letters: entry.plate_letters,
+  const [plate, setPlate] = useState<PlateValue>({ kind: entry.plate_kind === "NONE" ? "OTHER" : entry.plate_kind,
+    letters: entry.plate_letters,
     digits: entry.plate_digits, text: entry.plate_text, reason: entry.plate_missing_reason });
   const [description, setDescription] = useState(entry.vehicle_description);
   const [phone, setPhone] = useState<PhoneValue>(EMPTY_PHONE);
@@ -279,7 +280,8 @@ function StartOver({ task, refresh }: { task: ValetTask; refresh: () => Promise<
         { reason, guest_has_vehicle_and_keys: keysBack }, key), () => {
         if (entry) { // the car as entered comes back to the first stage; the number is typed again
           saveDraft({ phone: EMPTY_PHONE, language: entry.language, description: entry.vehicle_description,
-            plate: { kind: entry.plate_kind, letters: entry.plate_letters, digits: entry.plate_digits,
+            plate: { kind: entry.plate_kind === "NONE" ? "OTHER" : entry.plate_kind, letters: entry.plate_letters,
+              digits: entry.plate_digits,
               text: entry.plate_text, reason: entry.plate_missing_reason } });
         }
       });

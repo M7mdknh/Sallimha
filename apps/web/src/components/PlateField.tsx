@@ -39,8 +39,8 @@ function PlatePreview({ value }: { value: PlateValue }) {
   );
 }
 
-/** How the car is identified: a Saudi plate (letters and digits kept apart), another plate as written on it, or no
- *  readable plate with a reason. The description (make, colour) is asked for separately. */
+/** How the car is identified: a Saudi plate (letters and digits kept apart) or another plate as written on it. A plate
+ *  is always entered (ADR-0015 removed "no plate / unreadable"). The make, model and colour are asked separately. */
 export function PlateField({ value, onChange, error }: { value: PlateValue; onChange: (v: PlateValue) => void;
   error?: string }) {
   const { t } = useT();
@@ -51,10 +51,10 @@ export function PlateField({ value, onChange, error }: { value: PlateValue; onCh
     <fieldset className="plate-field">
       <legend>{t("plateLegend")}</legend>
       <div className="segmented" role="radiogroup" aria-label={t("plateLegend")}>
-        {(["SAUDI", "OTHER", "NONE"] as PlateKind[]).map((k) => (
+        {(["SAUDI", "OTHER"] as PlateKind[]).map((k) => (
           <label key={k} className={`segment ${value.kind === k ? "is-on" : ""}`}>
             <input type="radio" name="plate-kind" checked={value.kind === k} onChange={() => set({ kind: k })} />
-            {t(k === "SAUDI" ? "plateSaudi" : k === "OTHER" ? "plateOther" : "plateNone")}
+            {t(k === "SAUDI" ? "plateSaudi" : "plateOther")}
           </label>
         ))}
       </div>
@@ -80,11 +80,6 @@ export function PlateField({ value, onChange, error }: { value: PlateValue; onCh
           <input value={value.text} onChange={(e) => set({ text: e.target.value })} autoComplete="off"
             autoCapitalize="characters" spellCheck={false} maxLength={40} dir="auto" enterKeyHint="next" /></label>
       ) : null}
-      {value.kind === "NONE" ? (
-        <label className="field"><span>{t("plateMissingReason")}</span>
-          <input value={value.reason} onChange={(e) => set({ reason: e.target.value })} autoComplete="off"
-            maxLength={200} enterKeyHint="next" placeholder={t("plateMissingExample")} /></label>
-      ) : null}
       {error ? <p className="form-error" role="alert">{error}</p> : null}
     </fieldset>
   );
@@ -97,7 +92,6 @@ export function plateBody(plate: PlateValue, description: string) {
     plate_letters: plate.kind === "SAUDI" ? plate.letters : "",
     plate_digits: plate.kind === "SAUDI" ? plate.digits : "",
     plate_text: plate.kind === "OTHER" ? plate.text : "",
-    plate_missing_reason: plate.kind === "NONE" ? plate.reason : "",
     vehicle_description: description.trim(),
   };
 }

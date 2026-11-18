@@ -94,14 +94,14 @@ function MapBlock({ centre, pin, onPin, label }: { centre: LatLng | null; pin: L
 
 export type PlaceBody = Schemas["ParkRequestRequest"];
 
-/** Parking completion: where the car is (zone, floor, spot, a short description, optionally a confirmed pin) and,
+/** Parking completion: where the car is (zone, spot, a short description, optionally a confirmed pin; no floor since
+ *  ADR-0015) and,
  *  kept separate, the key hook. The pin is optional: "Parked" never waits for a position or a map. */
 export function LocationPicker({ work, submitLabel, busy, onSubmit }: { work: ValetWork; submitLabel: string;
   busy: boolean; onSubmit: (body: PlaceBody) => void }) {
   const { t, lang, verror } = useT();
   const zones = work.venue?.zones ?? [];
   const [zone, setZone] = useState(zones.length === 1 ? zones[0].code : "");
-  const [floor, setFloor] = useState("");
   const [spot, setSpot] = useState("");
   const [note, setNote] = useState("");
   const [hook, setHook] = useState("");
@@ -123,7 +123,7 @@ export function LocationPicker({ work, submitLabel, busy, onSubmit }: { work: Va
     if (!zone) return setProblem(verror("zone_invalid"));
     if (!/^\d+$/.test(digits) || Number(digits) < 1) return setProblem(verror("hook_invalid"));
     setProblem("");
-    onSubmit({ zone_code: zone, detail: spot.trim(), floor: floor.trim(), note: note.trim(), hook_number: Number(digits),
+    onSubmit({ zone_code: zone, detail: spot.trim(), note: note.trim(), hook_number: Number(digits),
       location_source: pin ? pin.source : "",
       ...(pin ? { lat: pin.lat, lng: pin.lng, accuracy_m: pin.source === "gps" ? pin.accuracy : null,
         location_device_at: pin.deviceAt } : {}) });
@@ -149,14 +149,9 @@ export function LocationPicker({ work, submitLabel, busy, onSubmit }: { work: Va
           </label>
         ))}
       </fieldset>
-      <div className="pair">
-        <label className="field"><span>{t("floorField")}</span>
-          <input dir="auto" value={floor} onChange={(e) => setFloor(e.target.value)} autoComplete="off" maxLength={20}
-            placeholder="B1" enterKeyHint="next" /></label>
-        <label className="field"><span>{t("spotField")}</span>
-          <input dir="ltr" value={spot} onChange={(e) => setSpot(e.target.value)} autoComplete="off" maxLength={80}
-            enterKeyHint="next" /></label>
-      </div>
+      <label className="field"><span>{t("spotField")}</span>
+        <input dir="ltr" value={spot} onChange={(e) => setSpot(e.target.value)} autoComplete="off" maxLength={80}
+          enterKeyHint="next" /></label>
       <label className="field"><span>{t("placeNote")}</span>
         <input dir="auto" value={note} onChange={(e) => setNote(e.target.value)} autoComplete="off" maxLength={120}
           placeholder={t("placeNoteExample")} enterKeyHint="next" /></label>
