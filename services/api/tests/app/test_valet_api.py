@@ -42,14 +42,24 @@ def ops(world):
     return world
 
 
+def toyota_camry_white() -> dict:
+    """A test car picked from the catalogue (ADR-0015); described as "تويوتا Camry أبيض"."""
+    from ops.models import VehicleModel
+    from ops.services.vehicles import ensure_catalogue
+
+    ensure_catalogue()  # a test that flushed the database empties the migration-loaded catalogue
+    camry = VehicleModel.objects.select_related("make").get(make__name_en="Toyota", name="Camry")
+    return {"make_id": camry.make_id, "model_id": camry.id, "colour": "white"}
+
+
 def car(vehicle: str) -> dict:
-    """The structured entry (ADR-0013) for a test car: its plate typed as an 'other' plate."""
-    return {"plate_kind": "OTHER", "plate_text": vehicle}
+    """The structured entry (ADR-0013, ADR-0015) for a test car: its plate typed as an 'other' plate, and a Toyota
+    Camry from the catalogue."""
+    return {"plate_kind": "OTHER", "plate_text": vehicle, **toyota_camry_white()}
 
 
 def register(client, phone=GUEST, vehicle="ABC 1234"):
-    response = post(client, "/api/valet/intake", {"guest_phone": phone, **car(vehicle),
-                                                  "vehicle_description": "كامري بيضاء"})
+    response = post(client, "/api/valet/intake", {"guest_phone": phone, **car(vehicle)})
     assert response.status_code == 200, response.content
     return response.json()["id"]
 

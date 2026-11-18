@@ -1634,6 +1634,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/vehicles/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Makes (Arabic where verified), their models and the colours (ADR-0015). The same for every operation. */
+        get: operations["vehicles_catalogue_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/venues": {
         parameters: {
             query?: never;
@@ -1760,6 +1777,24 @@ export interface components {
          * @enum {string}
          */
         CarryoverStatusEnum: "PROPOSED" | "APPROVED" | "RELEASED";
+        CatalogueColour: {
+            code: string;
+            ar: string;
+            en: string;
+        };
+        CatalogueMake: {
+            id: number;
+            en: string;
+            /** @description Empty when no verified Arabic name exists */
+            ar: string;
+            /** @description Search-only spellings */
+            aliases: string[];
+            models: components["schemas"]["CatalogueModel"][];
+        };
+        CatalogueModel: {
+            id: number;
+            name: string;
+        };
         /**
          * @description * `missing_vehicle` - missing_vehicle
          *     * `key_issue` - key_issue
@@ -1771,6 +1806,25 @@ export interface components {
          * @enum {string}
          */
         CategoryEnum: "missing_vehicle" | "key_issue" | "damage" | "identity_dispute" | "notification_failure" | "operational_delay" | "complaint";
+        /**
+         * @description * `` -
+         *     * `white` - white
+         *     * `black` - black
+         *     * `silver` - silver
+         *     * `grey` - grey
+         *     * `red` - red
+         *     * `maroon` - maroon
+         *     * `blue` - blue
+         *     * `green` - green
+         *     * `brown` - brown
+         *     * `beige` - beige
+         *     * `gold` - gold
+         *     * `yellow` - yellow
+         *     * `orange` - orange
+         *     * `other` - other
+         * @enum {string}
+         */
+        ColourEnum: "white" | "black" | "silver" | "grey" | "red" | "maroon" | "blue" | "green" | "brown" | "beige" | "gold" | "yellow" | "orange" | "other";
         ConfigResponse: {
             version: number;
             timings: {
@@ -2059,9 +2113,24 @@ export interface components {
             plate_digits?: string;
             /** @description Other plate, as written on it */
             plate_text?: string;
-            /** @description Make, colour, marks; required when there is no plate */
+            /** @description Free text; only the supervisor's relayed registration */
             vehicle_description?: string;
             plate_missing_reason?: string;
+            make_id?: number | null;
+            /** @description A make missing from the list, as typed */
+            make_other?: string;
+            model_id?: number | null;
+            /** @description A model missing from the list, as typed */
+            model_other?: string;
+            colour?: components["schemas"]["ColourEnum"] | components["schemas"]["BlankEnum"];
+            /**
+             * @description The valet's language, for the composed description
+             *
+             *     * `ar` - ar
+             *     * `en` - en
+             * @default ar
+             */
+            display_language: components["schemas"]["LanguageEnum"];
             valet_id: number;
             guest_phone: string;
             /**
@@ -2722,6 +2791,11 @@ export interface components {
              *     * `en` - en
              */
             language: components["schemas"]["LanguageEnum"];
+            make_id: number | null;
+            make_other: string;
+            model_id: number | null;
+            model_other: string;
+            colour: string;
         };
         ValetEventBrief: {
             id: number;
@@ -2737,9 +2811,24 @@ export interface components {
             plate_digits?: string;
             /** @description Other plate, as written on it */
             plate_text?: string;
-            /** @description Make, colour, marks; required when there is no plate */
+            /** @description Free text; only the supervisor's relayed registration */
             vehicle_description?: string;
             plate_missing_reason?: string;
+            make_id?: number | null;
+            /** @description A make missing from the list, as typed */
+            make_other?: string;
+            model_id?: number | null;
+            /** @description A model missing from the list, as typed */
+            model_other?: string;
+            colour?: components["schemas"]["ColourEnum"] | components["schemas"]["BlankEnum"];
+            /**
+             * @description The valet's language, for the composed description
+             *
+             *     * `ar` - ar
+             *     * `en` - en
+             * @default ar
+             */
+            display_language: components["schemas"]["LanguageEnum"];
             guest_phone: string;
             /**
              * @description Country the number is read in when it has no + (ISO 3166-1 alpha-2)
@@ -2884,9 +2973,24 @@ export interface components {
             plate_digits?: string;
             /** @description Other plate, as written on it */
             plate_text?: string;
-            /** @description Make, colour, marks; required when there is no plate */
+            /** @description Free text; only the supervisor's relayed registration */
             vehicle_description?: string;
             plate_missing_reason?: string;
+            make_id?: number | null;
+            /** @description A make missing from the list, as typed */
+            make_other?: string;
+            model_id?: number | null;
+            /** @description A model missing from the list, as typed */
+            model_other?: string;
+            colour?: components["schemas"]["ColourEnum"] | components["schemas"]["BlankEnum"];
+            /**
+             * @description The valet's language, for the composed description
+             *
+             *     * `ar` - ar
+             *     * `en` - en
+             * @default ar
+             */
+            display_language: components["schemas"]["LanguageEnum"];
             /**
              * @description Keep the correction although the same plate is active here
              * @default false
@@ -2920,6 +3024,10 @@ export interface components {
             /** @description On duty and not already bringing back or moving a car */
             can_take: boolean;
             recent: components["schemas"]["ValetRecent"][];
+        };
+        VehicleCatalogue: {
+            makes: components["schemas"]["CatalogueMake"][];
+            colours: components["schemas"]["CatalogueColour"][];
         };
         VenueCentreRequestRequest: {
             /** Format: double */
@@ -8565,6 +8673,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValetWork"];
+                };
+            };
+        };
+    };
+    vehicles_catalogue_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleCatalogue"];
                 };
             };
         };

@@ -3,7 +3,7 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import {
-  cameraPhoto, customerRequests, enterCar, loginAs, loginValet, openTicket, parkHere, PHONE, takeFromList, taskStep,
+  cameraPhoto, CAMRY, customerRequests, enterCar, loginAs, loginValet, openTicket, parkHere, PHONE, pickCar, takeFromList, taskStep,
   VALETS,
 } from "./helpers";
 
@@ -41,7 +41,10 @@ test("phone and Saudi plate entry; a denied location still parks with the descri
   await phone.fill("0501");
   await flow.getByLabel("الحروف").fill("أ ب ح");
   await flow.getByLabel("الأرقام").fill("٧٧١٢");
-  await flow.getByLabel("النوع واللون").fill("كامري بيضاء");
+  // The make list searches Arabic everyday names too: جمس finds GMC (ADR-0015).
+  await flow.getByRole("combobox", { name: "نوع السيارة" }).fill("جمس");
+  await expect(flow.getByRole("option", { name: /جي إم سي/ })).toBeVisible();
+  await pickCar(flow, { search: "تويوتا", option: /تويوتا/ }, CAMRY, /أبيض/);
   await flow.getByRole("button", { name: "إرسال التذكرة" }).click();
   await expect(flow.getByRole("alert")).toContainText("أقصر من المعتاد");
   await expect(phone).toHaveValue("0501"); // kept after the refusal
@@ -81,7 +84,7 @@ test("a Latin plate keeps its order in English; a possible duplicate is caught; 
     await flow.getByLabel("Customer's mobile number").fill("0501239882");
     await flow.getByLabel("Letters").fill("abj");
     await flow.getByLabel("Numbers").fill("4321");
-    await flow.getByLabel("Make and colour").fill("white Tahoe");
+    await pickCar(flow, { search: "chev", option: /Chevrolet/ }, { search: "tah", option: /^Tahoe$/ }, /White/);
     const latin = await letterXs(sara.page);
     expect(latin.map(([c]) => c)).toEqual(["A", "B", "J"]);
     expect(latin[0][1]).toBeLessThan(latin[1][1]);
@@ -107,6 +110,7 @@ test("a Latin plate keeps its order in English; a possible duplicate is caught; 
     await other.getByLabel("رقم جوال العميل").fill("0501239883");
     await other.getByLabel("الحروف").fill("ا ب ح");
     await other.getByLabel("الأرقام").fill("4321");
+    await pickCar(other, { search: "شفر", option: /شفروليه/ });
     await other.getByRole("button", { name: "إرسال التذكرة" }).click();
     await expect(other.getByTestId("possible-duplicate")).toContainText(ticket);
     await expect(other.getByRole("button", { name: /سيارة مختلفة/ })).toBeVisible();

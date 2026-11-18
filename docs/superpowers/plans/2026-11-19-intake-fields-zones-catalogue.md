@@ -40,3 +40,6 @@ Decisions go in ADR-0015. Executed inline (no subagents); TDD per task; ledger b
    key and settings to provide.
 
 ## Ledger
+Task 1-2: complete (aaca39b, tests: tests/app + outage API pass; tsc ok)
+Task 3: complete (19b7f1e, tests: test_zones 8, schema, staging pass)
+Task 3: Ruling: zones can be added, not removed or renamed — the user asked to increase them; hiding a zone added by mistake is offered as a follow-up — cost if wrong: a mistaken zone stays visible until that exists.

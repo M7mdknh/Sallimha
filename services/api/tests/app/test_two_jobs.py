@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from ops.models import RetrievalRequest, Shift, Task, Ticket
 from ops.services import dispatch, retrieval, shifts
-from tests.app.test_valet_api import park, post, register, work
+from tests.app.test_valet_api import car, park, post, register, work
 from tests.console.conftest import login_as
 from tests.factories import open_shift
 
@@ -61,8 +61,7 @@ def test_a_valet_bringing_a_car_back_can_register_a_new_car(ops):
 def test_never_two_registrations_at_once(ops):
     app = login_as(ops.valets[0])
     register(app, vehicle="REG 3000")
-    second = post(app, "/api/valet/intake", {"guest_phone": "0501234003", "plate_kind": "OTHER",
-                                             "plate_text": "REG 3001", "vehicle_description": "x y"})
+    second = post(app, "/api/valet/intake", {"guest_phone": "0501234003", **car("REG 3001")})
     assert second.status_code == 409 and second.json()["code"] == "busy"
 
 

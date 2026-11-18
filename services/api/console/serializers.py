@@ -9,6 +9,7 @@ ROLES = Role.values
 TICKET_STATES = ["RECEIVED", "PARKED", "RETRIEVING", "READY", "DELIVERED", "CANCELLED", "UNCLAIMED"]
 REQUEST_STATES = ["WAITING_FOR_PARKING", "QUEUED", "OFFERED", "ACCEPTED", "COMPLETED", "WITHDRAWN"]
 CONTACT_STATES = ["UNCONFIRMED", "CONFIRMED_IN_PERSON", "CORRECTION_REQUIRED", "ASSISTED_FALLBACK"]
+LANGUAGES = ["ar", "en"]
 EVENT_STATUSES = ["OPEN", "CLOSED"]
 TEAM_STATUSES = ["available", "busy", "unavailable"]
 INCIDENT_STATUSES = ["OPEN", "IN_REVIEW", "RESOLVED"]
@@ -344,8 +345,20 @@ class VehicleEntryFields(serializers.Serializer):
     plate_text = serializers.CharField(max_length=40, required=False, allow_blank=True,
                                        help_text="Other plate, as written on it")
     vehicle_description = serializers.CharField(max_length=200, required=False, allow_blank=True,
-                                                help_text="Make, colour, marks; required when there is no plate")
+                                                help_text="Free text; only the supervisor's relayed registration")
     plate_missing_reason = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    # ADR-0015: the car from the catalogue (required in the valet app: a make picked or typed)
+    make_id = serializers.IntegerField(required=False, allow_null=True)
+    make_other = serializers.CharField(max_length=60, required=False, allow_blank=True,
+                                       help_text="A make missing from the list, as typed")
+    model_id = serializers.IntegerField(required=False, allow_null=True)
+    model_other = serializers.CharField(max_length=80, required=False, allow_blank=True,
+                                        help_text="A model missing from the list, as typed")
+    colour = serializers.ChoiceField(choices=["", "white", "black", "silver", "grey", "red", "maroon", "blue", "green",
+                                              "brown", "beige", "gold", "yellow", "orange", "other"],
+                                     required=False, allow_blank=True)
+    display_language = serializers.ChoiceField(choices=["ar", "en"], required=False, default="ar",
+                                               help_text="The valet's language, for the composed description")
 
 
 class CorrectPhoneRequest(ReasonRequest):
@@ -862,6 +875,30 @@ class ValetVenue(serializers.Serializer):
     centre = LatLng(allow_null=True, help_text="Where the map opens; never a car's position")
 
 
+class CatalogueModel(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+
+class CatalogueMake(serializers.Serializer):
+    id = serializers.IntegerField()
+    en = serializers.CharField()
+    ar = serializers.CharField(allow_blank=True, help_text="Empty when no verified Arabic name exists")
+    aliases = serializers.ListField(child=serializers.CharField(), help_text="Search-only spellings")
+    models = CatalogueModel(many=True)
+
+
+class CatalogueColour(serializers.Serializer):
+    code = serializers.CharField()
+    ar = serializers.CharField()
+    en = serializers.CharField()
+
+
+class VehicleCatalogue(serializers.Serializer):
+    makes = CatalogueMake(many=True)
+    colours = CatalogueColour(many=True)
+
+
 class ValetEntry(serializers.Serializer):
     """The car as the registering valet entered it, so a correction starts from it (ADR-0014)."""
     plate_kind = serializers.ChoiceField(choices=["SAUDI", "OTHER", "NONE"])
@@ -871,6 +908,11 @@ class ValetEntry(serializers.Serializer):
     vehicle_description = serializers.CharField(allow_blank=True)
     plate_missing_reason = serializers.CharField(allow_blank=True)
     language = serializers.ChoiceField(choices=["ar", "en"], help_text="The customer's message language")
+    make_id = serializers.IntegerField(allow_null=True)
+    make_other = serializers.CharField(allow_blank=True)
+    model_id = serializers.IntegerField(allow_null=True)
+    model_other = serializers.CharField(allow_blank=True)
+    colour = serializers.CharField(allow_blank=True)
 
 
 class ValetTicket(serializers.Serializer):

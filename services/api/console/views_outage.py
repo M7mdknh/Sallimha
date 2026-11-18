@@ -142,7 +142,7 @@ class IntakeOnBehalf(Command):
         event = scoped_event(actor, event_id)
         data = validated(s.IntakeOnBehalfRequest, request.data)
         ticket = outage.start_intake(actor, event, valet=_staff(actor, data["valet_id"]),
-                                     guest_phone=data["guest_phone"], entry=vehicle_from(data),
+                                     guest_phone=data["guest_phone"], entry=vehicle_from(data, car_required=False),
                                      confirmed_via=data["confirmed_via"], reason=data["reason"],
                                      region=data.get("guest_region") or "SA",
                                      confirm_duplicate=data.get("confirm_duplicate", False))

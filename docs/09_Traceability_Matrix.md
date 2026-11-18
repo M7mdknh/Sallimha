@@ -161,6 +161,9 @@ Status: **Approved 2026-11-15** (user decision 6); **amended 2026-11-17** for [A
 | R-97 | Open list: every free valet sees every waiting request, first take wins, parker marked only; no automatic offers in the app | ADR-0014 | A | AT-83, AT-84 |
 | R-98 | Untaken request: late marks, supervisor issues, supervisor hands it to a named valet as an offer | ADR-0014 | A | AT-86 |
 | R-99 | Handover without a collection code in the app; ticket and plate compared; holds still block | ADR-0014 | A | AT-87, AT-15 |
+| R-100 | No floor at parking; plate always entered (no "no plate" option) | ADR-0015 | A | AT-88 |
+| R-101 | Admins add parking zones per venue | ADR-0015 | A | AT-89 |
+| R-102 | Make, model and colour from a local catalogue with searchable lists; typed fallback; server-checked | ADR-0015 | A | AT-90 |
 
 ## Non-functional
 | ID | Requirement | Source | Origin | Tests | Layer | Phase | WA |

@@ -4967,6 +4967,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/ValetWork'
           description: ''
+  /api/vehicles/catalogue:
+    get:
+      operationId: vehicles_catalogue_retrieve
+      description: Makes (Arabic where verified), their models and the colours (ADR-0015).
+        The same for every operation.
+      tags:
+      - vehicles
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehicleCatalogue'
+          description: ''
   /api/venues:
     get:
       operationId: venues_list
@@ -5288,6 +5304,54 @@ components:
         * `PROPOSED` - PROPOSED
         * `APPROVED` - APPROVED
         * `RELEASED` - RELEASED
+    CatalogueColour:
+      type: object
+      properties:
+        code:
+          type: string
+        ar:
+          type: string
+        en:
+          type: string
+      required:
+      - ar
+      - code
+      - en
+    CatalogueMake:
+      type: object
+      properties:
+        id:
+          type: integer
+        en:
+          type: string
+        ar:
+          type: string
+          description: Empty when no verified Arabic name exists
+        aliases:
+          type: array
+          items:
+            type: string
+          description: Search-only spellings
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogueModel'
+      required:
+      - aliases
+      - ar
+      - en
+      - id
+      - models
+    CatalogueModel:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
     CategoryEnum:
       enum:
       - missing_vehicle
@@ -5306,6 +5370,27 @@ components:
         * `notification_failure` - notification_failure
         * `operational_delay` - operational_delay
         * `complaint` - complaint
+    ColourEnum:
+      enum:
+      - white
+      - black
+      - silver
+      - grey
+      - red
+      - maroon
+      - blue
+      - green
+      - brown
+      - beige
+      - gold
+      - yellow
+      - orange
+      - other
+      type: string
+      description: "* `` - \n* `white` - white\n* `black` - black\n* `silver` - silver\n*
+        `grey` - grey\n* `red` - red\n* `maroon` - maroon\n* `blue` - blue\n* `green`
+        - green\n* `brown` - brown\n* `beige` - beige\n* `gold` - gold\n* `yellow`
+        - yellow\n* `orange` - orange\n* `other` - other"
     ConfigResponse:
       type: object
       properties:
@@ -5971,11 +6056,38 @@ components:
           maxLength: 40
         vehicle_description:
           type: string
-          description: Make, colour, marks; required when there is no plate
+          description: Free text; only the supervisor's relayed registration
           maxLength: 200
         plate_missing_reason:
           type: string
           maxLength: 200
+        make_id:
+          type: integer
+          nullable: true
+        make_other:
+          type: string
+          description: A make missing from the list, as typed
+          maxLength: 60
+        model_id:
+          type: integer
+          nullable: true
+        model_other:
+          type: string
+          description: A model missing from the list, as typed
+          maxLength: 80
+        colour:
+          oneOf:
+          - $ref: '#/components/schemas/ColourEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        display_language:
+          allOf:
+          - $ref: '#/components/schemas/LanguageEnum'
+          default: ar
+          description: |-
+            The valet's language, for the composed description
+
+            * `ar` - ar
+            * `en` - en
         valet_id:
           type: integer
         guest_phone:
@@ -7505,8 +7617,25 @@ components:
 
             * `ar` - ar
             * `en` - en
+        make_id:
+          type: integer
+          nullable: true
+        make_other:
+          type: string
+        model_id:
+          type: integer
+          nullable: true
+        model_other:
+          type: string
+        colour:
+          type: string
       required:
+      - colour
       - language
+      - make_id
+      - make_other
+      - model_id
+      - model_other
       - plate_digits
       - plate_kind
       - plate_letters
@@ -7547,11 +7676,38 @@ components:
           maxLength: 40
         vehicle_description:
           type: string
-          description: Make, colour, marks; required when there is no plate
+          description: Free text; only the supervisor's relayed registration
           maxLength: 200
         plate_missing_reason:
           type: string
           maxLength: 200
+        make_id:
+          type: integer
+          nullable: true
+        make_other:
+          type: string
+          description: A make missing from the list, as typed
+          maxLength: 60
+        model_id:
+          type: integer
+          nullable: true
+        model_other:
+          type: string
+          description: A model missing from the list, as typed
+          maxLength: 80
+        colour:
+          oneOf:
+          - $ref: '#/components/schemas/ColourEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        display_language:
+          allOf:
+          - $ref: '#/components/schemas/LanguageEnum'
+          default: ar
+          description: |-
+            The valet's language, for the composed description
+
+            * `ar` - ar
+            * `en` - en
         guest_phone:
           type: string
           minLength: 1
@@ -7846,11 +8002,38 @@ components:
           maxLength: 40
         vehicle_description:
           type: string
-          description: Make, colour, marks; required when there is no plate
+          description: Free text; only the supervisor's relayed registration
           maxLength: 200
         plate_missing_reason:
           type: string
           maxLength: 200
+        make_id:
+          type: integer
+          nullable: true
+        make_other:
+          type: string
+          description: A make missing from the list, as typed
+          maxLength: 60
+        model_id:
+          type: integer
+          nullable: true
+        model_other:
+          type: string
+          description: A model missing from the list, as typed
+          maxLength: 80
+        colour:
+          oneOf:
+          - $ref: '#/components/schemas/ColourEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        display_language:
+          allOf:
+          - $ref: '#/components/schemas/LanguageEnum'
+          default: ar
+          description: |-
+            The valet's language, for the composed description
+
+            * `ar` - ar
+            * `en` - en
         confirm_duplicate:
           type: boolean
           default: false
@@ -7941,6 +8124,20 @@ components:
       - shift
       - task
       - venue
+    VehicleCatalogue:
+      type: object
+      properties:
+        makes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogueMake'
+        colours:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogueColour'
+      required:
+      - colours
+      - makes
     VenueCentreRequestRequest:
       type: object
       properties:

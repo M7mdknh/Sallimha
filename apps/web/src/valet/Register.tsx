@@ -4,6 +4,7 @@ import { ApiError, api, newKey, type ValetTask, type ValetWork } from "../api/cl
 import { Icon } from "../components/Icon";
 import { EMPTY_PHONE, PhoneField, readablePhone, type PhoneValue } from "../components/PhoneField";
 import { PlateField, plateBody, type PlateValue } from "../components/PlateField";
+import { carBody, carFromEntry, VehicleFields, type CarValue } from "../components/VehicleFields";
 import { Id } from "../components/States";
 import { navigate } from "../router";
 import { useT, type StringKey } from "../strings";
@@ -31,15 +32,17 @@ function Stages({ stage }: { stage: number }) {
 
 const PHONE_CODES = /^phone_/;
 const PLATE_CODES = /^(plate_|vehicle_unidentified|reason_required)/;
+const MAKE_CODES = /^(vehicle_make_|vehicle_colour_)/;
 type Duplicate = { ticket: string; state: string; mine: boolean };
 
 /** Stage 1: the customer's number and the car, then the ticket is sent at once. The number as it will be read sits
  *  beside the Send button, so the valet reads it back to the customer; nothing else asks for confirmation. */
 function CustomerStage({ refresh }: { refresh: () => Promise<void> }) {
-  const { t, verror, state } = useT();
+  const { t, verror, state, lang } = useT();
   const [d, setD] = useState<Draft>(readDraft);
   const [busy, setBusy] = useState(false);
-  const [errors, setErrors] = useState<{ phone?: string; plate?: string; other?: string }>({});
+  const [errors, setErrors] = useState<{ phone?: string; plate?: string; make?: string; model?: string;
+    other?: string }>({});
   const [duplicate, setDuplicate] = useState<Duplicate | null>(null);
   const phoneInput = useRef<HTMLDivElement>(null);
   // One key per exact request: a double tap repeats nothing; a corrected request is a new action.
@@ -54,7 +57,7 @@ function CustomerStage({ refresh }: { refresh: () => Promise<void> }) {
   async function send(confirmDuplicate = false) {
     if (busy) return;
     const body = { guest_phone: d.phone.raw, guest_region: d.phone.region, language: d.language,
-      ...plateBody(d.plate, d.description), confirm_duplicate: confirmDuplicate };
+      ...plateBody(d.plate), ...carBody(d.car, lang), confirm_duplicate: confirmDuplicate };
     const fingerprint = JSON.stringify(body);
     if (sent.current?.body !== fingerprint) sent.current = { body: fingerprint, key: newKey() };
     setBusy(true);
@@ -72,6 +75,8 @@ function CustomerStage({ refresh }: { refresh: () => Promise<void> }) {
           mine: Boolean(err.detail.mine) });
       } else if (PHONE_CODES.test(code)) setErrors({ phone: verror(code) });
       else if (PLATE_CODES.test(code)) setErrors({ plate: verror(code) });
+      else if (MAKE_CODES.test(code)) setErrors({ make: verror(code) });
+      else if (code === "vehicle_model_invalid") setErrors({ model: verror(code) });
       else setErrors({ other: verror(code) });
       if (err instanceof ApiError && err.status >= 400 && err.status < 500) sent.current = null;
     } finally {
@@ -98,10 +103,8 @@ function CustomerStage({ refresh }: { refresh: () => Promise<void> }) {
         ))}
       </fieldset>
       <PlateField value={d.plate} onChange={(plate) => set({ plate })} error={errors.plate} />
-      <label className="field"><span>{t("vehicleDescription")}</span>
-        <input value={d.description} onChange={(e) => set({ description: e.target.value })} autoComplete="off"
-          maxLength={200} enterKeyHint="done" aria-describedby="desc-hint" />
-        <small id="desc-hint" className="muted">{t("vehicleDescriptionHint")}</small></label>
+      <VehicleFields value={d.car} onChange={(car) => set({ car })}
+        errors={{ make: errors.make, model: errors.model }} />
 
       {duplicate ? (
         <div className="notice notice-warning duplicate" role="alert" data-testid="possible-duplicate">
@@ -168,28 +171,31 @@ function useCorrection(refresh: () => Promise<void>) {
  *  the old link stops working. */
 function Corrections({ task, refresh, onClose }: { task: ValetTask; refresh: () => Promise<void>;
   onClose: () => void }) {
-  const { t, verror, state } = useT();
+  const { t, verror, state, lang } = useT();
   const ticket = task.ticket;
   const entry = ticket.entry!;
   const [plate, setPlate] = useState<PlateValue>({ kind: entry.plate_kind === "NONE" ? "OTHER" : entry.plate_kind,
     letters: entry.plate_letters,
     digits: entry.plate_digits, text: entry.plate_text, reason: entry.plate_missing_reason });
-  const [description, setDescription] = useState(entry.vehicle_description);
+  const [car, setCar] = useState<CarValue>(() => carFromEntry(entry));
   const [phone, setPhone] = useState<PhoneValue>(EMPTY_PHONE);
   const [language, setLanguage] = useState<"ar" | "en">(entry.language);
-  const [errors, setErrors] = useState<{ plate?: string; car?: string; phone?: string; number?: string }>({});
+  const [errors, setErrors] = useState<{ plate?: string; make?: string; model?: string; car?: string; phone?: string;
+    number?: string }>({});
   const [duplicate, setDuplicate] = useState<Duplicate | null>(null);
   const { submit, busy } = useCorrection(refresh);
   const readable = readablePhone(phone);
 
   async function saveCar(confirmDuplicate = false) {
     setErrors({});
-    const ok = await submit("car", { ...plateBody(plate, description), confirm_duplicate: confirmDuplicate },
+    const ok = await submit("car", { ...plateBody(plate), ...carBody(car, lang), confirm_duplicate: confirmDuplicate },
       (body, key) => api.valet.correctVehicle(ticket.id, body, key), (code, err) => {
         if (code === "possible_duplicate" && err) {
           setDuplicate({ ticket: String(err.detail.ticket ?? ""), state: String(err.detail.ticket_state ?? ""),
             mine: Boolean(err.detail.mine) });
         } else if (PLATE_CODES.test(code)) setErrors({ plate: verror(code) });
+        else if (MAKE_CODES.test(code)) setErrors({ make: verror(code) });
+        else if (code === "vehicle_model_invalid") setErrors({ model: verror(code) });
         else setErrors({ car: verror(code) });
       });
     if (ok) onClose();
@@ -210,9 +216,7 @@ function Corrections({ task, refresh, onClose }: { task: ValetTask; refresh: () 
         onSubmit={(e) => { e.preventDefault(); void saveCar(false); }}>
         <h3 id="fix-car-h">{t("correctCarTitle")}</h3>
         <PlateField value={plate} onChange={setPlate} error={errors.plate} />
-        <label className="field"><span>{t("vehicleDescription")}</span>
-          <input value={description} onChange={(e) => setDescription(e.target.value)} autoComplete="off"
-            maxLength={200} enterKeyHint="done" /></label>
+        <VehicleFields value={car} onChange={setCar} errors={{ make: errors.make, model: errors.model }} />
         {duplicate ? (
           <div className="notice notice-warning duplicate" role="alert">
             <p><strong>{t("duplicateTitle")}</strong> <Id>{duplicate.ticket}</Id> · {state(duplicate.state)}</p>
@@ -279,7 +283,7 @@ function StartOver({ task, refresh }: { task: ValetTask; refresh: () => Promise<
       void run(`start-over:${reason}`, (key) => api.valet.startOver(task.ticket.id,
         { reason, guest_has_vehicle_and_keys: keysBack }, key), () => {
         if (entry) { // the car as entered comes back to the first stage; the number is typed again
-          saveDraft({ phone: EMPTY_PHONE, language: entry.language, description: entry.vehicle_description,
+          saveDraft({ phone: EMPTY_PHONE, language: entry.language, car: carFromEntry(entry),
             plate: { kind: entry.plate_kind === "NONE" ? "OTHER" : entry.plate_kind, letters: entry.plate_letters,
               digits: entry.plate_digits,
               text: entry.plate_text, reason: entry.plate_missing_reason } });

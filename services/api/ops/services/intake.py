@@ -141,13 +141,17 @@ def confirm_guest_phone(valet, ticket, e164: str, language: str = "ar", now=None
 
 @dataclass(frozen=True)
 class VehicleEntry:
-    """How the valet identified the car (ADR-0013): a Saudi plate as entered, another plate as typed, or no readable
-    plate with a description and a reason. `key` is the internal search key; it is never shown as the plate."""
+    """How the valet identified the car: a Saudi plate as entered or another plate as typed (ADR-0013, ADR-0015), and
+    the make, model and colour picked from the catalogue. `key` is the internal search key; never shown as the
+    plate."""
     kind: str
     plate: str
     key: str
     description: str
     missing_reason: str = ""
+    make: str = ""
+    model: str = ""
+    colour: str = ""
 
 
 ACTIVE_STATES = (Ticket.State.RECEIVED, Ticket.State.PARKED, Ticket.State.RETRIEVING, Ticket.State.READY,
@@ -155,8 +159,10 @@ ACTIVE_STATES = (Ticket.State.RECEIVED, Ticket.State.PARKED, Ticket.State.RETRIE
 
 
 def vehicle_entry(kind: str, *, letters: str = "", digits: str = "", text: str = "", description: str = "",
-                  missing_reason: str = "") -> VehicleEntry:
-    description = (description or "").strip()[:200]
+                  missing_reason: str = "", car=None) -> VehicleEntry:
+    """`car` is a vehicles.CarSpec from the lists (the valet app); without it the description is kept as written
+    (the supervisor's relayed registration)."""
+    description = (car.description if car is not None else (description or "").strip())[:200]
     try:
         if kind == Ticket.PlateKind.SAUDI:
             plate = saudi_plate(letters, digits)
@@ -168,7 +174,9 @@ def vehicle_entry(kind: str, *, letters: str = "", digits: str = "", text: str =
             raise DomainError("invalid_input")
     except PlateInvalid as exc:
         raise DomainError(exc.code) from exc
-    return VehicleEntry(kind=kind, plate=plate.display, key=plate.key, description=description)
+    return VehicleEntry(kind=kind, plate=plate.display, key=plate.key, description=description,
+                        make=car.make if car else "", model=car.model if car else "",
+                        colour=car.colour if car else "")
 
 
 def guest_number(raw: str, region: str = "SA") -> ParsedPhone:
@@ -191,6 +199,7 @@ def apply_vehicle(ticket, entry: VehicleEntry) -> None:
     ticket.plate_kind = entry.kind
     ticket.plate_key = entry.key[:40]
     ticket.vehicle_description = entry.description
+    ticket.vehicle_make, ticket.vehicle_model, ticket.vehicle_colour = entry.make, entry.model, entry.colour
     ticket.vehicle_raw = " ".join(p for p in (entry.plate, entry.description) if p)[:500]
     if entry.missing_reason:
         ticket.vehicle_exception_reason = entry.missing_reason
@@ -218,7 +227,7 @@ def correct_vehicle(valet, ticket, entry: VehicleEntry, *, confirm_duplicate: bo
         apply_vehicle(ticket, entry)
         ticket.vehicle_exception_reason = entry.missing_reason  # a readable plate replaces an earlier "no plate"
         _bump(ticket, "vehicle_plate", "plate_kind", "plate_key", "vehicle_description", "vehicle_raw",
-              "vehicle_exception_reason")
+              "vehicle_exception_reason", "vehicle_make", "vehicle_model", "vehicle_colour")
         _audit("ticket.vehicle_corrected", valet, ticket, plate_kind=entry.kind, before=before[:120],
                duplicate_confirmed=bool(twin))
     return ticket
@@ -241,7 +250,7 @@ def register_with_guest(valet, guest_phone: str, entry: VehicleEntry, language: 
         ticket = _lock_ticket(ticket)
         apply_vehicle(ticket, entry)
         _bump(ticket, "vehicle_plate", "plate_kind", "plate_key", "vehicle_description", "vehicle_raw",
-              "vehicle_exception_reason")
+              "vehicle_exception_reason", "vehicle_make", "vehicle_model", "vehicle_colour")
         _audit("ticket.vehicle", valet, ticket, plate_kind=entry.kind, duplicate_confirmed=bool(twin))
         confirm_guest_phone(valet, ticket, parsed.e164, language=language, now=now)
     return Ticket.objects.get(pk=ticket.pk)

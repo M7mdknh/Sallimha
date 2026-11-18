@@ -1,6 +1,6 @@
 # Google Maps for the parking map (ADR-0013) — status: **BLOCKED** (not configured)
 
-The app works without a map: valets record zone, floor, spot and a short description, and can still save a
+The app works without a map: valets record zone, spot and a short description, and can still save a
 browser-geolocation pin, with its accuracy. A map adds two things. The valet can check or place the pin while
 parking, and the valet who later retrieves the car sees it on a map. Nothing here has been set up. No Google account,
 billing or key was created or used.
@@ -13,6 +13,16 @@ billing or key was created or used.
   Routes and Street View. Do not enable them.
 - **Open in Google Maps** is a plain link, `https://www.google.com/maps/search/?api=1&query=LAT%2CLNG`. It needs no
   key and carries the coordinates only.
+
+## Trying it on the local demo first (optional)
+The same two values work locally:
+1. Put them in the repository's `.env` file. It is git-ignored, so never commit it and never paste it in chat:
+   `GOOGLE_MAPS_BROWSER_KEY=…` and `GOOGLE_MAPS_MAP_ID=…`.
+2. Add `http://127.0.0.1:5180/*` to the key's website restriction while testing, and remove it afterwards.
+3. Restart `make demo`.
+
+This is the support for cars parked outside the zones (ADR-0015): the valet places the pin where the car is, and the
+valet who brings it back sees the map and **Open in Google Maps**.
 
 ## Steps (after the owner approves billing and a monthly ceiling)
 1. In Google Cloud, create a project for Sallimha staging, owned by the business account, not a personal one.

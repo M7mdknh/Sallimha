@@ -11,6 +11,7 @@ from ops.models.tickets import (
     Media,
     Ticket,
 )
+from ops.models.vehicles import VehicleMake, VehicleModel
 from ops.models.work import (
     LIVE_TASK_STATUSES,
     OPEN_REQUEST_STATES,
@@ -30,5 +31,5 @@ __all__ = [
     "KeyStation", "Media", "OperatingConfig", "Organization", "OutageWindow", "ParkingZone", "Rating",
     "Reconciliation", "RetrievalRequest",
     "Role", "Shift",
-    "Staff", "Task", "Ticket", "UnavailablePeriod", "Venue",
+    "Staff", "Task", "Ticket", "UnavailablePeriod", "Venue", "VehicleMake", "VehicleModel",
 ]

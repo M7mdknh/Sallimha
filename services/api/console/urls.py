@@ -21,6 +21,7 @@ urlpatterns = [
     path("valet/tickets/<int:ticket_id>/start-parking", views_valet.StartParking.as_view()),
     path("valet/tickets/<int:ticket_id>/park", views_valet.Park.as_view()),
     path("maps/config", views_valet.maps_config),
+    path("vehicles/catalogue", views_valet.vehicle_catalogue),
     path("valet/tasks/<int:task_id>/shown", views_valet.OfferShown.as_view()),
     path("valet/tasks/<int:task_id>/accept", views_valet.Accept.as_view()),
     path("valet/tasks/<int:task_id>/decline", views_valet.Decline.as_view()),

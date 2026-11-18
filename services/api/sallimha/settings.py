@@ -198,6 +198,7 @@ SPECTACULAR_SETTINGS = {
         "OutboxAttentionStatusEnum": "console.serializers.OUTBOX_ATTENTION_STATUSES",
         "MessageStatusEnum": "console.serializers.MESSAGE_STATUSES",
         "PinSourceEnum": "console.serializers.PIN_SOURCES",
+        "LanguageEnum": "console.serializers.LANGUAGES",
     },
 }
 

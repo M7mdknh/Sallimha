@@ -28,7 +28,7 @@ def test_queue_rows_carry_plate_description_valet_and_the_wait_limits(ops):
     retrieval.request_retrieval(ticket.bindings.get(), ticket)
     live = login_as(ops.supervisor).get(f"/api/events/{ops.event.id}/live").json()
     (row,) = live["requests"]
-    assert (row["plate"], row["description"]) == ("ا ب ح 1234", "كامري بيضاء")
+    assert (row["plate"], row["description"]) == ("ا ب ح 1234", "تويوتا Camry أبيض")
     assert live["wait_warning_s"] > 0 and live["wait_critical_s"] > live["wait_warning_s"]
 
 

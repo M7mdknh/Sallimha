@@ -106,6 +106,9 @@ Tests must verify observable behavior, invariants and failure recovery, not mirr
 | AT-85 | A valet holds a registration and takes a car to bring back | Both live; a second of either kind is refused; a break waits for both |
 | AT-86 | A request nobody takes | Late, then very late on both screens; supervisor issues raised; supervisor hands it to a named free valet as an offer; on lapse it returns to the list |
 | AT-87 | Handover without a code | Ready message names the ticket and pickup point, no code; one-tap Delivered after comparing; a safety hold blocks it; audited as ticket_shown |
+| AT-88 | Parking without a floor; a plate is always entered | No floor field at parking or moves; "no plate / unreadable" is not offered and the server refuses it (plate_required) (ADR-0015) |
+| AT-89 | An admin adds a parking zone | Admin only, audited; code unique per venue; valets can park in it at once (ADR-0015) |
+| AT-90 | Make and model from the catalogue | Arabic and Latin search (incl. جمس → GMC); make required; a picked model must belong to its make; a missing car can be typed; the description is composed in the valet's language; corrections open with the car as picked (ADR-0015) |
 
 ## Verification layers
 - Unit: phone normalization, state guards, candidate ordering, permissions, formatting and deadline calculations.

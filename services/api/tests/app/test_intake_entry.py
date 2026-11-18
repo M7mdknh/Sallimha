@@ -23,8 +23,10 @@ def ops(world):
 
 
 def intake(client, **fields):
+    from tests.app.test_valet_api import toyota_camry_white
+
     body = {"guest_phone": "0501234567", "plate_kind": "SAUDI", "plate_letters": "ا ب ح", "plate_digits": "١٢٣٤",
-            "vehicle_description": "كامري بيضاء", **fields}
+            **toyota_camry_white(), **fields}
     return post(client, "/api/valet/intake", body)
 
 
@@ -34,7 +36,7 @@ def test_a_saudi_plate_is_stored_as_entered_with_an_internal_search_key(ops):
     assert response.status_code == 200, response.content
     ticket = Ticket.objects.get(pk=response.json()["id"])
     assert (ticket.plate_kind, ticket.vehicle_plate, ticket.plate_key) == ("SAUDI", "ا ب ح 1234", "ABJ1234")
-    assert ticket.vehicle_description == "كامري بيضاء"
+    assert ticket.vehicle_description == "تويوتا Camry أبيض"  # composed from the list (ADR-0015)
     assert decrypt_text(ticket.bindings.get().phone_enc) == "+966501234567"
 
 

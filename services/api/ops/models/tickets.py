@@ -41,6 +41,10 @@ class Ticket(models.Model):
     plate_key = models.CharField(max_length=40, blank=True, db_index=True,
                                  help_text="Search key (digits normalised, Saudi letters in Latin); never displayed")
     vehicle_description = models.CharField(max_length=200, blank=True)
+    # ADR-0015: the make and model as picked from the catalogue (or typed when missing) and a colour code.
+    vehicle_make = models.CharField(max_length=60, blank=True)
+    vehicle_model = models.CharField(max_length=80, blank=True)
+    vehicle_colour = models.CharField(max_length=20, blank=True)
     vehicle_raw = models.TextField(blank=True)
     vehicle_exception_reason = models.CharField(max_length=200, blank=True)
     photos_exception_reason = models.CharField(max_length=200, blank=True)

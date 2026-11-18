@@ -188,6 +188,7 @@ export const api = {
   venueCentre: (venueId: number, body: Schemas["VenueCentreRequestRequest"], key: string) =>
     call<Schemas["IdResponse"]>("POST", `/api/venues/${venueId}/map-centre`, body, key),
   mapsConfig: () => call<Schemas["MapsConfig"]>("GET", "/api/maps/config"),
+  vehicleCatalogue: () => call<Schemas["VehicleCatalogue"]>("GET", "/api/vehicles/catalogue"),
   createEvent: (body: Schemas["CreateEventRequestRequest"], key: string) =>
     call<Schemas["IdResponse"]>("POST", "/api/events", body, key),
   closeEvent: (id: number, key: string) => call<Schemas["IdResponse"]>("POST", `/api/events/${id}/close`, {}, key),

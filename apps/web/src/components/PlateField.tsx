@@ -86,12 +86,11 @@ export function PlateField({ value, onChange, error }: { value: PlateValue; onCh
 }
 
 /** The request fields for the server's VehicleEntryFields. */
-export function plateBody(plate: PlateValue, description: string) {
+export function plateBody(plate: PlateValue) {
   return {
     plate_kind: plate.kind,
     plate_letters: plate.kind === "SAUDI" ? plate.letters : "",
     plate_digits: plate.kind === "SAUDI" ? plate.digits : "",
     plate_text: plate.kind === "OTHER" ? plate.text : "",
-    vehicle_description: description.trim(),
   };
 }

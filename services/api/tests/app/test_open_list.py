@@ -44,7 +44,7 @@ def test_every_free_valet_sees_the_waiting_car_and_the_parker_sees_it_marked(ops
     for home, mine in ((parker, True), (other, False)):
         (row,) = home["requests"]
         assert (row["request_id"], row["ticket"], row["mine"], row["level"]) == (req.id, "#001", mine, "ok")
-        assert row["vehicle"] == "ABC 1234 كامري بيضاء" and (row["location"], row["hook"]) == ("A 12", 7)
+        assert row["vehicle"] == "ABC 1234 تويوتا Camry أبيض" and (row["location"], row["hook"]) == ("A 12", 7)
         assert home["can_take"] is True
 
 

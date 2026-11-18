@@ -17,7 +17,7 @@ from ops.models import (
     Task,
     Ticket,
 )
-from ops.services import guest_messages, holds, intake, location, shifts
+from ops.services import guest_messages, holds, intake, location, shifts, vehicles
 from ops.services.outage import active_whatsapp_outage
 
 RECENT = 5
@@ -69,7 +69,8 @@ def _entry(ticket) -> dict:
     return {"plate_kind": ticket.plate_kind or Ticket.PlateKind.OTHER, "plate_letters": letters,
             "plate_digits": digits, "plate_text": text, "vehicle_description": ticket.vehicle_description,
             "plate_missing_reason": ticket.vehicle_exception_reason if ticket.plate_kind == Ticket.PlateKind.NONE
-            else "", "language": ticket.guest_language if ticket.guest_language in ("ar", "en") else "ar"}
+            else "", "language": ticket.guest_language if ticket.guest_language in ("ar", "en") else "ar",
+            **vehicles.picked(ticket)}
 
 
 def _move_reason(task) -> str:

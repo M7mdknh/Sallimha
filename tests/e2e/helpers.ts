@@ -95,14 +95,34 @@ export async function cameraPhoto(page: Page, label: string): Promise<{ name: st
   return { name: `${label}.jpg`, mimeType: "image/jpeg", buffer: Buffer.from(base64, "base64") };
 }
 
-/** Stage 1 inputs: the customer's number and the car. Test plates are typed as "Other plate" (as written), the rest of
- *  the text as the make and colour. */
+/** Picks the make, and optionally the model and colour, from the searchable lists (ADR-0015). */
+export async function pickCar(scope: Locator, make: { search: string; option: RegExp },
+  model?: { search: string; option: RegExp }, colour?: RegExp) {
+  const makeBox = scope.getByRole("combobox", { name: /^(نوع السيارة|Make)$/ });
+  await expect(makeBox).toBeEnabled({ timeout: 15_000 }); // the list has loaded
+  await makeBox.fill(make.search);
+  await scope.getByRole("option", { name: make.option }).first().click();
+  if (model) {
+    await scope.getByRole("combobox", { name: /^(الطراز|Model)/ }).fill(model.search);
+    await scope.getByRole("option", { name: model.option }).first().click();
+  }
+  if (colour) await scope.locator(".colour-choice", { hasText: colour }).click();
+}
+
+export const TOYOTA = { search: "toyota", option: /Toyota/ };
+export const CAMRY = { search: "camry", option: /^Camry$/ };
+
+/** Stage 1 inputs: the customer's number and the car. Test plates are typed as "Other plate" (as written); the car is
+ *  a white Toyota Camry picked from the lists (the rest of the test's vehicle text is not used). */
 export async function enterCar(flow: Locator, guest: string, vehicle: string) {
   await flow.getByLabel(/^(رقم جوال العميل|Customer's mobile number)$/).fill(guest);
   const [, plate, rest] = vehicle.match(/^(\S+ \S+)\s*(.*)$/) ?? [vehicle, vehicle, ""];
   await flow.locator(".segment", { hasText: /لوحة أخرى|Other plate/ }).click();
   await flow.getByLabel(/اللوحة كما هي مكتوبة|Plate as written/).fill(plate);
-  await flow.getByLabel(/النوع واللون|Make and colour/).fill(rest || "سيارة");
+  // The supervisor's relayed registration still takes the car in words (ADR-0015); the valet app uses the lists.
+  const words = flow.getByLabel(/^(النوع واللون|Make and colour)$/);
+  if (await words.count()) await words.fill(rest || "سيارة");
+  else await pickCar(flow, TOYOTA, CAMRY, /أبيض|White/);
 }
 
 /** The valet registers a car in three stages: customer and car (ticket sent), photos then Start parking, place and

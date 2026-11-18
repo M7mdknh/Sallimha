@@ -56,11 +56,32 @@ def place_from(data) -> dict:
     return {"floor": data.get("floor", ""), "note": data.get("note", ""), "pin": pin}
 
 
-def vehicle_from(data) -> intake.VehicleEntry:
+def vehicle_from(data, *, car_required: bool = True) -> intake.VehicleEntry:
+    """The plate and the car. In the valet app the make, model and colour come from the catalogue and a make is
+    required (ADR-0015); the supervisor's relayed registration may still describe the car in words."""
+    from ops.services import vehicles
+
+    picked = any(data.get(k) for k in ("make_id", "make_other", "model_id", "model_other", "colour"))
+    car = (vehicles.resolve(make_id=data.get("make_id"), make_other=data.get("make_other", ""),
+                            model_id=data.get("model_id"), model_other=data.get("model_other", ""),
+                            colour=data.get("colour", ""), lang=data.get("display_language", "ar"))
+           if car_required or picked else None)
     return intake.vehicle_entry(data["plate_kind"], letters=data.get("plate_letters", ""),
                                 digits=data.get("plate_digits", ""), text=data.get("plate_text", ""),
                                 description=data.get("vehicle_description", ""),
-                                missing_reason=data.get("plate_missing_reason", ""))
+                                missing_reason=data.get("plate_missing_reason", ""), car=car)
+
+
+@extend_schema(responses={200: s.VehicleCatalogue})
+@api_view(["GET"])
+@permission_classes([IsSignedInStaff])
+def vehicle_catalogue(request):
+    """Makes (Arabic where verified), their models and the colours (ADR-0015). The same for every operation."""
+    from ops.services import vehicles
+
+    response = out(s.VehicleCatalogue, vehicles.catalogue())
+    response["Cache-Control"] = "private, max-age=3600"
+    return response
 
 
 def _settle(outcome: str, ok: tuple[str, ...], refusals: dict | None = None) -> dict:

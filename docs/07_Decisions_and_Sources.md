@@ -30,6 +30,15 @@ User review of the ADR-0011 build: no admin-to-admin credential reset in normal 
   - the code at handover (in the app).
 - **The retired valet WhatsApp flow** keeps the previous behaviour.
 
+### Approved 19 Nov 2026 — intake fields, zones and the car list ([ADR-0015](adr/0015-intake-fields-zones-car-catalogue.md))
+- **Removed:** the floor field at parking, and the "no plate / unreadable" option.
+- **Zones:** admins add parking zones.
+- **Car list:** the make and model are picked from searchable lists rather than typed. The user asked for an API.
+  - The free APIs do not cover the Saudi market, so a local catalogue was built from a MIT-licensed list plus Saudi
+    model pages.
+  - A paid GCC Arabic/English catalogue (AlgoDriven, Database Atlas) is the recommended upgrade and needs approval.
+- **Google Maps:** the owner will provide the browser key.
+
 ## Preserved from original operating documentation
 Events and separate shift activation; one active shift/person; ~~WhatsApp valet channel~~; ~~role hierarchy~~; ~~manager~~ incident closure; admin-only guest-phone export; ~~super-admin~~ WhatsApp connection; stage timing; server-held photos; ratings; filtered reports; configurable messages; retention zero means never delete; honest cancellation and unclaimed outcomes.
 

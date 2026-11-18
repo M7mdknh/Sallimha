@@ -8,7 +8,7 @@ import pytest
 from core.crypto import decrypt_text
 from messaging.models import MessageOutbox
 from ops.models import ActionToken, Task, Ticket
-from tests.app.test_valet_api import photo, post, register, work
+from tests.app.test_valet_api import photo, post, register, toyota_camry_white, work
 from tests.console.conftest import login_as
 from tests.factories import open_shift
 
@@ -30,12 +30,12 @@ def test_the_valet_corrects_the_plate_and_description_while_registering(ops):
     ticket_id = register(app, vehicle="ABC 1234")
     response = post(app, f"/api/valet/tickets/{ticket_id}/vehicle",
                     {"plate_kind": "SAUDI", "plate_letters": "ا ب ح", "plate_digits": "1243",
-                     "vehicle_description": "كامري رمادية"})
+                     **toyota_camry_white(), "colour": "grey"})
     assert response.status_code == 200, response.content
     ticket = Ticket.objects.get(pk=ticket_id)
     assert (ticket.vehicle_plate, ticket.plate_key, ticket.vehicle_description) == \
-        ("ا ب ح 1243", "ABJ1243", "كامري رمادية")
-    assert work(app)["intake"]["ticket"]["vehicle"] == "ا ب ح 1243 كامري رمادية"
+        ("ا ب ح 1243", "ABJ1243", "تويوتا Camry رمادي")
+    assert work(app)["intake"]["ticket"]["vehicle"] == "ا ب ح 1243 تويوتا Camry رمادي"
 
 
 def test_a_corrected_plate_that_matches_another_active_car_asks_first(ops):
@@ -43,7 +43,7 @@ def test_a_corrected_plate_that_matches_another_active_car_asks_first(ops):
     register(other, phone="+966501234002", vehicle="KSA 1111")
     app = login_as(ops.valets[0])
     ticket_id = register(app, vehicle="ABC 1234")
-    body = {"plate_kind": "OTHER", "plate_text": "KSA 1111", "vehicle_description": "لكزس"}
+    body = {"plate_kind": "OTHER", "plate_text": "KSA 1111", **toyota_camry_white()}
     response = post(app, f"/api/valet/tickets/{ticket_id}/vehicle", body)
     assert response.status_code == 409 and response.json()["code"] == "possible_duplicate"
     assert Ticket.objects.get(pk=ticket_id).plate_key != "KSA1111"  # nothing changed
@@ -144,10 +144,12 @@ def test_start_over_is_refused_once_parking_has_started(ops):
 
 def test_the_registration_shows_the_car_as_entered_so_a_correction_starts_from_it(ops):
     app = login_as(ops.valets[0])
+    car = toyota_camry_white()
     response = post(app, "/api/valet/intake", {"guest_phone": "0501234567", "plate_kind": "SAUDI",
-                                               "plate_letters": "ا ب ح", "plate_digits": "1234",
-                                               "vehicle_description": "كامري بيضاء"})
+                                               "plate_letters": "ا ب ح", "plate_digits": "1234", **car})
     assert response.status_code == 200, response.content
     entry = work(app)["intake"]["ticket"]["entry"]
     assert entry == {"plate_kind": "SAUDI", "plate_letters": "ا ب ح", "plate_digits": "1234", "plate_text": "",
-                     "vehicle_description": "كامري بيضاء", "plate_missing_reason": "", "language": "ar"}
+                     "vehicle_description": "تويوتا Camry أبيض", "plate_missing_reason": "", "language": "ar",
+                     "make_id": car["make_id"], "make_other": "", "model_id": car["model_id"], "model_other": "",
+                     "colour": "white"}

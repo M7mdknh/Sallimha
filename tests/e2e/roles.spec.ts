@@ -34,7 +34,8 @@ test("a supervisor has Operations and Team; admin pages are refused", async ({ p
   await noHorizontalOverflow(page, "supervisor");
 });
 
-test("an admin has Dashboard, Operations, Team and Settings, with technical tools under Advanced", async ({ page }) => {
+test("an admin has Dashboard, Operations, Team and Settings, with technical tools under Advanced", async (
+  { page }, info) => {
   await loginAs(page, "admin");
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(mainNav(page).getByRole("link")).toHaveText(["لوحة المتابعة", "التشغيل", "الفريق", "الإعدادات"]);
@@ -43,6 +44,15 @@ test("an admin has Dashboard, Operations, Team and Settings, with technical tool
   await expect(page.getByTestId("add-person")).toHaveAttribute("open", "");
   await mainNav(page).getByRole("link", { name: "لوحة المتابعة" }).click();
   await mainNav(page).getByRole("link", { name: "الإعدادات" }).click();
+  // ADR-0015: the admin adds a parking zone (Settings → Operation and venue); valets see it when parking.
+  await page.getByRole("navigation", { name: "الإعدادات" }).getByRole("link", { name: "العملية والموقع" }).click();
+  const zones = page.getByTestId("venue-zones");
+  const code = info.project.name === "desktop" ? "P1" : "P2";
+  await zones.getByLabel("الرمز").first().fill(code.toLowerCase());
+  await zones.getByLabel("الاسم بالعربية").first().fill("الموقف الخارجي");
+  await zones.getByLabel("الاسم بالإنجليزية").first().fill("Outside lot");
+  await zones.getByRole("button", { name: "إضافة منطقة" }).first().click();
+  await expect(zones.locator(".zone-chips").first()).toContainText(code);
   const tabs = page.getByRole("navigation", { name: "الإعدادات" });
   await expect(tabs).toContainText("متقدم");
   await tabs.getByRole("link", { name: "حالة واتساب" }).click();

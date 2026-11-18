@@ -37,7 +37,7 @@ export function CommandForm({ fields, submitLabel, valets, zone, disabled, destr
     for (const f of fields) {
       const v = (values[f.name] ?? "").trim();
       if (f.kind === "phone") Object.assign(body, { [f.name]: phone.raw, guest_region: phone.region });
-      else if (f.kind === "plate") Object.assign(body, plateBody(plate, description));
+      else if (f.kind === "plate") Object.assign(body, plateBody(plate), { vehicle_description: description.trim() });
       else body[f.name] = f.kind === "number" || f.kind === "valet" ? Number(v) : v;
     }
     if (confirmDuplicate) body.confirm_duplicate = true;

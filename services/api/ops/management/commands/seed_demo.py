@@ -48,6 +48,9 @@ class Command(BaseCommand):
             raise CommandError("seed_demo is only allowed in local/test environments")
         if reset:
             call_command("flush", "--noinput", verbosity=0)
+            from ops.services.vehicles import ensure_catalogue
+
+            ensure_catalogue()  # the reset empties every table, the car catalogue included (ADR-0015)
         org = Organization.objects.create(name="Sallimha demo (synthetic)")
         venue = Venue.objects.create(org=org, name="قاعة العرض التجريبية", pickup_point_ar="المدخل الرئيسي",
                                      pickup_point_en="the main entrance",
@@ -109,8 +112,13 @@ def _activity(event):
     # ADR-0014: valets take requests from the open list. The valet who parked b takes it; a stays waiting on the list.
     assert dispatch.take_request(v3, RetrievalRequest.objects.get(ticket=b).id) == "taken"
     # Half-done registration, as the app leaves it after stage 1: number and car recorded, ticket sent, photos next.
+    from ops.models import VehicleModel
+    from ops.services import vehicles
+
+    sonata = VehicleModel.objects.get(make__name_en="Hyundai", name="Sonata")  # from the catalogue (ADR-0015)
+    car = vehicles.resolve(make_id=sonata.make_id, model_id=sonata.id, colour="silver")
     intake.register_with_guest(v2, "+966500000203",
-                               intake.vehicle_entry("SAUDI", letters="ن ك ل", digits="3307", description="سوناتا فضية"))
+                               intake.vehicle_entry("SAUDI", letters="ن ك ل", digits="3307", car=car))
     # Synthetic history for the dashboard's hourly chart: the two parked cars arrived earlier in the evening.
     Ticket.objects.filter(pk=a.pk).update(created_at=timezone.now() - timedelta(hours=3, minutes=10))
     Ticket.objects.filter(pk=b.pk).update(created_at=timezone.now() - timedelta(hours=2, minutes=5))

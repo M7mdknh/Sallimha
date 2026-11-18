@@ -55,12 +55,16 @@ Write the device model, OS and browser version next to every line, and record ea
 ## Location, plate and map (ADR-0013)
 15. Beside a parked car at ground level, basement and multi-storey: **Use my location** → note the reported accuracy
     and how long it takes. The pin is kept only at 150 m or better, and an old fix is refused.
-16. Deny location permission on one phone. Parking still completes with zone, floor, spot and description.
+16. Deny location permission on one phone. Parking still completes with zone, spot and description.
 17. With the real Maps key (docs/staging/google-maps.md): open the map, tap and drag the pin, and check that the venue
     centre is labelled as not the car. **Open in Google Maps** opens the right spot on iPhone and Android.
 18. Photograph three real Saudi plates. Enter each in Arabic and in Latin, and check that the preview matches the plate.
     Confirm with the owner how the letter positions of the two rows correspond before any cross-script display is
     added (it is used only as a search key today).
+
+## Car list (ADR-0015)
+18a. Register five real cars at the stand, picking make and model from the list. Note any make or model that was
+     missing (typed instead), how long picking takes, and whether the list stays readable with the keyboard open.
 
 ## Sign-in on real devices
 19. A new valet sets their password with a setup code on their own phone, then signs in with the mobile number typed

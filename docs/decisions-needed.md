@@ -59,3 +59,9 @@ chat; secrets go straight into the hosting provider's secret store.
 | V1 | Delete the retired valet WhatsApp flow (`STAFF_CHANNEL=whatsapp`) | T | ADR-0011 kept it with its tests until the pilot confirms; it now differs from the app in dispatch, capacity and handover, so it costs upkeep | Delete it after the real-device rehearsal if staff use the app without trouble; until then it stays, unchanged and tested |
 | V2 | Handover check without the code | P | The valet compares the ticket number and plate with the customer's WhatsApp ticket (your choice, ADR-0014). The automated security review rated this HIGH: someone holding a copy of the ticket could claim the car | Keep it for the pilot as you decided; if a dispute happens, the lighter option is the last four digits of the customer's number, checked by the server |
 | V3 | A valet may correct the customer's number before Start parking without a supervisor | P | Audited; the old link stops working (your request for valets to fix their own mistakes). Rated MEDIUM by the automated review | Keep it; review `guest.phone_corrected` entries with `by_valet` after the first nights |
+
+## Intake fields and the car list (ADR-0015)
+| # | Decision | Blocks | Context | Recommendation |
+|---|---|---|---|---|
+| C1 | A complete GCC car catalogue in Arabic and English (AlgoDriven Car Catalogue API, or a Database Atlas GCC file) | — | The built-in list has 101 makes and 1,950 models; Arabic names for 41 makes; models in Latin only; a missing car can be typed. Neither paid source publishes a price | Run the pilot on the built-in list. Note any car typed in by hand (checklist item 18a). Ask AlgoDriven for a quote if more than a few are missing |
+| C2 | Removing or renaming a parking zone | — | Admins can add zones; a zone added by mistake stays visible | Add "hide zone" (keeps history) if it is needed during the pilot |
