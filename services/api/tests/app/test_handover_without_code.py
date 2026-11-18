@@ -35,7 +35,8 @@ def ready_car(ops):
 def test_the_ready_message_names_the_ticket_and_pickup_point_and_carries_no_code(ops):
     _app, ticket, _offer = ready_car(ops)
     message = last(binding=ticket.bindings.get(), kind="guest.car_ready")
-    assert message.params == {"ticket": f"#{ticket.display_number:03d}", "pickup_point": ops.event.venue.pickup_point_ar}
+    venue = ops.event.venue
+    assert message.params == {"ticket": f"#{ticket.display_number:03d}", "pickup_point": venue.pickup_point_ar}
     assert not ticket.codes.exists()
 
 

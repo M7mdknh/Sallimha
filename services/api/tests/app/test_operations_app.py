@@ -8,11 +8,10 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
-from core.crypto import decrypt_text
 from core.models import AuditEvent
 from messaging import outbox
 from messaging.models import MessageOutbox, SimulatorControl
-from ops.models import Alert, CollectionCode, GuestMessage, Shift, Task, Ticket
+from ops.models import Alert, GuestMessage, Shift, Task, Ticket
 from ops.services import dispatch, retrieval
 from tests.app.test_valet_api import GUEST, park, photo, post, register, work
 from tests.console.conftest import login_as
