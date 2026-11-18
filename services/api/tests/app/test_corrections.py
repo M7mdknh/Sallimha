@@ -8,8 +8,16 @@ import pytest
 from core.crypto import decrypt_text
 from messaging.models import MessageOutbox
 from ops.models import ActionToken, Task, Ticket
-from tests.app.test_valet_api import ops, photo, post, register, work  # noqa: F401  (fixture)
+from tests.app.test_valet_api import photo, post, register, work
 from tests.console.conftest import login_as
+from tests.factories import open_shift
+
+
+@pytest.fixture
+def ops(world):
+    for v in world.valets:
+        open_shift(world.event, v, world.supervisor)
+    return world
 
 
 def to_photos_done(client, ticket_id):
