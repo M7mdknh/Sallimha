@@ -17,8 +17,8 @@ WhatsApp results are SIMULATED.
 - **Handover without a code:** the "car ready" message names the ticket; the valet compares the ticket and plate, then
   taps once. Holds still block handover.
 - **CLAUDE.md:** three rules updated with the user's approval. The retired valet WhatsApp flow is unchanged.
-- **Tests:** backend 634, retired flow 88, Playwright 44 passed / 0 failed / 14 skipped (full run) plus a 16-test
-  rerun after the last screen change; CI on the final commit.
+- **Tests (one run each on the final commit):** backend 637, retired flow 88, Playwright 45 passed / 0 failed /
+  15 skipped. **CI: NOT RUN** (not pushed).
 
 ## 2026-11-18 — Pilot usability (ADR-0013)
 Evidence: [evidence/usability-2026-11-18.md](evidence/usability-2026-11-18.md). Nothing deployed; WhatsApp and

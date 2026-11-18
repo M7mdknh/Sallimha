@@ -69,3 +69,4 @@ Task 5: Ruling: dispatch_event/dispatch_all return nothing in the app (no automa
 Task 5: Ruling: the list shows to every valet on shift; Take buttons only when can_take (available, no break pending, no live car) — cost if wrong: a busy valet sees the queue without acting on it.
 Task 5: Ruling: when cars are waiting, the list comes before the idle Register card — a waiting customer first — cost if wrong: one scroll for a new registration.
 Task 6: docs — ADR-0014, CLAUDE.md (user-approved), docs 01/02/03/04/06/07/09, overview, README, runbooks, checklist, decisions V1–V3, evidence, screenshots.
+Final: review (advisor, no subagent) — fixed: intake-transfer capacity (test RED→GREEN), car_ready failure issue (RED→GREEN), template inventory, screens captured; suite 637 backend / 88 legacy / Playwright 45-0-15 on HEAD; CI NOT RUN (not pushed).

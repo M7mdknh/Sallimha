@@ -1,6 +1,6 @@
 # Evidence: valet choice, corrections and handover without a code (ADR-0014), 18 Nov 2026
 
-Branch `build/phase-0-2`. Local runs; CI is checked on the pushed commit. Nothing is deployed. WhatsApp results are
+Branch `build/phase-0-2`. Local runs only. **CI: NOT RUN** (the commits are not pushed). Nothing is deployed. WhatsApp results are
 **PASS (SIMULATED)** (development simulator).
 
 ## The report
@@ -25,20 +25,30 @@ leave it.
 The retired valet WhatsApp flow keeps automatic offers, the code and one live task. Its suite was rerun after every
 step.
 
-## Results
+## Results (one run of each on the final commit, after the review fixes)
 | Check | Result |
 |---|---|
-| Backend (`pytest`, staff channel = app), final | **634 passed** (one schema-test entry added for the body-less take command) |
+| Backend (`pytest`, staff channel = app) | **637 passed** |
 | Retired valet WhatsApp flow (`-m whatsapp_staff`, `SALLIMHA_TEST_ALL_LEGACY=1`) | **88 passed** |
-| Browser, full suite (Playwright, installed Chrome, desktop and mobile projects) | **44 passed, 0 failed, 14 skipped** (desktop-only tests with explicit sizes) |
-| Browser, after the last My work change (list first when cars wait, idle copy) | valet-app, open-list, layout, corrections and roles specs: **16 passed, 0 failed, 6 skipped** |
-| Earlier runs, for the record | **Desktop run 1:** 3 failed. The new open-list test used key hooks 381/382 on a 300-hook board, and the valet it left mid-registration broke two later tests. **Run 2:** the open-list test expected the empty "no task" card while the valet still held a registration (the app was right). Both were test errors, fixed before the full run. |
-| Ruff, TypeScript type check, contract regenerated (`--fail-on-warn`) | PASS |
+| Browser, full suite (Playwright, installed Chrome, desktop and mobile projects) | **45 passed, 0 failed, 15 skipped** (desktop-only tests with explicit sizes) |
+| `makemigrations --check`, contract regenerated (`--fail-on-warn`, no diff), Ruff, TypeScript, production build | PASS |
+| CI | **NOT RUN**: nothing is pushed |
+| Earlier runs, for the record | **Desktop run 1:** 3 failed. The new open-list test used key hooks 381/382 on a 300-hook board, and the valet it left mid-registration broke two later tests. **Run 2:** that test expected the empty "no task" card while the valet still held a registration (the app was right). Both were test errors. A full run before the review fixes: 44 passed, 0 failed, 14 skipped. |
+
+## Fixed after the final review (tests first)
+- **Registration hand-over:** a supervisor can hand a registration to a valet who is bringing a car back, but not to
+  one already registering. The team picker follows the same rule.
+- **"Car ready" failures:** a failed `guest.car_ready` raises the supervisor's message issue, as the old ready message
+  did. A valet's own correction closes an open issue.
+- **Template inventory:** `guest_car_ready` is listed for Meta approval.
+- **Screens:** the new valet screens (two jobs, corrections, Start over) are captured at 360/390 px in both languages,
+  with the overflow check.
 
 ## Screenshots
 [screens/](screens/) at 360/390/768/1024 px, in Arabic and English:
 - `*-valet-list.png`, the open list, replaces `*-valet-offer.png` (removed; the app no longer makes automatic
   offers).
+- New: `*-valet-two-jobs.png`, `*-valet-correct.png` and `*-valet-start-over.png` (phones only).
 - The other screens were retaken by the same run.
 
 ## Security review (automatic, on commit)
