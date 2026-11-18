@@ -538,11 +538,24 @@ class LatLng(serializers.Serializer):
     lng = serializers.FloatField()
 
 
+class ZoneRow(serializers.Serializer):
+    code = serializers.CharField()
+    label_ar = serializers.CharField()
+    label_en = serializers.CharField()
+
+
+class ZoneRequest(serializers.Serializer):
+    code = serializers.CharField(max_length=20, allow_blank=True,
+                                 help_text="1-6 Latin letters or digits, unique in the venue (stored upper-case)")
+    label_ar = serializers.CharField(max_length=80)
+    label_en = serializers.CharField(max_length=80)
+
+
 class VenueRow(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
     time_zone = serializers.CharField()
-    zones = serializers.ListField(child=serializers.CharField())
+    zones = ZoneRow(many=True, help_text="Active parking zones (ADR-0015: admins add them)")
     key_hooks = serializers.IntegerField()
     centre = LatLng(allow_null=True, help_text="Where the parking map opens")
 

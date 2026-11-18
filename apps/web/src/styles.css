@@ -624,3 +624,11 @@ html[lang="ar"] .plate-input:lang(ar) { letter-spacing: normal; }
   .waiting-row { grid-template-columns: 1fr; }
   .waiting-row .btn { width: 100%; }
 }
+
+/* --- ADR-0015: parking zones in Settings --- */
+.zone-venue { display: grid; gap: 10px; }
+.zone-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.zone-chips li { padding: 4px 10px; border: 1px solid var(--sl-border); border-radius: 999px; font-size: 14px;
+  background: var(--sl-surface); }
+.zone-chips li bdi, .zone-chips li .id { font-weight: 700; }
+.zone-form .zone-code input { max-width: 8ch; text-transform: uppercase; }

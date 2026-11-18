@@ -183,6 +183,8 @@ export const api = {
     call<Schemas["IdResponse"]>("POST", `/api/staff/${id}/${action}`, body, key),
   // Not replay-stored on the server: the URI is a secret shown once.
   venues: () => call<Schemas["VenueRow"][]>("GET", "/api/venues"),
+  venueZone: (venueId: number, body: Schemas["ZoneRequestRequest"], key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/venues/${venueId}/zones`, body, key),
   venueCentre: (venueId: number, body: Schemas["VenueCentreRequestRequest"], key: string) =>
     call<Schemas["IdResponse"]>("POST", `/api/venues/${venueId}/map-centre`, body, key),
   mapsConfig: () => call<Schemas["MapsConfig"]>("GET", "/api/maps/config"),

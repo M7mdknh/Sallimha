@@ -1667,6 +1667,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/venues/{venue_id}/zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add a parking zone to a venue (ADR-0015). Admin only; audited. Valets see it at once. */
+        post: operations["venues_zones_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2914,7 +2931,8 @@ export interface components {
             id: number;
             name: string;
             time_zone: string;
-            zones: string[];
+            /** @description Active parking zones (ADR-0015: admins add them) */
+            zones: components["schemas"]["ZoneRow"][];
             key_hooks: number;
             /** @description Where the parking map opens */
             centre: components["schemas"]["LatLng"] | null;
@@ -2943,6 +2961,17 @@ export interface components {
          */
         WorkerEnum: "ok" | "stale" | "missing" | "unknown";
         ZoneOut: {
+            code: string;
+            label_ar: string;
+            label_en: string;
+        };
+        ZoneRequestRequest: {
+            /** @description 1-6 Latin letters or digits, unique in the venue (stored upper-case) */
+            code: string;
+            label_ar: string;
+            label_en: string;
+        };
+        ZoneRow: {
             code: string;
             label_ar: string;
             label_en: string;
@@ -8591,6 +8620,75 @@ export interface operations {
                 "application/json": components["schemas"]["VenueCentreRequestRequest"];
                 "application/x-www-form-urlencoded": components["schemas"]["VenueCentreRequestRequest"];
                 "multipart/form-data": components["schemas"]["VenueCentreRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    venues_zones_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                venue_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ZoneRequestRequest"];
+                "multipart/form-data": components["schemas"]["ZoneRequestRequest"];
             };
         };
         responses: {

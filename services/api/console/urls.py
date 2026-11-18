@@ -73,6 +73,7 @@ urlpatterns = [
     path("staff/<int:staff_id>/reactivate", views_admin.StaffReactivate.as_view()),
     path("venues", views_admin.Venues.as_view()),
     path("venues/<int:venue_id>/map-centre", views_admin.VenueCentre.as_view()),
+    path("venues/<int:venue_id>/zones", views_admin.VenueZones.as_view()),
     path("events", views_admin.CreateEvent.as_view()),
     path("events/<int:event_id>/close", views_admin.CloseEvent.as_view()),
     path("events/<int:event_id>/report", views_admin.event_report),

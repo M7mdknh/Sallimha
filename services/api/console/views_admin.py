@@ -18,6 +18,7 @@ from console import serializers as s
 from console.common import IsConsoleStaff, actor_of, domain_response, idempotent_post, out, scoped_event, validated
 from console.views import REFUSALS, command_schema
 from core.audit import audit
+from core.errors import DomainError
 from core.views_health import whatsapp_status
 from ops.models import Incident, KeyOccupancy, Role, Staff, Venue
 from ops.permissions import actor_label, require
@@ -228,7 +229,8 @@ class Venues(Command):
         venues = (Venue.objects.filter(org_id=actor.org_id).prefetch_related("zones")
                   .annotate(hooks=Coalesce(Sum("key_stations__hook_count"), 0)).order_by("name"))
         return out(s.VenueRow, [{"id": v.id, "name": v.name, "time_zone": v.timezone, "key_hooks": v.hooks,
-                                 "zones": [z.code for z in v.zones.all() if z.active],
+                                 "zones": [{"code": z.code, "label_ar": z.label_ar, "label_en": z.label_en}
+                                           for z in sorted(v.zones.all(), key=lambda z: z.code) if z.active],
                                  "centre": ({"lat": float(v.latitude), "lng": float(v.longitude)}
                                             if v.latitude is not None else None)} for v in venues])
 
@@ -254,6 +256,43 @@ class VenueCentre(Command):
         audit("venue.map_centre", actor_id=actor.id, actor_label=actor_label(actor), channel="console",
               entity_type="venue", entity_id=venue.id, summary={"lat": data["lat"], "lng": data["lng"]})
         return out(s.IdResponse, {"id": venue.id})
+
+
+class VenueZones(Command):
+    """Add a parking zone to a venue (ADR-0015). Admin only; audited. Valets see it at once."""
+
+    @command_schema(s.ZoneRequest, s.IdResponse)
+    @idempotent_post
+    @domain_response
+    def post(self, request, venue_id):
+        import re
+
+        from django.db import IntegrityError, transaction
+
+        from ops.models import ParkingZone
+
+        actor = actor_of(request)
+        require(actor, Role.ADMIN)
+        venue = Venue.objects.filter(pk=venue_id, org_id=actor.org_id).first()
+        if venue is None:
+            raise Http404
+        data = validated(s.ZoneRequest, request.data)
+        code = data["code"].strip().upper()
+        label_ar, label_en = data["label_ar"].strip(), data["label_en"].strip()
+        if not re.fullmatch(r"[A-Z0-9]{1,6}", code):
+            raise DomainError("zone_code_invalid")
+        if not (label_ar and label_en):
+            raise DomainError("invalid_input")
+        if ParkingZone.objects.filter(venue=venue, code__iexact=code).exists():
+            raise DomainError("zone_exists")
+        try:
+            with transaction.atomic():
+                zone = ParkingZone.objects.create(venue=venue, code=code, label_ar=label_ar, label_en=label_en)
+        except IntegrityError as exc:
+            raise DomainError("zone_exists") from exc
+        audit("venue.zone_added", actor_id=actor.id, actor_label=actor_label(actor), channel="console",
+              entity_type="venue", entity_id=venue.id, summary={"code": code, "label_en": label_en})
+        return out(s.IdResponse, {"id": zone.id})
 
 
 class CreateEvent(Command):

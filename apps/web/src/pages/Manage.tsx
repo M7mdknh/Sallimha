@@ -2,7 +2,7 @@ import { type FormEvent, useState } from "react";
 
 import { api, type Me } from "../api/client";
 import { Icon } from "../components/Icon";
-import { Empty, PageData, StaleBanner, StatusPill } from "../components/States";
+import { Empty, Id, PageData, StaleBanner, StatusPill } from "../components/States";
 import { navigate } from "../router";
 import { useT } from "../strings";
 import { useCommand } from "../useCommand";
@@ -53,6 +53,64 @@ function NewEvent({ disabled, onDone }: { disabled: boolean; onDone: () => void 
 
 /** Where the parking map opens for each venue (ADR-0013): shown as "venue centre — not the car", never saved as a car's
  *  position. Decimal degrees, e.g. 24.7646 and 46.6402. */
+/** Parking zones per venue (ADR-0015): the list valets choose from, and an Add form. */
+function VenueZones({ disabled }: { disabled: boolean }) {
+  const { t, lang } = useT();
+  const venues = usePoll(api.venues, 60_000, []);
+  const empty = { code: "", label_ar: "", label_en: "" };
+  const [form, setForm] = useState<Record<number, typeof empty>>({});
+  const { run, busy, problem, done } = useCommand();
+  return (
+    <details className="card disclosure" data-testid="venue-zones" open>
+      <summary><Icon name="pin" /> {t("zonesTitle")}</summary>
+      <p className="muted">{t("zonesHint")}</p>
+      <PageData poll={venues} rows={1}>
+        {(list) => (
+          <ul className="rows">
+            {list.map((v) => {
+              const value = form[v.id] ?? empty;
+              const set = (patch: Partial<typeof empty>) => setForm((f) => ({ ...f, [v.id]: { ...value, ...patch } }));
+              return (
+                <li key={v.id} className="row zone-venue">
+                  <span className="row-title">{v.name}</span>
+                  <ul className="zone-chips" aria-label={`${t("zonesTitle")}: ${v.name}`}>
+                    {v.zones.map((z) => (
+                      <li key={z.code}><Id>{z.code}</Id> <span className="muted">{lang === "ar" ? z.label_ar : z.label_en}</span></li>
+                    ))}
+                  </ul>
+                  <form className="inline-form zone-form" onSubmit={(e) => {
+                    e.preventDefault();
+                    void run((key) => api.venueZone(v.id, value, key), () => {
+                      setForm((f) => ({ ...f, [v.id]: empty }));
+                      void venues.refresh();
+                    });
+                  }}>
+                    <label className="field zone-code"><span>{t("zoneCode")}</span>
+                      <input dir="ltr" value={value.code} maxLength={6} autoCapitalize="characters" autoComplete="off"
+                        spellCheck={false} onChange={(e) => set({ code: e.target.value })} /></label>
+                    <label className="field"><span>{t("zoneLabelAr")}</span>
+                      <input dir="rtl" lang="ar" value={value.label_ar} maxLength={80} autoComplete="off"
+                        onChange={(e) => set({ label_ar: e.target.value })} /></label>
+                    <label className="field"><span>{t("zoneLabelEn")}</span>
+                      <input dir="ltr" lang="en" value={value.label_en} maxLength={80} autoComplete="off"
+                        onChange={(e) => set({ label_en: e.target.value })} /></label>
+                    <button type="submit" className="btn btn-secondary" data-mutation
+                      disabled={disabled || busy || !value.code.trim() || !value.label_ar.trim() || !value.label_en.trim()}>
+                      {t("addZone")}
+                    </button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </PageData>
+      {problem ? <p className="form-error" role="alert">{problem}</p> : null}
+      {done && !problem ? <p className="muted" role="status">{t("zoneAdded")}</p> : null}
+    </details>
+  );
+}
+
 function VenueCentres({ disabled }: { disabled: boolean }) {
   const { t } = useT();
   const venues = usePoll(api.venues, 60_000, []);
@@ -130,6 +188,7 @@ export function Manage({ me }: { me: Me }) {
         {(rows) => (
           <>
             <NewEvent disabled={poll.stale} onDone={poll.refresh} />
+            <VenueZones disabled={poll.stale} />
             <VenueCentres disabled={poll.stale} />
             <section className="card" aria-labelledby="events-h">
               <h2 id="events-h" className="visually-hidden">{t("events")}</h2>
