@@ -417,15 +417,6 @@ export function Register({ work, refresh }: { work: ValetWork; refresh: () => Pr
       </main>
     );
   }
-  if (!task && work.task) {
-    return (
-      <main className="valet-page">
-        <section className="state-block"><Icon name="alert" /><p>{t("finishTaskFirst")}</p>
-          <button type="button" className="btn btn-primary" onClick={() => navigate("/work")}>{t("navMyWork")}</button>
-        </section>
-      </main>
-    );
-  }
   if (!task && !work.shift) return <main className="valet-page"><p className="state-block">{t("noShiftBody")}</p></main>;
 
   const stage = task ? SERVER_STAGE[task.step] ?? 2 : 1;

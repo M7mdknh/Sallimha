@@ -13,7 +13,7 @@ from django.db.models import F, Max, Q
 from django.utils import timezone
 
 from core.audit import audit
-from core.context import staff_channel
+from core.context import staff_app, staff_channel
 from core.errors import DomainError
 from core.locks import lock_event
 from messaging import hooks, outbox
@@ -73,10 +73,14 @@ def eligible_requests(event):
 
 
 def candidate_pool(event) -> list[Staff]:
-    """Available valets on this event's active shifts, longest idle first, stable staff-id tie-break."""
+    """Available valets on this event's active shifts, longest idle first, stable staff-id tie-break. In the staff app
+    a registration in progress does not take a valet out of the pool (ADR-0014); a car to bring back or move does."""
+    busy = Task.objects.filter(status__in=["RESERVED", "OFFERED", "ACCEPTED"])
+    if staff_app():
+        busy = busy.filter(type__in=shifts.JOB_TYPES)
     shifts_qs = (Shift.objects.filter(event=event, ended_at__isnull=True, availability=Shift.Availability.AVAILABLE,
                                       break_pending=False, staff__enabled=True)
-                 .exclude(staff__tasks__status__in=["RESERVED", "OFFERED", "ACCEPTED"])
+                 .exclude(staff_id__in=busy.values("assignee_id"))
                  .select_related("staff")
                  .order_by(F("idle_since").asc(nulls_last=True), "staff_id"))
     return [s.staff for s in shifts_qs]

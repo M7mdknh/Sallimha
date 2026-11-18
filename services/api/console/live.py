@@ -46,6 +46,11 @@ def _outage_brief(org) -> dict | None:
             "reason": window.reason} if window else None
 
 
+def _team_task(task) -> dict | None:
+    return {"type": task.type, "ticket": _t(task.ticket), "ticket_id": task.ticket_id,
+            "status": task.status} if task else None
+
+
 def snapshot(event, now) -> dict:
     from ops.services.dispatch import timings
 
@@ -73,7 +78,10 @@ def snapshot(event, now) -> dict:
     on_shift = set()
     for shift in Shift.objects.filter(event=event, ended_at__isnull=True).select_related("staff"):
         on_shift.add(shift.staff_id)
-        task = Task.objects.filter(assignee=shift.staff, status__in=LIVE_TASK_STATUSES).select_related("ticket").first()
+        live = sorted(Task.objects.filter(assignee=shift.staff, status__in=LIVE_TASK_STATUSES).select_related("ticket"),
+                      key=lambda t: (t.type == Task.Type.INTAKE, t.id))  # the car to bring back or move first
+        task = live[0] if live else None
+        also = live[1] if len(live) > 1 else None  # a registration held at the same time (ADR-0014)
         if task is not None:
             status = "busy"
         elif shift.break_pending or shift.availability == Shift.Availability.UNAVAILABLE:
@@ -82,8 +90,7 @@ def snapshot(event, now) -> dict:
             status = "available"
         team.append({"staff_id": shift.staff_id, "shift_id": shift.id, "name": shift.staff.full_name,
                      "role": shift.staff.role, "status": status, "break_pending": shift.break_pending,
-                     "task": {"type": task.type, "ticket": _t(task.ticket), "ticket_id": task.ticket_id,
-                              "status": task.status} if task else None,
+                     "task": _team_task(task), "also": _team_task(also),
                      "idle_since": shift.idle_since, "assisted": shift.assisted_since is not None,
                      "done": Task.objects.filter(assignee=shift.staff, event=event, status=Task.Status.COMPLETED,
                                                  completed_at__gte=shift.started_at).count()})

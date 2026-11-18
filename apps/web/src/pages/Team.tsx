@@ -87,12 +87,12 @@ function TonightsTeam({ eventId, snapshot, disabled, refresh }: { eventId: numbe
                 <span className="row-title">{m.name}</span>
                 <StatusPill tone={tone} icon={icon} label={state(m.status)} />
                 {m.assisted ? <StatusPill tone="warning" icon="wifiOff" label={t("recordsForThem")} /> : null}
-                {m.task ? (
-                  <a className="row-meta" href={`/events/${eventId}/tickets/${m.task.ticket_id}`}
-                    onClick={(e) => { e.preventDefault(); navigate(`/events/${eventId}/tickets/${m.task!.ticket_id}`); }}>
-                    {state(m.task.type)} <Id>{m.task.ticket}</Id>
+                {[m.task, m.also].map((job) => job ? (
+                  <a key={job.ticket_id} className="row-meta" href={`/events/${eventId}/tickets/${job.ticket_id}`}
+                    onClick={(e) => { e.preventDefault(); navigate(`/events/${eventId}/tickets/${job.ticket_id}`); }}>
+                    {state(job.type)} <Id>{job.ticket}</Id>
                   </a>
-                ) : null}
+                ) : null)}
                 <span className="row-meta">{t("doneThisShift")} <Id>{m.done}</Id></span>
                 <span className="row-actions">
                   {m.role === "VALET" ? <DeviceDown member={m} disabled={disabled} onDone={refresh} /> : null}

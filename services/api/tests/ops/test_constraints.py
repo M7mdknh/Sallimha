@@ -21,11 +21,16 @@ def test_second_open_shift_rejected_by_db(world):
                              started_by=world.supervisor)
 
 
-def test_one_live_task_per_valet(world):
+def test_per_valet_one_live_car_to_bring_back_and_one_live_registration(world):
+    """ADR-0003 #3 as revised by ADR-0014: one of each kind may be held together, never two of the same kind
+    (offers count as reservations)."""
     v = world.valets[0]
-    _task(make_ticket(world.event, v), v)
+    _task(make_ticket(world.event, v), v)  # a registration
+    _task(make_ticket(world.event, v), v, status="OFFERED", type_="RETRIEVAL")  # plus one car to bring back
     with pytest.raises(IntegrityError), transaction.atomic():
-        _task(make_ticket(world.event, v), v, status="OFFERED", type_="RETRIEVAL")
+        _task(make_ticket(world.event, v), v, status="OFFERED", type_="RELOCATION")
+    with pytest.raises(IntegrityError), transaction.atomic():
+        _task(make_ticket(world.event, v), v)
 
 
 def test_one_live_movement_task_per_ticket(world):

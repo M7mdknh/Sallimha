@@ -41,9 +41,15 @@ class Task(models.Model):
 
     class Meta:
         constraints = [
-            # ADR-0003 #3: one live capacity-consuming task per valet (offers count).
+            # ADR-0003 #3 as revised by ADR-0014: per valet, at most one live car to bring back or move (offers
+            # count) and at most one live registration; one of each may be held at the same time.
             models.UniqueConstraint(
-                fields=["assignee"], condition=Q(status__in=LIVE_TASK_STATUSES), name="one_live_task_per_staff"
+                fields=["assignee"], condition=Q(status__in=LIVE_TASK_STATUSES, type__in=["RETRIEVAL", "RELOCATION"]),
+                name="one_live_job_per_staff",
+            ),
+            models.UniqueConstraint(
+                fields=["assignee"], condition=Q(status__in=LIVE_TASK_STATUSES, type="INTAKE"),
+                name="one_live_intake_per_staff",
             ),
             # ADR-0003 #4: one live movement task per vehicle.
             models.UniqueConstraint(

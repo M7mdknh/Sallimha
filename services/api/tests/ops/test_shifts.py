@@ -107,7 +107,20 @@ def test_availability_without_shift_reports_no_shift(world):
     assert shifts.set_availability(world.valets[2], True) == "no_shift"
 
 
+def test_a_registration_leaves_a_valet_free_for_a_car_to_bring_back_but_a_job_does_not(world):
+    """ADR-0014 (staff app): one car to bring back or move plus one registration."""
+    valet = world.valets[0]
+    open_shift(world.event, valet, world.supervisor)
+    _live_task(world, valet)
+    assert shifts.is_available(valet, world.event)
+    Task.objects.create(event=world.event, ticket=make_ticket(world.event, valet), type="RETRIEVAL",
+                        status="OFFERED", assignee=valet, reserved_at=timezone.now())
+    assert not shifts.is_available(valet, world.event)
+
+
+@pytest.mark.whatsapp_staff
 def test_is_available_false_with_live_task(world):
+    """The retired valet WhatsApp flow keeps one live task of any kind."""
     valet = world.valets[0]
     open_shift(world.event, valet, world.supervisor)
     _live_task(world, valet)

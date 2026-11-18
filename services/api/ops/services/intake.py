@@ -11,6 +11,7 @@ from core.audit import audit
 from core.context import staff_channel
 from core.crypto import encrypt_text, keyed_hash
 from core.errors import DomainError
+from core.locks import lock_event
 from core.phone import ParsedPhone, PhoneInvalid, parse_phone
 from core.plate import PlateInvalid, other_plate, saudi_plate, search_key
 from messaging import outbox
@@ -68,12 +69,15 @@ def register_vehicle(valet, now=None) -> Ticket:
     shift = shifts.open_shift_for(valet)
     if shift is None or not valet.enabled:
         raise DomainError("not_on_shift")
-    if shifts.live_task(valet) is not None:
-        raise DomainError("busy")
-    if not shifts.is_available(valet, shift.event):
-        raise DomainError("not_available")
     try:
         with transaction.atomic():
+            # The dispatcher's per-event lock: a registration and an offer to the same valet never interleave, so the
+            # checks below hold. The database adds one live registration and one live car per valet (ADR-0014).
+            lock_event(shift.event_id)
+            if shifts.holds_registration(valet):
+                raise DomainError("busy")
+            if not shifts.on_duty(valet, shift.event):
+                raise DomainError("not_available")
             event = Event.objects.select_for_update(no_key=True).get(pk=shift.event_id)
             if event.status != Event.Status.OPEN:
                 raise DomainError("event_closed")

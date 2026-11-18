@@ -58,8 +58,24 @@ def test_two_dispatchers_one_reservation():
     assert Task.objects.filter(request=req, status__in=LIVE_TASK_STATUSES).count() == 1
 
 
+def test_intake_and_retrieval_no_longer_contend_in_the_app():
+    """AT-09 as revised by ADR-0014: a registration and a car to bring back can be held together, so a race between
+    them gives the valet both, each exactly once."""
+    event, sup, valets = _world()
+    a, b, c = valets
+    ticket, req = parked_with_request(b, event)
+    make_busy(b)
+    make_busy(c)
+    results, errors = _race(lambda: intake.register_vehicle(a), lambda: dispatch.dispatch_event(event.id))
+    assert errors == [None, None]
+    assert len(results[1]) == 1 and results[1][0].assignee_id == a.id
+    live = Task.objects.filter(assignee=a, status__in=LIVE_TASK_STATUSES)
+    assert sorted(live.values_list("type", flat=True)) == ["INTAKE", "RETRIEVAL"]
+
+
+@pytest.mark.whatsapp_staff
 def test_intake_vs_retrieval_capacity():
-    """AT-09: intake and retrieval contend on the same staff capacity."""
+    """AT-09 (retired valet WhatsApp flow): intake and retrieval contend on the same staff capacity."""
     event, sup, valets = _world()
     a, b, c = valets
     ticket, req = parked_with_request(b, event)

@@ -152,15 +152,16 @@ def dashboard(actor, event, now) -> dict:
     on_shift = set()
     for shift in Shift.objects.filter(event=event, ended_at__isnull=True).select_related("staff"):
         on_shift.add(shift.staff_id)
-        task = (Task.objects.filter(assignee=shift.staff, status__in=LIVE_TASK_STATUSES).select_related("ticket")
-                .first())
+        live = list(Task.objects.filter(assignee=shift.staff, status__in=LIVE_TASK_STATUSES).select_related("ticket")
+                    .order_by("id"))
+        task = live[0] if live else None
         status = "busy" if task else (
             "unavailable" if shift.break_pending or shift.availability == Shift.Availability.UNAVAILABLE
             else "available")
         tally[status] += 1
         members.append({
             "staff_id": shift.staff_id, "name": shift.staff.full_name, "status": status,
-            "task": f"#{task.ticket.display_number:03d}" if task else None,
+            "task": " · ".join(f"#{t.ticket.display_number:03d}" for t in live) or None,
             "parked": Ticket.objects.filter(event=event, parked_by=shift.staff).count(),
             "delivered": Ticket.objects.filter(event=event, delivered_by=shift.staff).count()})
     not_started = (EventAssignment.objects.filter(event=event, staff__enabled=True, staff__role=Role.VALET)

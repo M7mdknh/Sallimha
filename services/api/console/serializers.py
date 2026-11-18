@@ -123,6 +123,7 @@ class TeamMember(serializers.Serializer):
     status = serializers.ChoiceField(choices=TEAM_STATUSES)
     break_pending = serializers.BooleanField()
     task = TeamTask(allow_null=True)
+    also = TeamTask(allow_null=True, help_text="A registration held with a car to bring back (ADR-0014)")
     idle_since = serializers.DateTimeField(allow_null=True)
     assisted = serializers.BooleanField(help_text="Device not working: a supervisor records their actions")
     done = serializers.IntegerField(help_text="Tasks completed in this shift")

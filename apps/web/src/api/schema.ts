@@ -2506,6 +2506,8 @@ export interface components {
             status: components["schemas"]["TeamStatusEnum"];
             break_pending: boolean;
             task: components["schemas"]["TeamTask"] | null;
+            /** @description A registration held with a car to bring back (ADR-0014) */
+            also: components["schemas"]["TeamTask"] | null;
             /** Format: date-time */
             idle_since: string | null;
             /** @description Device not working: a supervisor records their actions */

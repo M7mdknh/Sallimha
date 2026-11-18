@@ -6925,6 +6925,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/TeamTask'
           nullable: true
+        also:
+          allOf:
+          - $ref: '#/components/schemas/TeamTask'
+          nullable: true
+          description: A registration held with a car to bring back (ADR-0014)
         idle_since:
           type: string
           format: date-time
@@ -6936,6 +6941,7 @@ components:
           type: integer
           description: Tasks completed in this shift
       required:
+      - also
       - assisted
       - break_pending
       - done

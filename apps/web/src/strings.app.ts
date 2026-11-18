@@ -69,7 +69,6 @@ export const arApp = {
   done_INTAKE: "رُكنت",
   done_RETRIEVAL: "سُلّمت",
   done_RELOCATION: "نُقلت",
-  finishTaskFirst: "أنهِ مهمتك الحالية أولًا، ثم سجّل سيارة جديدة.",
   // --- valet: register flow ---
   stepOf: "من",
   customerPhone: "رقم جوال العميل",
@@ -406,7 +405,6 @@ export const enApp: Record<AppKey, string> = {
   done_INTAKE: "Parked",
   done_RETRIEVAL: "Delivered",
   done_RELOCATION: "Moved",
-  finishTaskFirst: "Finish your current task first, then register a new car.",
   stepOf: "of",
   customerPhone: "Customer's mobile number",
   vehicleField: "Plate or a short description",

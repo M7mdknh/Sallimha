@@ -4,14 +4,36 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.audit import audit
-from core.context import staff_channel
+from core.context import staff_app, staff_channel
 from core.errors import DomainError
 from ops.models import LIVE_TASK_STATUSES, EventAssignment, Role, Shift, Task, UnavailablePeriod
 from ops.permissions import actor_label, has_role, require
 
+JOB_TYPES = (Task.Type.RETRIEVAL, Task.Type.RELOCATION)
+
 
 def live_task(staff):
-    return Task.objects.filter(assignee=staff, status__in=LIVE_TASK_STATUSES).first()
+    """Any live task. A valet may hold one car to bring back or move and one registration (ADR-0014)."""
+    return Task.objects.filter(assignee=staff, status__in=LIVE_TASK_STATUSES).order_by("id").first()
+
+
+def live_job(staff):
+    """The live car to bring back or move (offers count)."""
+    return Task.objects.filter(assignee=staff, status__in=LIVE_TASK_STATUSES, type__in=JOB_TYPES).first()
+
+
+def live_intake(staff):
+    return Task.objects.filter(assignee=staff, status__in=LIVE_TASK_STATUSES, type=Task.Type.INTAKE).first()
+
+
+def holds_job(staff) -> bool:
+    """Busy for a car to bring back or move. The retired WhatsApp flow keeps one live task of any kind."""
+    return (live_job(staff) if staff_app() else live_task(staff)) is not None
+
+
+def holds_registration(staff) -> bool:
+    """Busy for a new registration. The retired WhatsApp flow keeps one live task of any kind."""
+    return (live_intake(staff) if staff_app() else live_task(staff)) is not None
 
 
 def open_shift_for(staff, event=None, *, lock=False):
@@ -132,6 +154,8 @@ def on_task_released(staff, now=None) -> None:
     shift = open_shift_for(staff, lock=True)
     if shift is None:
         return
+    if live_task(staff) is not None:
+        return  # the other job is still live (ADR-0014): a pending break and idleness wait for it
     shift.idle_since = now
     if shift.break_pending:
         shift.break_pending = False
@@ -140,7 +164,16 @@ def on_task_released(staff, now=None) -> None:
     shift.save(update_fields=["idle_since", "break_pending", "availability"])
 
 
+def on_duty(staff, event) -> bool:
+    """Enabled, on an open shift of this event, marked available and not waiting for a break."""
+    if not staff.enabled:
+        return False
+    shift = open_shift_for(staff, event)
+    return bool(shift and shift.availability == Shift.Availability.AVAILABLE and not shift.break_pending)
+
+
 def is_available(staff, event) -> bool:
+    """Free for a car to bring back or move."""
     if not staff.enabled:
         return False
     shift = open_shift_for(staff, event)
@@ -148,5 +181,5 @@ def is_available(staff, event) -> bool:
         shift
         and shift.availability == Shift.Availability.AVAILABLE
         and not shift.break_pending
-        and live_task(staff) is None
+        and not holds_job(staff)
     )
