@@ -45,14 +45,15 @@ The app opens in Arabic; **English** switches language (valets: menu at the top)
 2. Tap **تسجيل سيارة** (Register car). Three stages:
    - **العميل والسيارة** (Customer and car): the country is Saudi Arabia by default; type the customer's number as
      they say it (`0501234567`, `050-123-4567`, Arabic digits or `+44 …` all work). Choose the plate type — **سعودية**
-     (three letters, Arabic or Latin, and the numbers, e.g. `ا ب ح` / `1234`), **لوحة أخرى** (as written) or
-     **لا توجد / غير مقروءة** (with a reason) — and add make and colour. The number as it will be read appears beside
+     (three letters, Arabic or Latin, and the numbers, e.g. `ا ب ح` / `1234`) or **لوحة أخرى** (as written) — then
+     pick **نوع السيارة** (Make) from the searchable list (`تويوتا`, `toyota` or `جمس` all work), the model if you like,
+     and the colour; a car missing from the list can be typed (ADR-0015). The number as it will be read appears beside
      **إرسال التذكرة** (Send ticket): read it back to the customer, then send. A wrong number is refused with the reason
      and what you typed stays. The same plate still active in this operation is flagged before anything is registered.
    - **الصور وبدء الركن** (Photos, then parking): take four photos (front, back, both sides); the customer's ticket
      message shows its real status (waiting to send, sent, delivered, read, not delivered). Then **بدء الركن**.
-   - **مكان السيارة والمفتاح** (Where the car is, and the key): zone, floor, spot and a short description (`B1، بجانب
-     العمود 12`); optionally **استخدم موقعي** beside the car for a pin (shown with its accuracy; too approximate or old
+   - **مكان السيارة والمفتاح** (Where the car is, and the key): zone (an admin adds zones in Settings → Parking zones),
+     spot and a short description (`بجانب العمود 12`); optionally **استخدم موقعي** beside the car for a pin (shown with its accuracy; too approximate or old
      positions are not saved; the map shows only when a Google Maps key is configured), then the key hook `15` and
      **تم الركن** (Parked). There is no question about whether the ticket arrived (ADR-0013).
    - A mistake? **تصحيح البيانات** (Correct details) fixes the plate and description until the car is parked, and the
@@ -64,7 +65,7 @@ The app opens in Arabic; **English** switches language (valets: menu at the top)
 4. **Valet** — My work lists **سيارات بانتظار الإحضار** (Cars waiting) for every free valet of the
    operation, the longest wait first, with the plate, place, key hook, wait and *late* in words; the car you parked is
    marked **أنت ركنتها**. Nothing is assigned automatically: tap **سأحضرها** (I'll bring it); the first valet to tap gets
-   it and it leaves the others' lists. The card shows the saved place: zone, floor, spot, description and, if a pin was
+   it and it leaves the others' lists. The card shows the saved place: zone, spot, description and, if a pin was
    saved, **افتح في خرائط Google** (Open in Google Maps). Bring the car, **السيارة جاهزة** (Car ready). A valet can hold
    one car to bring back and one car being registered at the same time (ADR-0014).
 5. **Customer** — the simulator thread says the car is ready and names the ticket; there is no code. **Valet** — the
