@@ -1,4 +1,5 @@
 import { api, type ValetWork } from "../api/client";
+import { formatElapsed } from "../elapsed";
 import { Icon } from "../components/Icon";
 import { Id } from "../components/States";
 import { navigate } from "../router";
@@ -32,6 +33,53 @@ function Availability({ work, refresh }: { work: ValetWork; refresh: () => Promi
   );
 }
 
+/** The open list (ADR-0014): every waiting request of this operation, the longest wait first. Any free valet takes
+ *  one; the first tap wins and the others see it disappear. The car this valet parked is marked, nothing more. */
+function WaitingCars({ work, refresh }: { work: ValetWork; refresh: () => Promise<void> }) {
+  const { t } = useT();
+  const { run, busy, problem } = useAction(refresh);
+  const rows = work.requests;
+  const blocked = rows.length > 0 && !work.can_take;
+  return (
+    <section className="card waiting" aria-labelledby="waiting-h" data-testid="waiting-list">
+      <h2 id="waiting-h">{t("openListTitle")} <span className="count"><Id>{rows.length}</Id></span></h2>
+      {rows.length === 0 ? <p className="muted">{t("noWaitingCars")}</p> : null}
+      {blocked ? <p className="muted">{work.task ? t("finishCarFirst") : t("takeWhenAvailable")}</p> : null}
+      {problem ? <p className="form-error" role="alert">{problem}</p> : null}
+      {rows.length ? (
+        <ul className="waiting-rows">
+          {rows.map((r) => (
+            <li key={r.request_id} className={`waiting-row is-${r.level}`} data-testid="waiting-row"
+              data-ticket={r.ticket}>
+              <div className="waiting-main">
+                <p className="waiting-car">{r.vehicle}</p>
+                <p className="waiting-meta">
+                  <Id>{r.ticket}</Id>
+                  {r.location ? <> · <Id>{r.location}</Id></> : null}
+                  {r.hook != null ? <> · {t("hookShort")} <Id>{r.hook}</Id></> : null}
+                </p>
+                <p className="waiting-tags">
+                  <span className="waited">{t("waitedLabel")} <Id>{formatElapsed(r.waited_s)}</Id></span>
+                  {r.level !== "ok" ? (
+                    <span className="tag tag-late">{t(r.level === "very_late" ? "waitCritical" : "waitLate")}</span>
+                  ) : null}
+                  {r.mine ? <span className="tag tag-mine">{t("youParkedIt")}</span> : null}
+                </p>
+              </div>
+              {work.can_take ? (
+                <button type="button" className="btn btn-primary" disabled={busy !== null}
+                  onClick={() => run(`take:${r.request_id}`, (key) => api.valet.take(r.request_id, key))}>
+                  <Icon name="car" /> {t("takeIt")}
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
 export function MyWork({ work, refresh, serverNow }: { work: ValetWork; refresh: () => Promise<void>;
   serverNow: () => number }) {
   const { t, lang } = useT();
@@ -50,6 +98,7 @@ export function MyWork({ work, refresh, serverNow }: { work: ValetWork; refresh:
       </main>
     );
   }
+  const waiting = work.requests.length > 0;
   return (
     <main className="valet-page">
       {work.shift ? <p className="valet-event"><strong>{work.shift.event.name}</strong> · {work.shift.event.venue}</p> : null}
@@ -59,6 +108,8 @@ export function MyWork({ work, refresh, serverNow }: { work: ValetWork; refresh:
       ) : null}
       {work.task ? <TaskCard task={work.task} work={work} refresh={refresh} serverNow={serverNow} /> : null}
       {work.intake ? <TaskCard task={work.intake} work={work} refresh={refresh} serverNow={serverNow} /> : null}
+      {/* A customer already waiting comes before registering a new car (ADR-0014). */}
+      {work.shift && waiting ? <WaitingCars work={work} refresh={refresh} /> : null}
       {work.task || work.intake ? null : (
         <section className="card task-card is-idle" data-testid="task-card" data-step="none">
           <h2>{t("noTask")}</h2>
@@ -69,6 +120,7 @@ export function MyWork({ work, refresh, serverNow }: { work: ValetWork; refresh:
           </button>
         </section>
       )}
+      {work.shift && !waiting ? <WaitingCars work={work} refresh={refresh} /> : null}
       {work.shift ? <Availability work={work} refresh={refresh} /> : null}
       {work.recent.length ? (
         <section className="card" aria-labelledby="recent-h">

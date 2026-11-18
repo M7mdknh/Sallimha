@@ -1065,6 +1065,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tickets/{ticket_id}/offer-to": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Hand a waiting request to a named valet (ADR-0014): an offer the valet accepts or declines in the app. */
+        post: operations["tickets_offer_to_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tickets/{ticket_id}/open-incident": {
         parameters: {
             query?: never;
@@ -1352,6 +1369,26 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["valet_intake_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/valet/requests/{request_id}/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Take a waiting request from the open list; the first valet to take it gets it (ADR-0014). Only requests of the
+         *     valet's own operation exist here; anything else is 404.
+         */
+        post: operations["valet_requests_take_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2031,6 +2068,13 @@ export interface components {
             /** Format: double */
             lng: number;
         };
+        /**
+         * @description * `ok` - ok
+         *     * `late` - late
+         *     * `very_late` - very_late
+         * @enum {string}
+         */
+        LevelEnum: "ok" | "late" | "very_late";
         LiveRequest: {
             request_id: number;
             ticket_id: number;
@@ -2508,6 +2552,8 @@ export interface components {
             task: components["schemas"]["TeamTask"] | null;
             /** @description A registration held with a car to bring back (ADR-0014) */
             also: components["schemas"]["TeamTask"] | null;
+            /** @description Can be handed a car to bring back or move (ADR-0014) */
+            free_for_job: boolean;
             /** Format: date-time */
             idle_since: string | null;
             /** @description Device not working: a supervisor records their actions */
@@ -2718,6 +2764,26 @@ export interface components {
             /** Format: date-time */
             at: string;
         };
+        /** @description A waiting request on the open list (ADR-0014): any free valet may take it. */
+        ValetRequest: {
+            request_id: number;
+            ticket: string;
+            vehicle: string;
+            location: string;
+            hook: number | null;
+            /** @description Since the customer asked */
+            waited_s: number;
+            /**
+             * @description Against the wait limits
+             *
+             *     * `ok` - ok
+             *     * `late` - late
+             *     * `very_late` - very_late
+             */
+            level: components["schemas"]["LevelEnum"];
+            /** @description This valet parked the car */
+            mine: boolean;
+        };
         ValetShift: {
             id: number;
             availability: components["schemas"]["AvailabilityEnum"];
@@ -2832,6 +2898,10 @@ export interface components {
             task: components["schemas"]["ValetTask"] | null;
             /** @description The car being registered (ADR-0014) */
             intake: components["schemas"]["ValetTask"] | null;
+            /** @description Waiting requests of this operation, longest wait first */
+            requests: components["schemas"]["ValetRequest"][];
+            /** @description On duty and not already bringing back or moving a car */
+            can_take: boolean;
             recent: components["schemas"]["ValetRecent"][];
         };
         VenueCentreRequestRequest: {
@@ -6230,6 +6300,75 @@ export interface operations {
             };
         };
     };
+    tickets_offer_to_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                ticket_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     tickets_open_incident_create: {
         parameters: {
             query?: never;
@@ -7423,6 +7562,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValetIntakeResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    valet_requests_take_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutcomeResponse"];
                 };
             };
             400: {

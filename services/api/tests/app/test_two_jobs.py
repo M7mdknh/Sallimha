@@ -6,7 +6,7 @@ import pytest
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from ops.models import Shift, Task, Ticket
+from ops.models import RetrievalRequest, Shift, Task, Ticket
 from ops.services import dispatch, retrieval, shifts
 from tests.app.test_valet_api import park, post, register, work
 from tests.console.conftest import login_as
@@ -31,13 +31,10 @@ def waiting_car(ops, valet_index=1, phone="+966501234002", hook=8):
 
 
 def give_job(ops, valet, ticket):
-    """Until valets take requests from the list (Task 5), the dispatcher offers it; only `valet` is free."""
-    for other in ops.valets:
-        if other != valet:
-            shifts.set_availability(other, False)
-    (offer,) = dispatch.dispatch_event(ops.event.id)
-    assert offer.assignee_id == valet.id
-    return offer
+    """The valet takes the waiting request from the open list (ADR-0014)."""
+    req = RetrievalRequest.objects.get(ticket=ticket, state="QUEUED")
+    assert dispatch.take_request(valet, req.id) == "taken"
+    return Task.objects.get(request=req, status="ACCEPTED")
 
 
 def test_a_valet_registering_a_car_can_take_a_car_to_bring_back(ops):
@@ -56,7 +53,6 @@ def test_a_valet_bringing_a_car_back_can_register_a_new_car(ops):
     app = login_as(ops.valets[0])
     offer = give_job(ops, ops.valets[0], ticket)
     assert post(app, f"/api/valet/tasks/{offer.id}/accept").status_code == 200
-    shifts.set_availability(ops.valets[0], True)
     register(app, vehicle="REG 2000")
     home = work(app)
     assert home["task"]["id"] == offer.id and home["intake"]["ticket"]["vehicle"].startswith("REG 2000")
@@ -83,12 +79,12 @@ def test_the_database_refuses_two_cars_to_bring_back_for_one_valet(ops):
                             assignee=valet, reserved_at=now)
 
 
-def test_a_valet_with_a_car_to_bring_back_gets_no_second_one(ops):
+def test_a_valet_with_a_car_to_bring_back_cannot_take_a_second_one(ops):
     ticket = waiting_car(ops)
-    waiting_car(ops, valet_index=2, phone="+966501234003", hook=9)
-    offer = give_job(ops, ops.valets[0], ticket)  # two requests, one free valet: one offer
-    assert post(login_as(ops.valets[0]), f"/api/valet/tasks/{offer.id}/accept").status_code == 200
-    assert dispatch.dispatch_event(ops.event.id) == []  # the only free valet already has a car to bring back
+    second = waiting_car(ops, valet_index=2, phone="+966501234003", hook=9)
+    give_job(ops, ops.valets[0], ticket)
+    req = RetrievalRequest.objects.get(ticket=second)
+    assert dispatch.take_request(ops.valets[0], req.id) == "busy"
 
 
 def test_a_break_starts_only_when_both_are_finished(ops):
@@ -116,3 +112,11 @@ def test_the_supervisor_sees_both_jobs_on_the_team_row(ops):
     live = login_as(ops.supervisor).get(f"/api/events/{ops.event.id}/live").json()
     (row,) = [m for m in live["team"] if m["staff_id"] == ops.valets[0].id]
     assert (row["task"]["type"], row["also"]["type"]) == ("RETRIEVAL", "INTAKE")
+    assert row["free_for_job"] is False
+
+
+def test_a_valet_only_registering_is_still_free_for_a_car_to_bring_back(ops):
+    register(login_as(ops.valets[0]), vehicle="REG 6000")
+    live = login_as(ops.supervisor).get(f"/api/events/{ops.event.id}/live").json()
+    (row,) = [m for m in live["team"] if m["staff_id"] == ops.valets[0].id]
+    assert row["status"] == "busy" and row["free_for_job"] is True

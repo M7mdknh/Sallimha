@@ -31,6 +31,15 @@ export function ValetApp({ me }: { me: Me }) {
     lastOffer.current = offerId;
   }, [offerId]);
 
+  // A new request on the open list sounds too, but only for a valet who can take it (ADR-0014).
+  const waiting = work?.can_take ? work.requests.map((r) => r.request_id).join(",") : "";
+  const seenRequests = useRef(new Set<number>());
+  useEffect(() => {
+    const ids = waiting ? waiting.split(",").map(Number) : [];
+    if (ids.some((id) => !seenRequests.current.has(id))) chime();
+    ids.forEach((id) => seenRequests.current.add(id));
+  }, [waiting]);
+
   const tabs: [string, "navMyWork" | "navRegister", string][] = [["/work", "navMyWork", "check"], ["/register", "navRegister", "car"]];
   return (
     <div className="valet-app">

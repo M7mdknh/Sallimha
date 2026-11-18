@@ -21,6 +21,7 @@ from ops.models import (
     AssignmentAttempt,
     Event,
     RetrievalRequest,
+    Role,
     Shift,
     Staff,
     Task,
@@ -123,6 +124,10 @@ def _offer(req, staff, now, cfg) -> Task:
 
 
 def dispatch_event(event_id: int, now=None) -> list[Task]:
+    """Automatic offers: the retired valet WhatsApp flow only. In the staff app valets take waiting requests from the
+    open list and a supervisor may hand one to a named valet (ADR-0014); nothing is offered automatically."""
+    if staff_app():
+        return []
     now = now or timezone.now()
     created: list[Task] = []
     with transaction.atomic():
@@ -152,11 +157,98 @@ def dispatch_event(event_id: int, now=None) -> list[Task]:
 
 
 def dispatch_all(now=None) -> int:
+    if staff_app():
+        return 0  # ADR-0014: the open list replaces automatic offers
     now = now or timezone.now()
     event_ids = (RetrievalRequest.objects.filter(state=RetrievalRequest.State.QUEUED,
                                                  event__status=Event.Status.OPEN)
                  .values_list("event_id", flat=True).distinct())
     return sum(len(dispatch_event(event_id, now)) for event_id in list(event_ids))
+
+
+# --- The open list (ADR-0014) ---------------------------------------------------------------------------------
+
+def open_requests(event):
+    """Requests any free valet of this event may take: waiting (not offered to anyone), the car parked, no movement
+    hold, the customer's binding live. Oldest first."""
+    return eligible_requests(event)
+
+
+def take_request(staff, request_id: int, now=None) -> str:
+    """Staff app (ADR-0014): a free valet takes a waiting request from the open list; the first to take it gets it.
+    Shift, event scope and availability are rechecked under the ticket → request locks, and the database allows one
+    live car per valet. Returns taken | duplicate | gone | busy | not_available."""
+    from ops.services.holds import dispatch_blocked_ticket_ids
+
+    now = now or timezone.now()
+    with transaction.atomic():
+        ids = RetrievalRequest.objects.filter(pk=request_id).values_list("ticket_id", flat=True).first()
+        if ids is None:
+            return "gone"
+        ticket = Ticket.objects.select_for_update(no_key=True).get(pk=ids)
+        req = RetrievalRequest.objects.select_for_update(no_key=True).get(pk=request_id)
+        current = req.current_task
+        if req.state == RetrievalRequest.State.ACCEPTED and current is not None and current.assignee_id == staff.id:
+            return "duplicate"
+        event = req.event
+        if not shifts.on_duty(staff, event):
+            return "not_available"
+        if shifts.holds_job(staff):
+            return "busy"
+        if (event.status != Event.Status.OPEN or req.state != RetrievalRequest.State.QUEUED
+                or ticket.state != Ticket.State.PARKED or ticket.id in dispatch_blocked_ticket_ids(event)
+                or (req.binding_id and req.binding.revoked_at is not None)):
+            return "gone"
+        generation = (req.attempts.aggregate(m=Max("generation"))["m"] or 0) + 1
+        try:
+            with transaction.atomic():
+                task = Task.objects.create(event=event, ticket=ticket, type=Task.Type.RETRIEVAL,
+                                           status=Task.Status.OFFERED, assignee=staff, generation=generation,
+                                           request=req, reserved_at=now)
+        except IntegrityError:
+            return "busy"  # took another car in a parallel request
+        AssignmentAttempt.objects.create(request=req, task=task, candidate=staff, generation=generation,
+                                         offered_at=now)
+        req.current_task = task
+        req.save(update_fields=["current_task"])
+        _apply_acceptance(ticket, req, task, staff, now)
+        audit("dispatch.taken", actor_id=staff.id, actor_label=actor_label(staff), channel=staff_channel(),
+              entity_type="ticket", entity_id=ticket.id, event_id=event.id,
+              summary={"task_id": task.id, "request_id": req.id, "parker": ticket.parked_by_id == staff.id,
+                       "waited_s": int((now - req.requested_at).total_seconds())})
+    return "taken"
+
+
+def offer_request_to(actor, ticket, valet, now=None) -> Task:
+    """A supervisor hands a waiting request to a named valet (ADR-0014: for a request nobody has taken). It is an
+    offer with the usual hard limit: the valet accepts or declines in the app; if it lapses the request goes back to
+    the open list. Custody is untouched; an accepted job is never moved by this."""
+    from ops.permissions import require
+    from ops.services.holds import dispatch_blocked_ticket_ids
+
+    now = now or timezone.now()
+    require(actor, Role.SUPERVISOR, ticket.event)
+    if valet.org_id != ticket.event.org_id or valet.role != Role.VALET or not shifts.is_available(valet,
+                                                                                                    ticket.event):
+        raise DomainError("receiver_unavailable")
+    with transaction.atomic():
+        ticket = Ticket.objects.select_for_update(no_key=True).get(pk=ticket.pk)
+        req = (RetrievalRequest.objects.select_for_update(no_key=True)
+               .filter(ticket=ticket, state=RetrievalRequest.State.QUEUED).first())
+        if req is None or ticket.state != Ticket.State.PARKED:
+            raise DomainError("invalid_state")
+        if ticket.id in dispatch_blocked_ticket_ids(ticket.event):
+            raise DomainError("hold_active")
+        try:
+            with transaction.atomic():
+                task = _offer(req, valet, now, timings(ticket.event))
+        except IntegrityError as exc:
+            raise DomainError("busy") from exc
+        audit("dispatch.handed", actor_id=actor.id, actor_label=actor_label(actor), channel="console",
+              entity_type="ticket", entity_id=ticket.id, event_id=ticket.event_id,
+              summary={"task_id": task.id, "valet": valet.id,
+                       "waited_s": int((now - req.requested_at).total_seconds())})
+    return task
 
 
 def _release_offer(task, now, outcome: str, reason: str) -> None:

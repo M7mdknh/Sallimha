@@ -24,7 +24,7 @@ def ops(world):
 def test_timing_change_audited_and_live_offer_keeps_deadline(ops):
     """AT-40."""
     ticket, req = parked_with_request(ops.valets[0], ops.event)
-    (task,) = dispatch.dispatch_event(ops.event.id)
+    task = dispatch.offer_request_to(ops.supervisor, ticket, ops.valets[0])  # a live offer (ADR-0014: handed)
     dispatch.offer_seen(task.assignee, task.id, timezone.now())  # the valet's app showed the offer
     task.refresh_from_db()
     original = task.offer_deadline
@@ -138,6 +138,6 @@ def test_opening_check_degraded_when_worker_stale(ops):
 
 def test_live_offer_count_unaffected_by_config_change(ops):
     ticket, req = parked_with_request(ops.valets[0], ops.event)
-    dispatch.dispatch_event(ops.event.id)
+    dispatch.offer_request_to(ops.supervisor, ticket, ops.valets[0])
     config.update_timings(ops.admin, ops.org, {"hard_limit_s": 120})
     assert Task.objects.filter(status="OFFERED").count() == 1

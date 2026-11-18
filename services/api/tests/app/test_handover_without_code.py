@@ -4,9 +4,9 @@ SIMULATED."""
 
 import pytest
 
-from ops.models import Ticket
-from ops.services import dispatch, retrieval
-from tests.app.test_valet_api import park, post, register
+from ops.models import Task, Ticket
+from ops.services import retrieval
+from tests.app.test_valet_api import park, post, register, take
 from tests.console.conftest import login_as
 from tests.factories import open_shift
 from tests.wa import last
@@ -25,8 +25,7 @@ def ready_car(ops):
     park(app, ticket_id)
     ticket = Ticket.objects.get(pk=ticket_id)
     retrieval.request_retrieval(ticket.bindings.get(), ticket)
-    (offer,) = dispatch.dispatch_event(ops.event.id)
-    assert post(app, f"/api/valet/tasks/{offer.id}/accept").status_code == 200
+    offer = Task.objects.get(pk=take(app, ticket))
     assert post(app, f"/api/valet/tasks/{offer.id}/ready").status_code == 200
     ticket.refresh_from_db()
     return app, ticket, offer

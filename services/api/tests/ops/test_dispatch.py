@@ -22,6 +22,7 @@ def _offer_of(req):
     return req.current_task
 
 
+@pytest.mark.whatsapp_staff  # automatic offers: the retired flow only (ADR-0014)
 def test_original_parking_valet_gets_offer(ops):
     """AT-05."""
     a, b, c = ops.valets
@@ -32,6 +33,7 @@ def test_original_parking_valet_gets_offer(ops):
     assert _offer_of(req).assignee == a
 
 
+@pytest.mark.whatsapp_staff  # automatic offers: the retired flow only (ADR-0014)
 def test_original_busy_other_free_offered_immediately(ops):
     """AT-06: longest-idle alternative, stable tie-break by staff id."""
     a, b, c = ops.valets
@@ -55,6 +57,7 @@ def test_everyone_busy_queue_keeps_age(ops):
     assert req.state == "QUEUED" and req.requested_at == asked
 
 
+@pytest.mark.whatsapp_staff  # automatic offers: the retired flow only (ADR-0014)
 def test_fairness_beats_affinity(ops):
     """AT-32: a free valet cannot bypass an older eligible request because they parked a newer car."""
     a, b, c = ops.valets

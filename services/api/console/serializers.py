@@ -124,6 +124,7 @@ class TeamMember(serializers.Serializer):
     break_pending = serializers.BooleanField()
     task = TeamTask(allow_null=True)
     also = TeamTask(allow_null=True, help_text="A registration held with a car to bring back (ADR-0014)")
+    free_for_job = serializers.BooleanField(help_text="Can be handed a car to bring back or move (ADR-0014)")
     idle_since = serializers.DateTimeField(allow_null=True)
     assisted = serializers.BooleanField(help_text="Device not working: a supervisor records their actions")
     done = serializers.IntegerField(help_text="Tasks completed in this shift")
@@ -432,6 +433,10 @@ class AssistedHandoverRequest(ReasonRequest):
 
 class RelocateStartRequest(ReasonRequest):
     to_staff_id = serializers.IntegerField()
+
+
+class OfferToRequest(serializers.Serializer):
+    valet_id = serializers.IntegerField(help_text="The valet the waiting request is handed to (ADR-0014)")
 
 
 class RelocateCompleteRequest(serializers.Serializer):
@@ -910,6 +915,18 @@ class ValetMe(serializers.Serializer):
     name = serializers.CharField()
 
 
+class ValetRequest(serializers.Serializer):
+    """A waiting request on the open list (ADR-0014): any free valet may take it."""
+    request_id = serializers.IntegerField()
+    ticket = serializers.CharField()
+    vehicle = serializers.CharField()
+    location = serializers.CharField(allow_blank=True)
+    hook = serializers.IntegerField(allow_null=True)
+    waited_s = serializers.IntegerField(help_text="Since the customer asked")
+    level = serializers.ChoiceField(choices=["ok", "late", "very_late"], help_text="Against the wait limits")
+    mine = serializers.BooleanField(help_text="This valet parked the car")
+
+
 class ValetWork(serializers.Serializer):
     server_time = serializers.DateTimeField()
     me = ValetMe()
@@ -919,6 +936,8 @@ class ValetWork(serializers.Serializer):
     customer_messages = serializers.ChoiceField(choices=["ok", "delayed"])
     task = ValetTask(allow_null=True, help_text="The car to bring back or move (ADR-0014)")
     intake = ValetTask(allow_null=True, help_text="The car being registered (ADR-0014)")
+    requests = ValetRequest(many=True, help_text="Waiting requests of this operation, longest wait first")
+    can_take = serializers.BooleanField(help_text="On duty and not already bringing back or moving a car")
     recent = ValetRecent(many=True)
 
 

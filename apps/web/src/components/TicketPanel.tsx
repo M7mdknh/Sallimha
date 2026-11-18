@@ -67,6 +67,8 @@ const ACTIONS: Record<string, { endpoint: string; hint?: StringKey; fields: Fiel
     { name: "method", label: "verification", kind: "select", required: true, options: [
       ["in_person_check", "method_in_person_check"], ["known_guest", "method_known_guest"], ["other", "method_other"]] },
     REASON] },
+  offer_to: { endpoint: "offer-to", hint: "action_offer_to_hint", fields: [
+    { name: "valet_id", label: "toStaff", kind: "staff", required: true }] },
   relocate_start: { endpoint: "relocate-start", hint: "action_relocate_start_hint", fields: [
     { name: "to_staff_id", label: "toStaff", kind: "staff", required: true }, REASON] },
   relocate_complete: { endpoint: "relocate-complete", hint: "action_relocate_complete_hint", fields: [
@@ -186,7 +188,9 @@ function ActionForm({ action, ticketId, team, holds, people, disabled, onDone }:
   }
 
   const set = (name: string, value: string | boolean) => setValues((v) => ({ ...v, [name]: value }));
-  const available = team.filter((m) => m.status === "available");
+  // A car to bring back or move needs a valet free for one (ADR-0014: a registration in progress does not count);
+  // handing over a registration needs a valet with nothing in progress.
+  const available = team.filter((m) => (action === "intake_transfer" ? m.status === "available" : m.free_for_job));
   return (
     <form className="action-form" onSubmit={submit} noValidate>
       {spec.hint ? <p className="muted">{t(spec.hint)}</p> : null}

@@ -29,13 +29,14 @@ def ops(world):
 
 
 def offered(ops, now=None):
-    """The first valet parked a car and its customer asked for it: an offer is waiting on that valet's phone."""
+    """The first valet parked a car, its customer asked for it, and the supervisor handed it to that valet: an offer
+    is waiting on the valet's phone (ADR-0014: the only retrieval offers in the app are a supervisor's)."""
     app = login_as(ops.valets[0])
     park(app, register(app))
     ticket = Ticket.objects.get()
     now = now or timezone.now()
     retrieval.request_retrieval(ticket.bindings.get(), ticket, now=now)
-    (offer,) = dispatch.dispatch_event(ops.event.id, now=now)
+    offer = dispatch.offer_request_to(ops.supervisor, ticket, ops.valets[0], now=now)
     return app, offer
 
 

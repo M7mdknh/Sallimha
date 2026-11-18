@@ -19,7 +19,7 @@ from console import valet as read
 from console.common import IsSignedInStaff, IsValet, actor_of, domain_response, idempotent_post, out, validated
 from console.views import IDEMPOTENCY, REFUSALS, command_schema
 from core.errors import DomainError
-from ops.models import LIVE_TASK_STATUSES, CustodyTransfer, Task, Ticket
+from ops.models import LIVE_TASK_STATUSES, CustodyTransfer, RetrievalRequest, Task, Ticket
 from ops.services import custody, dispatch, handover, intake, relocation, retrieval, shifts
 
 
@@ -244,6 +244,22 @@ class Decline(ValetCommand):
         task = _own_task(staff, task_id)
         decline = relocation.decline_move if task.type == Task.Type.RELOCATION else dispatch.decline_offer
         return out(s.OutcomeResponse, _settle(decline(staff, task.id), ("declined",)))
+
+
+class TakeRequest(ValetCommand):
+    """Take a waiting request from the open list; the first valet to take it gets it (ADR-0014). Only requests of the
+    valet's own operation exist here; anything else is 404."""
+
+    @command_schema(None, s.OutcomeResponse)
+    @idempotent_post
+    @domain_response
+    def post(self, request, request_id):
+        staff = actor_of(request)
+        shift = shifts.open_shift_for(staff)
+        if shift is None or not RetrievalRequest.objects.filter(pk=request_id, event_id=shift.event_id).exists():
+            raise Http404
+        return out(s.OutcomeResponse, _settle(dispatch.take_request(staff, request_id), ("taken", "duplicate"),
+                                              {"gone": "request_taken"}))
 
 
 class Ready(ValetCommand):

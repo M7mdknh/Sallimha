@@ -118,6 +118,8 @@ export const api = {
       call<Schemas["OfferShownResponse"]>("POST", `/api/valet/tasks/${taskId}/shown`, {}, key),
     accept: (taskId: number, key: string) => valetTask(taskId, "accept", key),
     decline: (taskId: number, key: string) => valetTask(taskId, "decline", key),
+    take: (requestId: number, key: string) =>
+      call<Schemas["OutcomeResponse"]>("POST", `/api/valet/requests/${requestId}/take`, {}, key),
     ready: (taskId: number, key: string) => valetTask(taskId, "ready", key),
     deliver: (taskId: number, key: string) => valetTask(taskId, "deliver", key),
     custodyAck: (taskId: number, key: string) =>

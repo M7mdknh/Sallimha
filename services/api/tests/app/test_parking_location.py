@@ -9,7 +9,7 @@ from django.test import override_settings
 
 from ops.models import Ticket
 from ops.services import relocation
-from tests.app.test_valet_api import photo, post, register, work
+from tests.app.test_valet_api import photo, post, register, take, work
 from tests.console.conftest import login_as
 from tests.factories import open_shift
 
@@ -82,14 +82,14 @@ def test_a_placed_pin_has_no_accuracy(ops):
 
 
 def test_retrieval_shows_the_saved_place_and_pin(ops):
-    from ops.services import dispatch, retrieval
+    from ops.services import retrieval
 
     app = login_as(ops.valets[0])
     ticket_id = ready_to_park(app)
     park(app, ticket_id, **GPS)
     ticket = Ticket.objects.get(pk=ticket_id)
     retrieval.request_retrieval(ticket.bindings.get(), ticket)
-    dispatch.dispatch_event(ops.event.id)
+    take(app, ticket)
     place = work(app)["task"]["ticket"]["place"]
     assert (place["zone"], place["spot"], place["floor"], place["note"]) == ("B", "12", "B1", "beside pillar 12")
     assert place["pin"]["lat"] == 24.764612 and place["pin"]["source"] == "gps" and place["pin"]["accuracy_m"] == 12.4

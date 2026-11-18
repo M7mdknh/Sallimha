@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import {
-  cameraPhoto, customerReady, customerRequests, device, enterCar, loginAs, loginValet, mainNav, noHorizontalOverflow, openTicket, PHONE, registerAndPark, SMALL_PHONE, taskStep, VALETS,
+  cameraPhoto, customerReady, customerRequests, device, enterCar, loginAs, loginValet, mainNav, noHorizontalOverflow, openTicket, PHONE, registerAndPark, SMALL_PHONE, takeFromList, taskStep, VALETS,
 } from "./helpers";
 
 // The valet app (ADR-0011): the valet works on a phone; the customer's WhatsApp is the development simulator
@@ -27,14 +27,13 @@ test("a valet registers, parks and delivers a car in the app; the customer is se
   await loginAs(page, "supervisor");
   await customerRequests(page, guestE164);
 
-  // The dispatcher offers it to the valet who parked it; the app shows the offer with a countdown.
-  const offer = await taskStep(valet.page, "offer");
-  await expect(offer).toContainText(ticket);
-  await expect(offer.getByRole("timer")).toBeVisible();
-  await expect(offer).toContainText("A · 12");
-  await expect(offer).toContainText(`1${n}1`);
-  await offer.getByRole("button", { name: "قبول" }).click();
-  const bring = await taskStep(valet.page, "bring");
+  // The open list (ADR-0014): the request waits for any free valet; the one who parked it sees it marked.
+  const row = valet.page.getByTestId("waiting-row").filter({ hasText: ticket });
+  await expect(row).toContainText("أنت ركنتها", { timeout: 30_000 });
+  await expect(row).toContainText("A 12");
+  await expect(row).toContainText(`1${n}1`);
+  const bring = await takeFromList(valet.page, ticket);
+  await expect(bring).toContainText("A · 12");
   await bring.getByRole("button", { name: "السيارة جاهزة" }).click();
   // No collection code (ADR-0014): the valet compares the ticket with the customer's WhatsApp and hands over.
   const deliver = await taskStep(valet.page, "deliver");

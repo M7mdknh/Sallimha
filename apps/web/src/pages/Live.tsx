@@ -82,12 +82,8 @@ const TONE: Record<string, [string, string]> = {
 };
 
 /** Elapsed wait as m:ss (or h:mm:ss), rendered LTR with tabular numerals. */
-export function formatElapsed(seconds: number) {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = String(seconds % 60).padStart(2, "0");
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
-}
+export { formatElapsed } from "../elapsed";
+import { formatElapsed } from "../elapsed";
 
 function useMutation() {
   const { error } = useT();

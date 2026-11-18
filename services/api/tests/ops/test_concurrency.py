@@ -48,6 +48,7 @@ def _world():
     return event, sup, valets
 
 
+@pytest.mark.whatsapp_staff  # automatic offers: the retired flow only (ADR-0014)
 def test_two_dispatchers_one_reservation():
     """AT-08."""
     event, sup, valets = _world()
@@ -66,11 +67,23 @@ def test_intake_and_retrieval_no_longer_contend_in_the_app():
     ticket, req = parked_with_request(b, event)
     make_busy(b)
     make_busy(c)
-    results, errors = _race(lambda: intake.register_vehicle(a), lambda: dispatch.dispatch_event(event.id))
-    assert errors == [None, None]
-    assert len(results[1]) == 1 and results[1][0].assignee_id == a.id
+    results, errors = _race(lambda: intake.register_vehicle(a), lambda: dispatch.take_request(a, req.id))
+    assert errors == [None, None] and results[1] == "taken"
     live = Task.objects.filter(assignee=a, status__in=LIVE_TASK_STATUSES)
     assert sorted(live.values_list("type", flat=True)) == ["INTAKE", "RETRIEVAL"]
+
+
+def test_two_valets_take_the_same_request_and_exactly_one_gets_it():
+    """ADR-0014: the open list under real concurrency — the first tap wins, the other is told it was taken."""
+    event, sup, valets = _world()
+    a, b, c = valets
+    ticket, req = parked_with_request(c, event)
+    results, errors = _race(lambda: dispatch.take_request(a, req.id), lambda: dispatch.take_request(b, req.id))
+    assert errors == [None, None]
+    assert sorted(results) == ["gone", "taken"]
+    assert Task.objects.filter(ticket=ticket, status__in=LIVE_TASK_STATUSES).count() == 1
+    req.refresh_from_db()
+    assert req.state == "ACCEPTED"
 
 
 @pytest.mark.whatsapp_staff

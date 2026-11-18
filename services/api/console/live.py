@@ -17,6 +17,7 @@ from ops.models import (
     Task,
     Ticket,
 )
+from ops.services import shifts
 
 _SEVERITY = {"critical": 0, "warning": 1}
 
@@ -91,6 +92,7 @@ def snapshot(event, now) -> dict:
         team.append({"staff_id": shift.staff_id, "shift_id": shift.id, "name": shift.staff.full_name,
                      "role": shift.staff.role, "status": status, "break_pending": shift.break_pending,
                      "task": _team_task(task), "also": _team_task(also),
+                     "free_for_job": shifts.is_available(shift.staff, event),
                      "idle_since": shift.idle_since, "assisted": shift.assisted_since is not None,
                      "done": Task.objects.filter(assignee=shift.staff, event=event, status=Task.Status.COMPLETED,
                                                  completed_at__gte=shift.started_at).count()})
@@ -135,6 +137,8 @@ def allowed_actions(ticket, req, binding, actor=None) -> list[str]:
         actions.append("resend_ticket")
     if req is not None and req.state in ("WAITING_FOR_PARKING", "QUEUED", "OFFERED"):
         actions.append("withdraw")
+    if req is not None and req.state == "QUEUED" and ticket.state == Ticket.State.PARKED:
+        actions.append("offer_to")  # hand a waiting request to a named valet (ADR-0014)
     if req is not None and req.state == "ACCEPTED":
         actions += ["withdraw_with_custody", "custody_transfer"]
     if ticket.state in (Ticket.State.RECEIVED, Ticket.State.PARKED, Ticket.State.RETRIEVING, Ticket.State.READY) \

@@ -2934,6 +2934,72 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/tickets/{ticket_id}/offer-to:
+    post:
+      operationId: tickets_offer_to_create
+      description: 'Hand a waiting request to a named valet (ADR-0014): an offer the
+        valet accepts or declines in the app.'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: ticket_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - tickets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/tickets/{ticket_id}/open-incident:
     post:
       operationId: tickets_open_incident_create
@@ -4048,6 +4114,61 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValetIntakeResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/valet/requests/{request_id}/take:
+    post:
+      operationId: valet_requests_take_create
+      description: |-
+        Take a waiting request from the open list; the first valet to take it gets it (ADR-0014). Only requests of the
+        valet's own operation exist here; anything else is 404.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - valet
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutcomeResponse'
           description: ''
         '400':
           content:
@@ -5833,6 +5954,16 @@ components:
       required:
       - lat
       - lng
+    LevelEnum:
+      enum:
+      - ok
+      - late
+      - very_late
+      type: string
+      description: |-
+        * `ok` - ok
+        * `late` - late
+        * `very_late` - very_late
     LiveRequest:
       type: object
       properties:
@@ -6930,6 +7061,9 @@ components:
           - $ref: '#/components/schemas/TeamTask'
           nullable: true
           description: A registration held with a car to bring back (ADR-0014)
+        free_for_job:
+          type: boolean
+          description: Can be handed a car to bring back or move (ADR-0014)
         idle_since:
           type: string
           format: date-time
@@ -6945,6 +7079,7 @@ components:
       - assisted
       - break_pending
       - done
+      - free_for_job
       - idle_since
       - name
       - role
@@ -7433,6 +7568,46 @@ components:
       - at
       - ticket
       - type
+    ValetRequest:
+      type: object
+      description: 'A waiting request on the open list (ADR-0014): any free valet
+        may take it.'
+      properties:
+        request_id:
+          type: integer
+        ticket:
+          type: string
+        vehicle:
+          type: string
+        location:
+          type: string
+        hook:
+          type: integer
+          nullable: true
+        waited_s:
+          type: integer
+          description: Since the customer asked
+        level:
+          allOf:
+          - $ref: '#/components/schemas/LevelEnum'
+          description: |-
+            Against the wait limits
+
+            * `ok` - ok
+            * `late` - late
+            * `very_late` - very_late
+        mine:
+          type: boolean
+          description: This valet parked the car
+      required:
+      - hook
+      - level
+      - location
+      - mine
+      - request_id
+      - ticket
+      - vehicle
+      - waited_s
     ValetShift:
       type: object
       properties:
@@ -7676,16 +7851,26 @@ components:
           - $ref: '#/components/schemas/ValetTask'
           nullable: true
           description: The car being registered (ADR-0014)
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValetRequest'
+          description: Waiting requests of this operation, longest wait first
+        can_take:
+          type: boolean
+          description: On duty and not already bringing back or moving a car
         recent:
           type: array
           items:
             $ref: '#/components/schemas/ValetRecent'
       required:
       - assigned
+      - can_take
       - customer_messages
       - intake
       - me
       - recent
+      - requests
       - server_time
       - shift
       - task

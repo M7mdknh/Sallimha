@@ -13,7 +13,7 @@ from messaging import outbox
 from messaging.models import MessageOutbox, SimulatorControl
 from ops.models import Alert, GuestMessage, Shift, Task, Ticket
 from ops.services import dispatch, retrieval
-from tests.app.test_valet_api import GUEST, park, photo, post, register, work
+from tests.app.test_valet_api import GUEST, park, photo, post, register, take, work
 from tests.console.conftest import login_as
 from tests.factories import open_shift
 from tests.wa import last, say
@@ -72,8 +72,7 @@ def test_custody_transfer_is_acknowledged_in_the_app_before_the_new_valet_can_ac
     app, ticket = parked(ops)
     binding = ticket.bindings.get()
     retrieval.request_retrieval(binding, ticket)
-    (offer,) = dispatch.dispatch_event(ops.event.id)
-    post(app, f"/api/valet/tasks/{offer.id}/accept")
+    offer = Task.objects.get(pk=take(app, ticket))
     sup, receiver = login_as(ops.supervisor), login_as(ops.valets[1])
     moved = post(sup, f"/api/tickets/{ticket.id}/custody-transfer", {
         "to_staff_id": ops.valets[1].id, "vehicle_location": "Lane 2", "key_location": "With Majed",
@@ -109,7 +108,7 @@ def test_intake_handoff_is_acknowledged_in_the_app(ops):
 def test_supervisor_records_for_a_valet_only_after_marking_their_device_as_not_working(ops):
     _app, ticket = parked(ops)
     retrieval.request_retrieval(ticket.bindings.get(), ticket)
-    (offer,) = dispatch.dispatch_event(ops.event.id)
+    offer = dispatch.offer_request_to(ops.supervisor, ticket, ops.valets[0])  # handed to that valet (ADR-0014)
     sup = login_as(ops.supervisor)
     assert "relay_accept" not in sup.get(f"/api/tickets/{ticket.id}").json()["allowed_actions"]
     refused = post(sup, f"/api/tickets/{ticket.id}/relay-accept", {"confirmed_via": "radio"})
@@ -136,7 +135,7 @@ def test_supervisor_records_for_a_valet_only_after_marking_their_device_as_not_w
 def test_a_declared_customer_outage_does_not_allow_relays_for_valets_whose_app_works(ops):
     _app, ticket = parked(ops)
     retrieval.request_retrieval(ticket.bindings.get(), ticket)
-    dispatch.dispatch_event(ops.event.id)
+    dispatch.offer_request_to(ops.supervisor, ticket, ops.valets[0])
     declared = post(login_as(ops.admin), "/api/outages/whatsapp/declare", {"reason": "Provider incident"})
     assert declared.status_code == 200
     sup = login_as(ops.supervisor)
@@ -260,10 +259,8 @@ def test_staff_complete_the_journey_in_the_app_while_customer_whatsapp_is_down(o
         sup = login_as(ops.supervisor)
         assert post(sup, f"/api/tickets/{ticket.id}/assisted-request",
                     {"reason": "Customer at the stand, no message"}).status_code == 200
-        (offer,) = dispatch.dispatch_event(ops.event.id)
-        task = work(app)["task"]
-        assert task["id"] == offer.id and task["step"] == "offer"
-        assert post(app, f"/api/valet/tasks/{offer.id}/accept").status_code == 200
+        offer = Task.objects.get(pk=take(app, ticket))  # from the open list, while WhatsApp is down
+        assert work(app)["task"]["step"] == "bring"
         assert post(app, f"/api/valet/tasks/{offer.id}/ready").status_code == 200
         # No code to wait for (ADR-0014): the ready message is queued, the valet hands over with one tap.
         assert work(app)["task"]["step"] == "deliver"
@@ -285,8 +282,7 @@ def test_dashboard_counts_and_request_to_ready_definition(ops):
     app, ticket = parked(ops)
     binding = ticket.bindings.get()
     retrieval.request_retrieval(binding, ticket)
-    (offer,) = dispatch.dispatch_event(ops.event.id)
-    assert post(app, f"/api/valet/tasks/{offer.id}/accept").status_code == 200
+    offer = Task.objects.get(pk=take(app, ticket))
     assert post(app, f"/api/valet/tasks/{offer.id}/ready").status_code == 200
     ticket.refresh_from_db()  # the customer asked 150 seconds before the car was ready
     RetrievalRequest.objects.filter(ticket=ticket).update(requested_at=ticket.ready_at - timedelta(seconds=150))

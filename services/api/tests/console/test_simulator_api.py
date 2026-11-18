@@ -70,7 +70,7 @@ def test_seed_demo_with_activity_builds_mid_event_state(db):
 
     from ops.models import Alert, RetrievalRequest, Ticket
     call_command("seed_demo", "--reset", "--with-activity")
-    assert set(RetrievalRequest.objects.values_list("state", flat=True)) == {"OFFERED", "ACCEPTED"}
+    assert set(RetrievalRequest.objects.values_list("state", flat=True)) == {"QUEUED", "ACCEPTED"}  # list, taken
     assert Ticket.objects.filter(state="RECEIVED", contact_state="UNCONFIRMED").exists()
     assert {"wait_warning"} <= set(Alert.objects.values_list("kind", flat=True))  # no receipt question (ADR-0013)
 

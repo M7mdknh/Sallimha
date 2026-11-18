@@ -11,6 +11,7 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
+from core.context import staff_app
 from core.errors import DomainError
 from core.models import AuditEvent
 from messaging.models import MessageOutbox
@@ -34,6 +35,8 @@ def _declared(ops):
 
 def _offered(ops):
     ticket, req = parked_with_request(ops.valets[0], ops.event)
+    if staff_app():  # ADR-0014: no automatic offers in the app; the supervisor hands it to the valet
+        return ticket, req, dispatch.offer_request_to(ops.supervisor, ticket, ops.valets[0])
     (task,) = dispatch.dispatch_event(ops.event.id)
     return ticket, req, task
 

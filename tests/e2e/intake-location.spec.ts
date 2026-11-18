@@ -3,7 +3,7 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import {
-  cameraPhoto, customerRequests, enterCar, loginAs, loginValet, openTicket, parkHere, PHONE, taskStep,
+  cameraPhoto, customerRequests, enterCar, loginAs, loginValet, openTicket, parkHere, PHONE, takeFromList, taskStep,
   VALETS,
 } from "./helpers";
 
@@ -117,13 +117,11 @@ test("a Latin plate keeps its order in English; a possible duplicate is caught; 
     await sara.page.getByTestId("parked-done").getByRole("button", { name: "My work" }).click();
     await loginAs(page, "supervisor");
     await customerRequests(page, "+966501239882");
-    const card = await taskStep(sara.page, "offer");
+    const card = await takeFromList(sara.page, ticket);
     const place = card.getByTestId("place-view");
     await expect(place).toContainText("level 2, by the lifts");
     const href = await place.getByRole("link", { name: "Open in Google Maps" }).getAttribute("href");
     expect(href).toBe("https://www.google.com/maps/search/?api=1&query=24.764712%2C46.640312");
-    await card.getByRole("button", { name: "Accept" }).click();
-    await taskStep(sara.page, "bring");
     await card.getByRole("button", { name: "Car ready" }).click();
     await (await taskStep(sara.page, "deliver")).getByRole("button", { name: "Delivered" }).click();
     await taskStep(sara.page, "none");

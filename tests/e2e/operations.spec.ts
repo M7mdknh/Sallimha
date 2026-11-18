@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import {
-  cameraPhoto, customerRequests, customerSays, customerThread, device, enterCar, loginAs, loginValet, mainNav, openTicket, PHONE, registerAndPark, taskStep, VALETS,
+  cameraPhoto, customerRequests, customerSays, customerThread, device, enterCar, loginAs, loginValet, mainNav, openTicket, PHONE, registerAndPark, takeFromList, taskStep, VALETS,
 } from "./helpers";
 
 // Supervisor and admin work around the staff app (ADR-0011). Customer messages are SIMULATED.
@@ -136,9 +136,7 @@ test("customer WhatsApp down: staff keep working in the app; nothing stale is se
     await f.getByLabel("السبب", { exact: true }).fill("العميل عند المنصة ولم تصله التذكرة");
   });
 
-  const offer = await taskStep(valet.page, "offer");
-  await offer.getByRole("button", { name: "قبول" }).click();
-  (await taskStep(valet.page, "bring")).getByRole("button", { name: "السيارة جاهزة" }).click();
+  (await takeFromList(valet.page, "OUT 9100")).getByRole("button", { name: "السيارة جاهزة" }).click();
   await taskStep(valet.page, "deliver");
 
   await ticketAction(panel, "تسليم بمساعدة المشرف", async (f) => {
@@ -222,10 +220,10 @@ test("a customer request made before parking ends waits, and the valet who is pa
   await flow.getByLabel("رقم خطاف المفتاح").fill("255");
   await flow.getByRole("button", { name: "تم الركن" }).click();
   await valet.page.getByTestId("parked-done").getByRole("button", { name: "مهامي" }).click();
-  // The kept request is now dispatched; the valet who parked it gets the offer.
-  const offer = await taskStep(valet.page, "offer");
-  await expect(offer).toContainText("EAR 5500");
-  await offer.getByRole("button", { name: "قبول" }).click();
+  // The kept request now joins the open list; the valet who parked it sees it marked and takes it.
+  await expect(valet.page.getByTestId("waiting-row").filter({ hasText: "EAR 5500" })).toContainText("أنت ركنتها",
+    { timeout: 30_000 });
+  await takeFromList(valet.page, "EAR 5500");
   (await taskStep(valet.page, "bring")).getByRole("button", { name: "السيارة جاهزة" }).click();
   await taskStep(valet.page, "deliver");
   const panel = await openTicket(page, "EAR 5500");

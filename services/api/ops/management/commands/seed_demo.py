@@ -106,9 +106,8 @@ def _activity(event):
     b = park(v3, "+966500000202", "RJA 1190 تاهو سوداء", "B", "3", 12)
     retrieval.request_retrieval(a.bindings.get(), a, now=timezone.now() - timedelta(minutes=5))
     retrieval.request_retrieval(b.bindings.get(), b)
-    for task in dispatch.dispatch_event(event.id):
-        if task.assignee == v3:
-            dispatch.accept_offer(v3, task.id)  # as the valet would in the app
+    # ADR-0014: valets take requests from the open list. The valet who parked b takes it; a stays waiting on the list.
+    assert dispatch.take_request(v3, RetrievalRequest.objects.get(ticket=b).id) == "taken"
     # Half-done registration, as the app leaves it after stage 1: number and car recorded, ticket sent, photos next.
     intake.register_with_guest(v2, "+966500000203",
                                intake.vehicle_entry("SAUDI", letters="ن ك ل", digits="3307", description="سوناتا فضية"))

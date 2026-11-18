@@ -139,6 +139,14 @@ export async function parkHere(flow: Locator, car: { zone: string; spot: string;
   await flow.getByRole("button", { name: submit }).click();
 }
 
+/** The valet takes a waiting request from the open list (ADR-0014) and gets the "bring" card. */
+export async function takeFromList(page: Page, ticketOrCar: string | RegExp) {
+  const row = page.getByTestId("waiting-row").filter({ hasText: ticketOrCar });
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  await row.getByRole("button", { name: /سأحضرها|I'll bring it/ }).click();
+  return taskStep(page, "bring");
+}
+
 /** The valet's current task card (waits for the server's step). */
 export async function taskStep(page: Page, step: string) {
   await expect(page.getByTestId("task-card")).toHaveAttribute("data-step", step, { timeout: 30_000 });

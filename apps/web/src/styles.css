@@ -599,3 +599,28 @@ html[lang="ar"] .plate-input:lang(ar) { letter-spacing: normal; }
 .handover-check div { display: contents; }
 .handover-check dt { color: var(--sl-muted); font-size: 14px; align-self: center; }
 .handover-check dd { margin: 0; font-size: 22px; font-weight: 700; color: var(--sl-ink); overflow-wrap: anywhere; }
+
+/* --- ADR-0014: the open list of cars waiting to be brought --- */
+.waiting h2 { display: flex; align-items: center; gap: 8px; }
+.waiting .count { font-size: 14px; font-weight: 700; min-width: 28px; padding: 2px 8px; border-radius: 999px;
+  background: var(--sl-tint-info); color: var(--sl-plum); text-align: center; }
+.waiting-rows { list-style: none; margin: 0; padding: 0; display: grid; }
+.waiting-rows li + li { border-block-start: 1px solid var(--sl-border); }
+.waiting-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding-block: 12px; }
+.waiting-main { display: grid; gap: 2px; min-width: 0; }
+.waiting-car { margin: 0; font-size: 17px; font-weight: 700; color: var(--sl-ink); overflow-wrap: anywhere; }
+.waiting-meta, .waiting-tags { margin: 0; font-size: 14px; color: var(--sl-muted); display: flex; flex-wrap: wrap;
+  gap: 4px 8px; align-items: center; }
+.waiting-row .waited { font-variant-numeric: tabular-nums; }
+.waiting-row.is-late .waited { color: var(--sl-warning); }
+.waiting-row.is-very_late .waited { color: var(--sl-danger); font-weight: 700; }
+.tag { font-size: 12px; line-height: 1.4; padding: 1px 8px; border-radius: 999px; }
+.tag-late { background: var(--sl-tint-warning); color: var(--sl-warning); }
+.waiting-row.is-very_late .tag-late { background: var(--sl-tint-danger); color: var(--sl-danger); }
+.tag-mine { background: var(--sl-tint-info); color: var(--sl-plum); }
+.waiting-row .btn { min-height: 48px; white-space: nowrap; }
+@media (max-width: 380px) {
+  .waiting-row { grid-template-columns: 1fr; }
+  .waiting-row .btn { width: 100%; }
+}

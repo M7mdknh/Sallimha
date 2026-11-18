@@ -416,6 +416,19 @@ class RelocateStart(TicketCommand):
         return {"id": relocation.start_relocation(actor, ticket, valet, data["reason"]).id}
 
 
+@ticket_command(s.OfferToRequest, s.IdResponse)
+class OfferTo(TicketCommand):
+    """Hand a waiting request to a named valet (ADR-0014): an offer the valet accepts or declines in the app."""
+
+    def run(self, actor, ticket, data):
+        from ops.services import dispatch
+
+        valet = Staff.objects.filter(pk=data["valet_id"], org_id=actor.org_id).first()
+        if valet is None:
+            raise DomainError("receiver_unavailable")
+        return {"id": dispatch.offer_request_to(actor, ticket, valet).id}
+
+
 @ticket_command(s.RelocateCompleteRequest, s.TicketStateResponse)
 class RelocateComplete(TicketCommand):
     def run(self, actor, ticket, data):

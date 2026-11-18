@@ -120,6 +120,32 @@ def _task(staff, task) -> dict:
     }
 
 
+def _requests(staff, shift, now) -> tuple[list[dict], bool]:
+    """The open list (ADR-0014): every waiting request of the valet's operation, longest wait first, the same for
+    every valet except the "you parked it" mark. A read only."""
+    from ops.services.dispatch import open_requests, timings
+
+    if shift is None:
+        return [], False
+    cfg = timings(shift.event)
+    rows = []
+    for req in open_requests(shift.event).select_related("ticket", "ticket__location_zone"):
+        ticket = req.ticket
+        waited = max(0, int((now - req.requested_at).total_seconds()))
+        occupancy = KeyOccupancy.objects.filter(ticket=ticket, released_at__isnull=True).first()
+        zone = ticket.location_zone
+        rows.append({
+            "request_id": req.id, "ticket": _t(ticket),
+            "vehicle": " ".join(p for p in (ticket.vehicle_plate, ticket.vehicle_description) if p) or "—",
+            "location": f"{zone.code} {ticket.location_detail}".strip() if zone else "",
+            "hook": occupancy.hook_number if occupancy else None, "waited_s": waited,
+            "level": ("very_late" if waited >= cfg["wait_critical_s"] else
+                      "late" if waited >= cfg["wait_warning_s"] else "ok"),
+            "mine": ticket.parked_by_id == staff.id,
+        })
+    return rows, shifts.on_duty(staff, shift.event) and not shifts.holds_job(staff)
+
+
 def _venue(event) -> dict:
     station = KeyStation.objects.filter(venue_id=event.venue_id).order_by("id").first()
     zones = ParkingZone.objects.filter(venue_id=event.venue_id, active=True).order_by("code")
@@ -151,6 +177,7 @@ def work(staff, now) -> dict:
                 .select_related("ticket").order_by("-completed_at")[:RECENT])
         recent = [{"ticket": _t(t.ticket), "type": t.type, "at": t.completed_at} for t in done]
     delayed = whatsapp_status() == "degraded" or active_whatsapp_outage(staff.org) is not None
+    requests, can_take = _requests(staff, shift, now)
     return {
         "server_time": now,
         "me": {"id": staff.id, "name": staff.full_name},
@@ -162,5 +189,6 @@ def work(staff, now) -> dict:
         "customer_messages": "delayed" if delayed else "ok",
         "task": _task(staff, task) if task is not None else None,
         "intake": _task(staff, registering) if registering is not None else None,
+        "requests": requests, "can_take": can_take,
         "recent": recent,
     }

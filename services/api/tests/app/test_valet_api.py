@@ -63,6 +63,18 @@ def park(client, ticket_id, hook=7):
     assert response.status_code == 200, response.content
 
 
+def take(client, ticket) -> int:
+    """The valet takes the ticket's waiting request from the open list (ADR-0014); returns the task id."""
+    req = RetrievalRequest.objects.get(ticket=ticket, state="QUEUED")
+    assert post(client, f"/api/valet/requests/{req.id}/take").json() == {"outcome": "taken"}
+    return Task.objects.get(request=req, status="ACCEPTED").id
+
+
+def hand(world, ticket, valet, now=None):
+    """The supervisor hands the waiting request to a named valet (ADR-0014): an offer, accepted in the app."""
+    return dispatch.offer_request_to(world.supervisor, ticket, valet, now=now)
+
+
 def test_full_journey_in_the_app_without_any_staff_whatsapp_message(ops):
     valet = ops.valets[0]
     app = login_as(valet)
@@ -91,17 +103,14 @@ def test_full_journey_in_the_app_without_any_staff_whatsapp_message(ops):
     assert work(app)["intake"] is None
 
     tap(GUEST, button(last(binding=binding, kind="guest.ticket"), "request_car"))  # the customer, in WhatsApp
-    (offer,) = dispatch.dispatch_event(ops.event.id)
-    assert offer.assignee_id == valet.id and offer.offer_deadline is None  # window starts when the app shows it
+    assert dispatch.dispatch_all() == 0  # nothing is offered automatically (ADR-0014)
+    (row,) = work(app)["requests"]  # the open list: the valet who parked it sees it marked theirs
+    assert row["mine"] and (row["location"], row["hook"]) == ("A 12", 7)
+    assert post(app, f"/api/valet/requests/{row['request_id']}/take").json() == {"outcome": "taken"}
     task = work(app)["task"]
-    assert (task["type"], task["step"], task["id"], task["shown"]) == ("RETRIEVAL", "offer", offer.id, False)
+    assert (task["type"], task["step"]) == ("RETRIEVAL", "bring")
     assert task["ticket"]["location"] == "A 12" and task["ticket"]["hook"] == 7
-    assert post(app, f"/api/valet/tasks/{offer.id}/shown").json()["outcome"] == "shown"  # the card is on screen
-    offer.refresh_from_db()
-    assert offer.offer_sent_at is not None and offer.offer_deadline <= offer.hard_deadline
-
-    assert post(app, f"/api/valet/tasks/{offer.id}/accept").status_code == 200
-    assert work(app)["task"]["step"] == "bring"
+    offer = Task.objects.get(pk=task["id"])
     assert post(app, f"/api/valet/tasks/{offer.id}/ready").status_code == 200
     # No collection code (ADR-0014): the customer is told the car is ready and to show their ticket; the valet
     # compares it and hands over with one tap.
@@ -152,33 +161,31 @@ def test_double_tap_and_a_second_tab_never_register_or_deliver_twice(ops):
     assert stale.status_code in (404, 409)
     ticket = Ticket.objects.get(pk=ticket_id)
     retrieval.request_retrieval(ticket.bindings.get(), ticket)
-    (offer,) = dispatch.dispatch_event(ops.event.id)
-    assert post(tab_one, f"/api/valet/tasks/{offer.id}/accept").status_code == 200
-    assert post(tab_two, f"/api/valet/tasks/{offer.id}/accept").status_code == 200  # already accepted: no change
+    req = RetrievalRequest.objects.get(ticket=ticket)
+    assert post(tab_one, f"/api/valet/requests/{req.id}/take").json() == {"outcome": "taken"}
+    assert post(tab_two, f"/api/valet/requests/{req.id}/take").json() == {"outcome": "duplicate"}  # no change
     assert Task.objects.filter(type="RETRIEVAL", status="ACCEPTED").count() == 1
-    declined = post(tab_two, f"/api/valet/tasks/{offer.id}/decline")
-    assert declined.status_code == 409 and Task.objects.get(pk=offer.id).status == "ACCEPTED"
+    task_id = Task.objects.get(type="RETRIEVAL").id
+    declined = post(tab_two, f"/api/valet/tasks/{task_id}/decline")
+    assert declined.status_code == 409 and Task.objects.get(pk=task_id).status == "ACCEPTED"
 
 
-def test_unseen_offer_expires_at_the_hard_limit_and_is_reassigned(ops):
+def test_an_unseen_handed_offer_lapses_at_the_hard_limit_and_returns_to_the_list(ops):
     first_valet, second_valet = ops.valets[0], ops.valets[1]
     app = login_as(first_valet)
     park(app, register(app))
     ticket = Ticket.objects.get()
     start = timezone.now()
     retrieval.request_retrieval(ticket.bindings.get(), ticket, now=start)
-    (offer,) = dispatch.dispatch_event(ops.event.id, now=start)
-    assert offer.assignee_id == first_valet.id  # the valet who parked it comes first
+    offer = hand(ops, ticket, first_valet, now=start)
     assert dispatch.expire_offers(start + timedelta(seconds=45)) == 0  # never shown: only the hard limit applies
     assert dispatch.expire_offers(start + timedelta(seconds=61)) == 1
     late = post(app, f"/api/valet/tasks/{offer.id}/accept")
     assert late.status_code == 409 and late.json()["code"] == "stale"
-    (second,) = dispatch.dispatch_event(ops.event.id, now=start + timedelta(seconds=62))
-    assert second.assignee_id == second_valet.id  # cooldown keeps it away from the valet who missed it
     assert RetrievalRequest.objects.get().requested_at == start  # the customer's waiting time is not reset
     other = login_as(second_valet)
-    assert work(other)["task"]["id"] == second.id
-    assert post(other, f"/api/valet/tasks/{second.id}/accept").status_code == 200
+    assert [r["ticket"] for r in work(other)["requests"]] == ["#001"]  # back on the open list
+    take(other, ticket)
 
 
 def test_a_seen_offer_expires_after_its_response_window(ops):
@@ -186,7 +193,7 @@ def test_a_seen_offer_expires_after_its_response_window(ops):
     park(app, register(app))
     ticket = Ticket.objects.get()
     retrieval.request_retrieval(ticket.bindings.get(), ticket)
-    (offer,) = dispatch.dispatch_event(ops.event.id)
+    offer = hand(ops, ticket, ops.valets[0])
     assert post(app, f"/api/valet/tasks/{offer.id}/shown").status_code == 200
     shown = work(app)["task"]
     offer.refresh_from_db()
@@ -195,15 +202,14 @@ def test_a_seen_offer_expires_after_its_response_window(ops):
     assert work(app)["task"] is None
 
 
-def test_decline_releases_the_offer_for_someone_else(ops):
+def test_a_declined_offer_goes_back_on_the_open_list(ops):
     app = login_as(ops.valets[0])
     park(app, register(app))
     ticket = Ticket.objects.get()
     retrieval.request_retrieval(ticket.bindings.get(), ticket)
-    (offer,) = dispatch.dispatch_event(ops.event.id)
+    offer = hand(ops, ticket, ops.valets[0])
     assert post(app, f"/api/valet/tasks/{offer.id}/decline").status_code == 200
-    (second,) = dispatch.dispatch_event(ops.event.id)
-    assert second.assignee_id != ops.valets[0].id
+    assert [r["ticket"] for r in work(login_as(ops.valets[1]))["requests"]] == ["#001"]  # back on the list
 
 
 def test_parking_needs_the_photos_and_a_free_valid_hook(ops):
@@ -267,7 +273,7 @@ def test_a_valet_reads_and_acts_on_their_own_work_only(ops):
     park(mine, ticket_id)
     ticket = Ticket.objects.get(pk=ticket_id)
     retrieval.request_retrieval(ticket.bindings.get(), ticket)
-    (offer,) = dispatch.dispatch_event(ops.event.id)
+    offer = hand(ops, ticket, ops.valets[0])
     for action in ("accept", "decline", "ready", "deliver"):
         assert post(theirs, f"/api/valet/tasks/{offer.id}/{action}").status_code == 404
     assert post(theirs, f"/api/valet/tasks/{offer.id}/code", {"code": "123456"}).status_code == 404
@@ -309,11 +315,10 @@ def test_handover_hold_blocks_delivery_in_the_app(ops):
     ticket = Ticket.objects.get(pk=ticket_id)
     binding = ticket.bindings.get()
     retrieval.request_retrieval(binding, ticket)
-    (offer,) = dispatch.dispatch_event(ops.event.id)
-    post(app, f"/api/valet/tasks/{offer.id}/accept")
-    post(app, f"/api/valet/tasks/{offer.id}/ready")
+    task_id = take(app, ticket)
+    post(app, f"/api/valet/tasks/{task_id}/ready")
     holds.place_hold(ops.supervisor, ticket, reason="Ownership dispute", blocks_dispatch=False, blocks_handover=True)
     assert work(app)["task"]["ticket"]["handover_blocked"] is True
-    blocked = post(app, f"/api/valet/tasks/{offer.id}/deliver")
+    blocked = post(app, f"/api/valet/tasks/{task_id}/deliver")
     assert blocked.status_code == 409 and blocked.json()["code"] == "handover_blocked"
     assert Ticket.objects.get(pk=ticket_id).state == "READY"

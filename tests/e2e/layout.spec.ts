@@ -32,34 +32,21 @@ async function capture(page: Page, lang: string, name: string) {
   await page.screenshot({ path: path.join(OUT, lang, `${size.width}-${name}.png`), fullPage: true });
 }
 
-/** Admin timings through the API (same rules and audit as Settings → Timings). */
-async function setOfferTimings(p: Page, window: number, hard: number) {
-  const csrf = (await p.context().cookies()).find((c) => c.name === "csrftoken")?.value ?? "";
-  const { version } = await (await p.request.get("/api/config")).json();
-  const changed = await p.request.post("/api/config/timings", {
-    data: { version, timings: { offer_window_s: window, hard_limit_s: hard } },
-    headers: { "X-CSRFToken": csrf, "Content-Type": "application/json", "Idempotency-Key": `timings-${Date.now()}` } });
-  expect(changed.status()).toBe(200);
-}
-
 test("every main screen fits phones and tablets in Arabic and English", async ({ page, browser }, info) => {
   test.skip(info.project.name !== "desktop", "sizes are set explicitly; runs once");
   test.setTimeout(420_000);
 
-  // The screenshots take minutes; an offer correctly lapses after its window, so this test lengthens the window for
-  // itself (admin timings, audited) and restores the defaults at the end.
   const admin = await device(browser, { width: 1024, height: 768 });
   await loginAs(admin.page, "admin");
-  await setOfferTimings(admin.page, 600, 1200);
 
-  // A car the customer has asked for: an offer on the valet's phone and a waiting car in Operations.
+  // A car the customer has asked for: on the valets' open list (ADR-0014) and waiting in Operations.
   const valet = await device(browser, PHONE);
   await loginValet(valet.page, "majed");
   await registerAndPark(valet.page, { guest: "0501239901", vehicle: "LAY 1000 تاهو سوداء", zone: "B", spot: "9",
     hook: "199" });
   await loginAs(page, "supervisor");
   await customerRequests(page, "+966501239901");
-  await taskStep(valet.page, "offer");
+  await expect(valet.page.getByTestId("waiting-row").filter({ hasText: "LAY 1000" })).toBeVisible({ timeout: 30_000 });
   const panel = await openTicket(page, "LAY 1000");
   const ticketUrl = page.url();
   await expect(panel).toBeVisible();
@@ -90,8 +77,8 @@ test("every main screen fits phones and tablets in Arabic and English", async ({
     for (const size of SIZES) {
       for (const p of [valet.page, registering.page, parking.page, page, admin.page]) await p.setViewportSize(size);
       await valet.page.goto("/work");
-      await taskStep(valet.page, "offer");
-      await capture(valet.page, lang, "valet-offer");
+      await expect(valet.page.getByTestId("waiting-row").first()).toBeVisible();
+      await capture(valet.page, lang, "valet-list");
       await registering.page.goto("/register");
       await capture(registering.page, lang, "valet-register");
       await parking.page.goto("/register");
@@ -122,7 +109,6 @@ test("every main screen fits phones and tablets in Arabic and English", async ({
   await ticket.locator(".action-form").getByLabel("السبب").fill("انتهاء مراجعة التصميم (تجريبي)");
   await ticket.locator(".action-form").getByRole("button", { name: "سحب طلب الإحضار", exact: true }).click();
   await taskStep(valet.page, "none");
-  await setOfferTimings(admin.page, 30, 60);
   await setLang(parking.page, "ar");
   await parking.page.goto("/register");
   await parkHere(parking.page.getByTestId("register"), { zone: "C", spot: "2", hook: "233" });
