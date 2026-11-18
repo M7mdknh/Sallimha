@@ -109,8 +109,9 @@ def _activity(event):
     for task in dispatch.dispatch_event(event.id):
         if task.assignee == v3:
             dispatch.accept_offer(v3, task.id)  # as the valet would in the app
-    c = intake.register_vehicle(v2)
-    intake.confirm_guest_phone(v2, c, "+966500000203")
+    # Half-done registration, as the app leaves it after stage 1: number and car recorded, ticket sent, photos next.
+    intake.register_with_guest(v2, "+966500000203",
+                               intake.vehicle_entry("SAUDI", letters="ن ك ل", digits="3307", description="سوناتا فضية"))
     # Synthetic history for the dashboard's hourly chart: the two parked cars arrived earlier in the evening.
     Ticket.objects.filter(pk=a.pk).update(created_at=timezone.now() - timedelta(hours=3, minutes=10))
     Ticket.objects.filter(pk=b.pk).update(created_at=timezone.now() - timedelta(hours=2, minutes=5))

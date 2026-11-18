@@ -75,6 +75,24 @@ def test_seed_demo_with_activity_builds_mid_event_state(db):
     assert {"wait_warning"} <= set(Alert.objects.values_list("kind", flat=True))  # no receipt question (ADR-0013)
 
 
+def test_every_unfinished_seeded_registration_can_be_finished_by_its_valet(db):
+    """The demo's half-done registration once had no plate or description, so Start parking was refused and the
+    valet had no way out (18 Nov 2026). Whatever the seed leaves half done must be finishable in the app."""
+    from django.core.management import call_command
+
+    from ops.models import Task
+    from ops.services import intake
+    from tests.ops.intake_helpers import JPEG
+
+    call_command("seed_demo", "--reset", "--with-activity")
+    unfinished = Task.objects.filter(type="INTAKE", status="ACCEPTED").select_related("ticket", "assignee")
+    assert unfinished.exists()
+    for task in unfinished:
+        while intake.intake_photo_count(task.ticket) < intake.REQUIRED_PHOTOS:
+            intake.attach_intake_media(task.assignee, task.ticket, JPEG, "image/jpeg")
+        assert intake.start_parking(task.assignee, task.ticket).parking_started_at is not None
+
+
 def test_simulated_outage_refuses_inbound_and_reports_degraded(as_supervisor, world):
     """ADR-0010: a simulated provider outage stops both directions until it is cleared."""
     assert as_supervisor.post("/api/dev/sim/outage", {"down": True}, format="json").json() == {"down": True}
