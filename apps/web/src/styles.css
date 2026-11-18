@@ -583,3 +583,12 @@ html[lang="ar"] .plate-input:lang(ar) { letter-spacing: normal; }
 @media (prefers-reduced-motion: reduce) {
   .queue-row { transition: none; }
 }
+
+/* --- ADR-0014: corrections and start over while registering --- */
+.task-vehicle-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.task-vehicle-row .btn-quiet { min-height: 44px; padding-inline: 8px; }
+.corrections { display: grid; gap: 20px; }
+.corrections h3, .start-over h3 { font-size: 16px; margin: 0; }
+.corrections .task-form + .task-form { border-block-start: 1px solid var(--sl-border); padding-block-start: 16px; }
+.start-over-open { justify-self: start; color: var(--sl-muted); }
+.start-over { border-block-start: 1px solid var(--sl-border); padding-block-start: 16px; }

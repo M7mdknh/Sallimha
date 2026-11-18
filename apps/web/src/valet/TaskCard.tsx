@@ -151,10 +151,10 @@ export function TaskCard({ task, work, refresh, serverNow }: { task: ValetTask; 
     : isOffer ? (task.type === "RELOCATION" ? t("offerMove") : t("offerRetrieval"))
       : task.type === "RELOCATION" ? t("offerMove") : t("currentTask");
   return (
-    <section className={`card task-card ${isOffer ? "is-offer" : ""}`} aria-labelledby="task-h" data-testid="task-card"
-      data-step={task.step}>
+    <section className={`card task-card ${isOffer ? "is-offer" : ""}`} aria-labelledby={`task-h-${task.id}`}
+      data-testid={task.type === "INTAKE" ? "intake-card" : "task-card"} data-step={task.step}>
       <header className="task-head">
-        <h2 id="task-h">{title}</h2>
+        <h2 id={`task-h-${task.id}`}>{title}</h2>
         <span className="ticket-no"><Id>{ticket.number}</Id></span>
       </header>
       <p className="task-vehicle">{ticket.vehicle}</p>

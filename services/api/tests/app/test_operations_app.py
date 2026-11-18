@@ -96,11 +96,11 @@ def test_intake_handoff_is_acknowledged_in_the_app(ops):
     sup, second = login_as(ops.supervisor), login_as(ops.valets[1])
     assert post(sup, f"/api/tickets/{ticket_id}/intake-transfer",
                 {"to_staff_id": ops.valets[1].id, "reason": "Called away"}).status_code == 200
-    assert work(first)["task"] is None
-    task = work(second)["task"]
+    assert work(first)["intake"] is None
+    task = work(second)["intake"]
     assert (task["type"], task["step"]) == ("INTAKE", "custody_ack")
     assert post(second, f"/api/valet/tasks/{task['id']}/custody-ack").status_code == 200
-    assert work(second)["task"]["step"] == "photos"
+    assert work(second)["intake"]["step"] == "photos"
     park(second, ticket_id)
     assert Ticket.objects.get(pk=ticket_id).parked_by_id == ops.valets[1].id
 

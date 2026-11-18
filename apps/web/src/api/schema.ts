@@ -1510,6 +1510,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/valet/tickets/{ticket_id}/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The registering valet corrects the customer's number or message language before Start parking. The old
+         *     ticket link stops working and a new ticket is sent, exactly as a supervisor's correction (ADR-0014).
+         */
+        post: operations["valet_tickets_phone_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/valet/tickets/{ticket_id}/photo": {
         parameters: {
             query?: never;
@@ -1527,6 +1547,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/valet/tickets/{ticket_id}/start-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Cancels the registration before Start parking so the valet can begin again (ADR-0014). The customer is told
+         *     the ticket was cancelled; the valet confirms the customer has the car and keys.
+         */
+        post: operations["valet_tickets_start_over_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/valet/tickets/{ticket_id}/start-parking": {
         parameters: {
             query?: never;
@@ -1537,6 +1577,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["valet_tickets_start_parking_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/valet/tickets/{ticket_id}/vehicle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The registering valet corrects the plate or description until parking is recorded (ADR-0014). */
+        post: operations["valet_tickets_vehicle_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1728,6 +1785,10 @@ export interface components {
          * @enum {string}
          */
         ContactStateEnum: "UNCONFIRMED" | "CONFIRMED_IN_PERSON" | "CORRECTION_REQUIRED" | "ASSISTED_FALLBACK";
+        CorrectPhoneResponse: {
+            masked: string;
+            revision: number;
+        };
         CreateEventRequestRequest: {
             venue_id: number;
             name: string;
@@ -2259,6 +2320,12 @@ export interface components {
          * @enum {string}
          */
         PlateKindEnum: "SAUDI" | "OTHER" | "NONE";
+        /**
+         * @description * `mistake` - mistake
+         *     * `customer_left` - customer_left
+         * @enum {string}
+         */
+        ReasonEnum: "mistake" | "customer_left";
         ReasonRequestRequest: {
             reason: string;
         };
@@ -2440,6 +2507,10 @@ export interface components {
             ready_to_delivered: components["schemas"]["StageStat"];
             received_to_parked: components["schemas"]["StageStat"];
         };
+        StartOverRequestRequest: {
+            reason: components["schemas"]["ReasonEnum"];
+            guest_has_vehicle_and_keys: boolean;
+        };
         StartShiftRequestRequest: {
             staff_id: number;
         };
@@ -2611,6 +2682,22 @@ export interface components {
             key_location: string;
             from_name: string;
         };
+        /** @description The car as the registering valet entered it, so a correction starts from it (ADR-0014). */
+        ValetEntry: {
+            plate_kind: components["schemas"]["PlateKindEnum"];
+            plate_letters: string;
+            plate_digits: string;
+            plate_text: string;
+            vehicle_description: string;
+            plate_missing_reason: string;
+            /**
+             * @description The customer's message language
+             *
+             *     * `ar` - ar
+             *     * `en` - en
+             */
+            language: components["schemas"]["LanguageEnum"];
+        };
         ValetEventBrief: {
             id: number;
             name: string;
@@ -2649,6 +2736,15 @@ export interface components {
         ValetMe: {
             id: number;
             name: string;
+        };
+        ValetPhoneRequestRequest: {
+            guest_phone: string;
+            /**
+             * @description Country the number is read in when it has no + (ISO 3166-1 alpha-2)
+             * @default SA
+             */
+            guest_region: string;
+            language?: components["schemas"]["LanguageEnum"];
         };
         ValetPhotoRequestRequest: {
             /** Format: binary */
@@ -2732,6 +2828,31 @@ export interface components {
             message: (components["schemas"]["MessageStatusEnum"] | components["schemas"]["NullEnum"]) | null;
             place: components["schemas"]["Place"] | null;
             handover_blocked: boolean;
+            /** @description Only while the valet is registering this car */
+            entry: components["schemas"]["ValetEntry"] | null;
+            parking_started: boolean;
+        };
+        /** @description How the car is identified (ADR-0013). The server validates and normalises; nothing is transliterated. */
+        ValetVehicleRequestRequest: {
+            plate_kind: components["schemas"]["PlateKindEnum"];
+            /** @description Saudi plate: three letters, Arabic or Latin, in reading order */
+            plate_letters?: string;
+            /** @description Saudi plate: one to four digits, any digit shapes */
+            plate_digits?: string;
+            /** @description Other plate, as written on it */
+            plate_text?: string;
+            /** @description Make, colour, marks; required when there is no plate */
+            vehicle_description?: string;
+            plate_missing_reason?: string;
+            /**
+             * @description Keep the correction although the same plate is active here
+             * @default false
+             */
+            confirm_duplicate: boolean;
+        };
+        ValetVehicleResponse: {
+            id: number;
+            vehicle: string;
         };
         ValetVenue: {
             zones: components["schemas"]["ZoneOut"][];
@@ -2747,7 +2868,10 @@ export interface components {
             assigned: components["schemas"]["ValetAssigned"] | null;
             venue: components["schemas"]["ValetVenue"] | null;
             customer_messages: components["schemas"]["CustomerMessagesEnum"];
+            /** @description The car to bring back or move (ADR-0014) */
             task: components["schemas"]["ValetTask"] | null;
+            /** @description The car being registered (ADR-0014) */
+            intake: components["schemas"]["ValetTask"] | null;
             recent: components["schemas"]["ValetRecent"][];
         };
         VenueCentreRequestRequest: {
@@ -7967,6 +8091,75 @@ export interface operations {
             };
         };
     };
+    valet_tickets_phone_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                ticket_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValetPhoneRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ValetPhoneRequestRequest"];
+                "multipart/form-data": components["schemas"]["ValetPhoneRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrectPhoneResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     valet_tickets_photo_create: {
         parameters: {
             query?: never;
@@ -8034,6 +8227,75 @@ export interface operations {
             };
         };
     };
+    valet_tickets_start_over_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                ticket_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartOverRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["StartOverRequestRequest"];
+                "multipart/form-data": components["schemas"]["StartOverRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketStateResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     valet_tickets_start_parking_create: {
         parameters: {
             query?: never;
@@ -8054,6 +8316,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    valet_tickets_vehicle_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                ticket_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValetVehicleRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ValetVehicleRequestRequest"];
+                "multipart/form-data": components["schemas"]["ValetVehicleRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValetVehicleResponse"];
                 };
             };
             400: {

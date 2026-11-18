@@ -4,6 +4,7 @@ from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
 from core.audit import audit
+from core.context import staff_channel
 from core.errors import DomainError
 from messaging import outbox
 from messaging.catalogue import REQUEST_STATUS
@@ -115,21 +116,33 @@ def withdraw_request(actor, req, reason: str, now=None) -> RetrievalRequest:
     return req
 
 
-def correct_guest_phone(actor, ticket, raw_phone: str, reason: str, now=None, region: str = "SA"):
-    """After a ticket was sent: supervisor verification, revoke old credentials, reissue (docs/04)."""
+def correct_guest_phone(actor, ticket, raw_phone: str, reason: str, now=None, region: str = "SA",
+                        language: str | None = None):
+    """After a ticket was sent: revoke old credentials, reissue (docs/04). A supervisor of the event may correct while
+    the ticket is open; the registering valet may correct only before Start parking, while the customer is still
+    there (ADR-0014). Either way the old ticket link stops working."""
     from core.phone import PhoneInvalid, parse_phone
-    from ops.services.intake import _create_binding, send_ticket
+    from ops.permissions import can_access_event, has_role
+    from ops.services.intake import _create_binding, _require_owner, send_ticket
 
     now = now or timezone.now()
-    require(actor, Role.SUPERVISOR, ticket.event)
+    by_valet = not (has_role(actor, Role.SUPERVISOR) and can_access_event(actor, ticket.event))
+    if not by_valet:
+        require(actor, Role.SUPERVISOR, ticket.event)
     if not reason.strip():
         raise DomainError("reason_required")
+    if language not in (None, "ar", "en"):
+        raise DomainError("invalid_input")
     try:
         parsed = parse_phone(raw_phone, region)
     except PhoneInvalid as exc:
         raise DomainError(exc.code) from exc
     with transaction.atomic():
         ticket = Ticket.objects.select_for_update(no_key=True).get(pk=ticket.pk)
+        if by_valet:
+            _require_owner(actor, ticket)
+            if ticket.parking_started_at is not None:
+                raise DomainError("parking_started")
         if ticket.state not in (Ticket.State.RECEIVED, Ticket.State.PARKED, Ticket.State.RETRIEVING,
                                 Ticket.State.READY):
             raise DomainError("ticket_closed")
@@ -141,12 +154,15 @@ def correct_guest_phone(actor, ticket, raw_phone: str, reason: str, now=None, re
             old.save(update_fields=["revoked_at", "revoke_reason"])
             tokens.revoke(binding=old, now=now)
         ticket.codes.filter(consumed_at__isnull=True, revoked_at__isnull=True).update(revoked_at=now)
-        binding = _create_binding(ticket, parsed.e164, old.language if old else ticket.guest_language, actor,
-                                  revision, now)
+        language = language or (old.language if old else ticket.guest_language)
+        binding = _create_binding(ticket, parsed.e164, language, actor, revision, now)
         RetrievalRequest.objects.filter(ticket=ticket, state__in=OPEN_REQUEST_STATES).update(binding=binding)
-        ticket.contact_state = Ticket.Contact.CORRECTION_REQUIRED
+        # The valet's correction is made with the customer present, so it is a fresh send, not a question for the
+        # supervisor (ADR-0013: no routine receipt question).
+        ticket.contact_state = Ticket.Contact.UNCONFIRMED if by_valet else Ticket.Contact.CORRECTION_REQUIRED
+        ticket.guest_language = language
         ticket.version += 1
-        ticket.save(update_fields=["contact_state", "version"])
+        ticket.save(update_fields=["contact_state", "guest_language", "version"])
         send_ticket(ticket, binding, now)
         if ticket.state == Ticket.State.READY:
             from ops.services.handover import issue_code
@@ -155,6 +171,7 @@ def correct_guest_phone(actor, ticket, raw_phone: str, reason: str, now=None, re
         from ops.services.guest_messages import close_issue_after_correction
 
         close_issue_after_correction(actor, ticket, now)
-        _audit("guest.phone_corrected", actor, ticket, "console", old=old.phone_masked if old else "",
-               new=binding.phone_masked, reason=reason.strip()[:200])
+        _audit("guest.phone_corrected", actor, ticket, staff_channel() if by_valet else "console",
+               old=old.phone_masked if old else "", new=binding.phone_masked, reason=reason.strip()[:200],
+               by_valet=by_valet)
     return binding

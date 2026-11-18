@@ -106,6 +106,12 @@ export const api = {
     },
     startParking: (ticketId: number, key: string) =>
       call<Schemas["OkResponse"]>("POST", `/api/valet/tickets/${ticketId}/start-parking`, {}, key),
+    correctVehicle: (ticketId: number, body: Schemas["ValetVehicleRequestRequest"], key: string) =>
+      call<Schemas["ValetVehicleResponse"]>("POST", `/api/valet/tickets/${ticketId}/vehicle`, body, key),
+    correctPhone: (ticketId: number, body: Schemas["ValetPhoneRequestRequest"], key: string) =>
+      call<Schemas["CorrectPhoneResponse"]>("POST", `/api/valet/tickets/${ticketId}/phone`, body, key),
+    startOver: (ticketId: number, body: Schemas["StartOverRequestRequest"], key: string) =>
+      call<Schemas["TicketStateResponse"]>("POST", `/api/valet/tickets/${ticketId}/start-over`, body, key),
     park: (ticketId: number, body: Schemas["ParkRequestRequest"], key: string) =>
       call<Schemas["TicketStateResponse"]>("POST", `/api/valet/tickets/${ticketId}/park`, body, key),
     offerShown: (taskId: number, key: string) =>

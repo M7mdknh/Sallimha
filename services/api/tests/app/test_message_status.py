@@ -34,7 +34,7 @@ def test_the_valet_goes_from_photos_to_parking_without_a_receipt_question(ops):
     ticket_id = register(app)
     for _ in range(4):
         assert photo(app, ticket_id).status_code == 200
-    assert work(app)["task"]["step"] == "start_parking"
+    assert work(app)["intake"]["step"] == "start_parking"
     assert post(app, f"/api/valet/tickets/{ticket_id}/start-parking").status_code == 200
     assert post(app, f"/api/valet/tickets/{ticket_id}/receipt", {"received": True}).status_code == 404  # gone
     assert Ticket.objects.get(pk=ticket_id).contact_state == "UNCONFIRMED"  # never set automatically
@@ -44,13 +44,13 @@ def test_message_status_follows_the_provider_never_ahead_of_it(ops):
     app = login_as(ops.valets[0])
     ticket_id = register(app)
     supervisor = login_as(ops.supervisor)
-    assert work(app)["task"]["ticket"]["message"] == "queued"
+    assert work(app)["intake"]["ticket"]["message"] == "queued"
     assert detail(supervisor, ticket_id)["guest_message"]["status"] == "queued"
     outbox.send_due(timezone.now())
-    assert work(app)["task"]["ticket"]["message"] == "sent"  # accepted by the provider, not yet delivered
+    assert work(app)["intake"]["ticket"]["message"] == "sent"  # accepted by the provider, not yet delivered
     row = ticket_row(ticket_id)
     status.apply_status(row.provider_message_id, "delivered", 1)
-    assert work(app)["task"]["ticket"]["message"] == "delivered"
+    assert work(app)["intake"]["ticket"]["message"] == "delivered"
     status.apply_status(row.provider_message_id, "read", 2)
     assert detail(supervisor, ticket_id)["guest_message"]["status"] == "read"
     assert Ticket.objects.get(pk=ticket_id).contact_state == "UNCONFIRMED"
@@ -65,7 +65,7 @@ def test_a_failed_ticket_message_raises_one_issue_with_correct_and_resend(ops):
     status.apply_status(row.provider_message_id, "failed", 4, [{"title": "again"}])  # a repeated callback
     issues = Alert.objects.filter(kind="guest_message_failed", ticket_id=ticket_id)
     assert issues.count() == 1 and issues.get().acknowledged_at is None
-    assert work(app)["task"]["ticket"]["message"] == "failed"
+    assert work(app)["intake"]["ticket"]["message"] == "failed"
     supervisor = login_as(ops.supervisor)
     actions = detail(supervisor, ticket_id)["allowed_actions"]
     assert "resend_ticket" in actions and "correct_phone" in actions and "confirm_receipt" not in actions
@@ -85,7 +85,7 @@ def test_a_dead_letter_raises_the_same_single_issue(ops):
     outbox.send_due(timezone.now())
     assert ticket_row(ticket_id).status == "DEAD"
     assert Alert.objects.filter(kind="guest_message_failed", ticket_id=ticket_id).count() == 1
-    assert work(app)["task"]["ticket"]["message"] == "failed"
+    assert work(app)["intake"]["ticket"]["message"] == "failed"
 
 
 def test_an_unknown_outcome_is_neither_sent_nor_failed(ops):
@@ -93,7 +93,7 @@ def test_an_unknown_outcome_is_neither_sent_nor_failed(ops):
     ticket_id = register(app)
     SimulatorControl.set_next("unknown")
     outbox.send_due(timezone.now())
-    assert work(app)["task"]["ticket"]["message"] == "unknown"
+    assert work(app)["intake"]["ticket"]["message"] == "unknown"
     assert not Alert.objects.filter(kind="guest_message_failed", ticket_id=ticket_id).exists()
     supervisor = login_as(ops.supervisor)
     # the supervisor decides, with the customer

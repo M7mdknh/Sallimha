@@ -20,13 +20,21 @@ from console.common import IsSignedInStaff, IsValet, actor_of, domain_response, 
 from console.views import IDEMPOTENCY, REFUSALS, command_schema
 from core.errors import DomainError
 from ops.models import LIVE_TASK_STATUSES, CustodyTransfer, Task, Ticket
-from ops.services import custody, dispatch, handover, intake, relocation, shifts
+from ops.services import custody, dispatch, handover, intake, relocation, retrieval, shifts
 
 
 def _own_ticket(staff, ticket_id) -> Ticket:
     """The ticket of this valet's own live task — never another valet's, never a finished one."""
     task = Task.objects.filter(assignee=staff, ticket_id=ticket_id, status__in=LIVE_TASK_STATUSES).first()
     if task is None:
+        raise Http404
+    return Ticket.objects.select_related("event").get(pk=ticket_id)
+
+
+def _own_intake(staff, ticket_id) -> Ticket:
+    """The ticket this valet is registering right now (their live INTAKE task); anything else is 404."""
+    if not Task.objects.filter(assignee=staff, ticket_id=ticket_id, type=Task.Type.INTAKE,
+                               status__in=LIVE_TASK_STATUSES).exists():
         raise Http404
     return Ticket.objects.select_related("event").get(pk=ticket_id)
 
@@ -126,6 +134,52 @@ class Intake(ValetCommand):
                                             region=data.get("guest_region") or "SA",
                                             confirm_duplicate=data.get("confirm_duplicate", False))
         return out(s.ValetIntakeResponse, {"id": ticket.id, "ticket": f"#{ticket.display_number:03d}"})
+
+
+class CorrectVehicle(ValetCommand):
+    """The registering valet corrects the plate or description until parking is recorded (ADR-0014)."""
+
+    @command_schema(s.ValetVehicleRequest, s.ValetVehicleResponse)
+    @idempotent_post
+    @domain_response
+    def post(self, request, ticket_id):
+        staff = actor_of(request)
+        data = validated(s.ValetVehicleRequest, request.data)
+        ticket = intake.correct_vehicle(staff, _own_intake(staff, ticket_id), vehicle_from(data),
+                                        confirm_duplicate=data.get("confirm_duplicate", False))
+        vehicle = " ".join(p for p in (ticket.vehicle_plate, ticket.vehicle_description) if p) or "—"
+        return out(s.ValetVehicleResponse, {"id": ticket.id, "vehicle": vehicle})
+
+
+class CorrectPhone(ValetCommand):
+    """The registering valet corrects the customer's number or message language before Start parking. The old
+    ticket link stops working and a new ticket is sent, exactly as a supervisor's correction (ADR-0014)."""
+
+    @command_schema(s.ValetPhoneRequest, s.CorrectPhoneResponse)
+    @idempotent_post
+    @domain_response
+    def post(self, request, ticket_id):
+        staff = actor_of(request)
+        data = validated(s.ValetPhoneRequest, request.data)
+        binding = retrieval.correct_guest_phone(staff, _own_intake(staff, ticket_id), data["guest_phone"],
+                                                "corrected by the registering valet", region=data["guest_region"],
+                                                language=data.get("language"))
+        return out(s.CorrectPhoneResponse, {"masked": binding.phone_masked, "revision": binding.revision})
+
+
+class StartOver(ValetCommand):
+    """Cancels the registration before Start parking so the valet can begin again (ADR-0014). The customer is told
+    the ticket was cancelled; the valet confirms the customer has the car and keys."""
+
+    @command_schema(s.StartOverRequest, s.TicketStateResponse)
+    @idempotent_post
+    @domain_response
+    def post(self, request, ticket_id):
+        staff = actor_of(request)
+        data = validated(s.StartOverRequest, request.data)
+        ticket = intake.cancel_ticket(staff, _own_intake(staff, ticket_id), data["reason"],
+                                      guest_has_vehicle_and_keys=data["guest_has_vehicle_and_keys"])
+        return out(s.TicketStateResponse, {"id": ticket.id, "state": ticket.state})
 
 
 class Photo(ValetCommand):

@@ -2,8 +2,8 @@ import { type FormEvent, useRef, useState } from "react";
 
 import { ApiError, api, newKey, type ValetTask, type ValetWork } from "../api/client";
 import { Icon } from "../components/Icon";
-import { PhoneField, readablePhone } from "../components/PhoneField";
-import { PlateField, plateBody } from "../components/PlateField";
+import { EMPTY_PHONE, PhoneField, readablePhone, type PhoneValue } from "../components/PhoneField";
+import { PlateField, plateBody, type PlateValue } from "../components/PlateField";
 import { Id } from "../components/States";
 import { navigate } from "../router";
 import { useT, type StringKey } from "../strings";
@@ -135,6 +135,177 @@ function CustomerStage({ refresh }: { refresh: () => Promise<void> }) {
   );
 }
 
+/** One correction request. A key per exact body: a double tap repeats nothing, an edited body is a new action. */
+function useCorrection(refresh: () => Promise<void>) {
+  const keys = useRef(new Map<string, string>());
+  const [busy, setBusy] = useState<string | null>(null);
+  async function submit<B>(name: string, body: B, fn: (body: B, key: string) => Promise<unknown>,
+    refused: (code: string, err: ApiError | null) => void): Promise<boolean> {
+    if (busy) return false;
+    const id = `${name}:${JSON.stringify(body)}`;
+    const key = keys.current.get(id) ?? newKey();
+    keys.current.set(id, key);
+    setBusy(name);
+    try {
+      await fn(body, key);
+      keys.current.delete(id);
+      await refresh();
+      return true;
+    } catch (err) {
+      const apiErr = err instanceof ApiError ? err : null;
+      if (apiErr && apiErr.status >= 400 && apiErr.status < 500) keys.current.delete(id);
+      refused(apiErr ? apiErr.code : "generic", apiErr);
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  }
+  return { submit, busy };
+}
+
+/** Corrections while registering (ADR-0014): the car until parking is recorded; the customer's number and message
+ *  language only before Start parking, while the customer is still there. A corrected number sends a new ticket and
+ *  the old link stops working. */
+function Corrections({ task, refresh, onClose }: { task: ValetTask; refresh: () => Promise<void>;
+  onClose: () => void }) {
+  const { t, verror, state } = useT();
+  const ticket = task.ticket;
+  const entry = ticket.entry!;
+  const [plate, setPlate] = useState<PlateValue>({ kind: entry.plate_kind, letters: entry.plate_letters,
+    digits: entry.plate_digits, text: entry.plate_text, reason: entry.plate_missing_reason });
+  const [description, setDescription] = useState(entry.vehicle_description);
+  const [phone, setPhone] = useState<PhoneValue>(EMPTY_PHONE);
+  const [language, setLanguage] = useState<"ar" | "en">(entry.language);
+  const [errors, setErrors] = useState<{ plate?: string; car?: string; phone?: string; number?: string }>({});
+  const [duplicate, setDuplicate] = useState<Duplicate | null>(null);
+  const { submit, busy } = useCorrection(refresh);
+  const readable = readablePhone(phone);
+
+  async function saveCar(confirmDuplicate = false) {
+    setErrors({});
+    const ok = await submit("car", { ...plateBody(plate, description), confirm_duplicate: confirmDuplicate },
+      (body, key) => api.valet.correctVehicle(ticket.id, body, key), (code, err) => {
+        if (code === "possible_duplicate" && err) {
+          setDuplicate({ ticket: String(err.detail.ticket ?? ""), state: String(err.detail.ticket_state ?? ""),
+            mine: Boolean(err.detail.mine) });
+        } else if (PLATE_CODES.test(code)) setErrors({ plate: verror(code) });
+        else setErrors({ car: verror(code) });
+      });
+    if (ok) onClose();
+  }
+  async function sendNumber() {
+    setErrors({});
+    const ok = await submit("phone", { guest_phone: phone.raw, guest_region: phone.region, language },
+      (body, key) => api.valet.correctPhone(ticket.id, body, key), (code) => {
+        if (PHONE_CODES.test(code)) setErrors({ phone: verror(code) });
+        else setErrors({ number: verror(code) });
+      });
+    if (ok) onClose();
+  }
+
+  return (
+    <div className="corrections" data-testid="corrections">
+      <form className="task-form" noValidate aria-labelledby="fix-car-h"
+        onSubmit={(e) => { e.preventDefault(); void saveCar(false); }}>
+        <h3 id="fix-car-h">{t("correctCarTitle")}</h3>
+        <PlateField value={plate} onChange={setPlate} error={errors.plate} />
+        <label className="field"><span>{t("vehicleDescription")}</span>
+          <input value={description} onChange={(e) => setDescription(e.target.value)} autoComplete="off"
+            maxLength={200} enterKeyHint="done" /></label>
+        {duplicate ? (
+          <div className="notice notice-warning duplicate" role="alert">
+            <p><strong>{t("duplicateTitle")}</strong> <Id>{duplicate.ticket}</Id> · {state(duplicate.state)}</p>
+            <p>{duplicate.mine ? t("duplicateMine") : t("duplicateAsk")}</p>
+            {duplicate.mine ? null : (
+              <button type="button" className="btn btn-secondary" disabled={busy !== null}
+                onClick={() => void saveCar(true)}>{t("duplicateAnyway")}</button>
+            )}
+          </div>
+        ) : null}
+        {errors.car ? <p className="form-error" role="alert">{errors.car}</p> : null}
+        <button type="submit" className="btn btn-primary" disabled={busy !== null}>
+          <Icon name="check" /> {t("saveCar")}
+        </button>
+      </form>
+
+      {!ticket.parking_started ? (
+        <form className="task-form" noValidate aria-labelledby="fix-phone-h"
+          onSubmit={(e) => { e.preventDefault(); void sendNumber(); }}>
+          <h3 id="fix-phone-h">{t("correctPhoneTitle")}</h3>
+          <PhoneField id="fix-phone" value={phone} onChange={setPhone} error={errors.phone} />
+          <fieldset className="choices choices-inline">
+            <legend>{t("messageLanguage")}</legend>
+            {(["ar", "en"] as const).map((l) => (
+              <label key={l} className={`choice ${language === l ? "is-on" : ""}`} lang={l}>
+                <input type="radio" name="fix-lang" checked={language === l} onChange={() => setLanguage(l)} />
+                <span>{l === "ar" ? t("langAr") : t("langEn")}</span>
+              </label>
+            ))}
+          </fieldset>
+          <p className="muted small">{t("correctPhoneHint")}</p>
+          {errors.number ? <p className="form-error" role="alert">{errors.number}</p> : null}
+          <div className="send-row">
+            {readable ? <p className="send-to"><span className="muted">{t("ticketGoesTo")}</span>
+              <bdi dir="ltr" className="phone-confirm">{readable}</bdi></p> : null}
+            <button type="submit" className="btn btn-primary" disabled={busy !== null || !readable}>
+              <Icon name="send" /> {t("sendToNewNumber")}
+            </button>
+          </div>
+        </form>
+      ) : null}
+      <button type="button" className="btn btn-quiet" onClick={onClose}>{t("closeCorrection")}</button>
+    </div>
+  );
+}
+
+/** Start over (ADR-0014): before Start parking the customer still has the car and keys, so the registering valet may
+ *  cancel the ticket and begin again. The customer is told it was cancelled. */
+function StartOver({ task, refresh }: { task: ValetTask; refresh: () => Promise<void> }) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<"mistake" | "customer_left" | "">("");
+  const [keysBack, setKeysBack] = useState(false);
+  const { run, busy, problem } = useAction(refresh);
+  if (!open) {
+    return <button type="button" className="btn btn-quiet start-over-open" onClick={() => setOpen(true)}>
+      <Icon name="refresh" size={18} /> {t("startOver")}</button>;
+  }
+  const entry = task.ticket.entry;
+  return (
+    <form className="task-form start-over" data-testid="start-over" noValidate onSubmit={(e) => {
+      e.preventDefault();
+      if (!reason || !keysBack) return;
+      void run(`start-over:${reason}`, (key) => api.valet.startOver(task.ticket.id,
+        { reason, guest_has_vehicle_and_keys: keysBack }, key), () => {
+        if (entry) { // the car as entered comes back to the first stage; the number is typed again
+          saveDraft({ phone: EMPTY_PHONE, language: entry.language, description: entry.vehicle_description,
+            plate: { kind: entry.plate_kind, letters: entry.plate_letters, digits: entry.plate_digits,
+              text: entry.plate_text, reason: entry.plate_missing_reason } });
+        }
+      });
+    }}>
+      <h3>{t("startOver")}</h3>
+      <p className="muted small">{t("startOverHint")}</p>
+      <fieldset className="choices choices-inline">
+        <legend>{t("startOverWhy")}</legend>
+        {(["mistake", "customer_left"] as const).map((r) => (
+          <label key={r} className={`choice ${reason === r ? "is-on" : ""}`}>
+            <input type="radio" name="start-over-reason" checked={reason === r} onChange={() => setReason(r)} />
+            <span>{t(`reason_${r}` as StringKey)}</span>
+          </label>
+        ))}
+      </fieldset>
+      <label className="check"><input type="checkbox" checked={keysBack}
+        onChange={(e) => setKeysBack(e.target.checked)} /> {t("customerHasCarKeys")}</label>
+      {problem ? <p className="form-error" role="alert">{problem}</p> : null}
+      <button type="submit" className="btn btn-danger" disabled={busy !== null || !reason || !keysBack}>
+        {t("confirmStartOver")}
+      </button>
+      <button type="button" className="btn btn-quiet" onClick={() => setOpen(false)}>{t("closeCorrection")}</button>
+    </form>
+  );
+}
+
 type Upload = { id: string; url: string; status: "uploading" | "done" | "failed"; file: File; key: string };
 
 /** Stage 2: four photos, then Start parking (the car may move only after this). The customer's ticket message is
@@ -230,8 +401,9 @@ function MessageLine({ task }: { task: ValetTask }) {
 export function Register({ work, refresh }: { work: ValetWork; refresh: () => Promise<void> }) {
   const { t } = useT();
   const [parked, setParked] = useState<string | null>(null);
+  const [correcting, setCorrecting] = useState(false);
   const { run, busy, problem } = useAction(refresh);
-  const task = work.task;
+  const task = work.intake;
 
   if (parked) {
     return (
@@ -245,7 +417,7 @@ export function Register({ work, refresh }: { work: ValetWork; refresh: () => Pr
       </main>
     );
   }
-  if (task && task.type !== "INTAKE") {
+  if (!task && work.task) {
     return (
       <main className="valet-page">
         <section className="state-block"><Icon name="alert" /><p>{t("finishTaskFirst")}</p>
@@ -265,13 +437,26 @@ export function Register({ work, refresh }: { work: ValetWork; refresh: () => Pr
           {task ? <span className="ticket-no"><Id>{task.ticket.number}</Id></span> : null}
         </header>
         <Stages stage={stage} />
-        {task ? <p className="task-vehicle">{task.ticket.vehicle}</p> : null}
+        {task ? (
+          <div className="task-vehicle-row">
+            <p className="task-vehicle">{task.ticket.vehicle}</p>
+            {task.ticket.entry && task.step !== "custody_ack" && !correcting ? (
+              <button type="button" className="btn btn-quiet" onClick={() => setCorrecting(true)}>
+                <Icon name="edit" size={18} /> {t("correctDetails")}</button>
+            ) : null}
+          </div>
+        ) : null}
         {task ? <MessageLine task={task} /> : null}
         {task?.ticket.early_request ? <p className="notice notice-warning"><Icon name="clock" /> {t("earlyRequest")}</p> : null}
 
         {!task ? <CustomerStage refresh={refresh} /> : null}
-        {task?.step === "photos" || task?.step === "start_parking" ? <PhotosStage task={task} refresh={refresh} /> : null}
-        {task?.step === "park" ? (
+        {task && correcting ? (
+          <Corrections key={task.ticket.id} task={task} refresh={refresh} onClose={() => setCorrecting(false)} />
+        ) : null}
+        {!correcting && (task?.step === "photos" || task?.step === "start_parking") ? (
+          <PhotosStage task={task} refresh={refresh} />
+        ) : null}
+        {!correcting && task?.step === "park" ? (
           <>
             <p className="task-say"><Icon name="pin" /> {t("parkTitle")}</p>
             {problem ? <p className="form-error" role="alert">{problem}</p> : null}
@@ -283,7 +468,11 @@ export function Register({ work, refresh }: { work: ValetWork; refresh: () => Pr
         {task?.step === "custody_ack" ? (
           <button type="button" className="btn btn-primary btn-big" onClick={() => navigate("/work")}>{t("navMyWork")}</button>
         ) : null}
-        {task && task.ticket.state === "RECEIVED" && stage < 3 ? <p className="muted small">{t("wrongCar")}</p> : null}
+        {task && !correcting && task.ticket.state === "RECEIVED" && !task.ticket.parking_started
+          && task.step !== "custody_ack" ? <StartOver key={task.ticket.id} task={task} refresh={refresh} /> : null}
+        {task && task.ticket.state === "RECEIVED" && task.ticket.parking_started ? (
+          <p className="muted small">{t("wrongCar")}</p>
+        ) : null}
       </section>
     </main>
   );

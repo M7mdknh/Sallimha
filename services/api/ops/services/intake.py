@@ -197,6 +197,34 @@ def apply_vehicle(ticket, entry: VehicleEntry) -> None:
         ticket.vehicle_exception_reason = entry.missing_reason
 
 
+def _duplicate(twin, valet) -> DomainError:
+    mine = twin.tasks.filter(assignee=valet, status__in=LIVE_TASK_STATUSES).exists()
+    return DomainError("possible_duplicate", ticket=f"#{twin.display_number:03d}", ticket_id=twin.id,
+                       ticket_state=twin.state, mine=mine)
+
+
+def correct_vehicle(valet, ticket, entry: VehicleEntry, *, confirm_duplicate: bool = False, now=None) -> Ticket:
+    """Staff app (ADR-0014): the registering valet corrects the plate or description until parking is recorded. The
+    same duplicate check as registration applies; the search key is recomputed; the change is audited."""
+    now = now or timezone.now()
+    with transaction.atomic():
+        ticket = _lock_ticket(ticket)
+        _require_owner(valet, ticket)
+        if ticket.state != Ticket.State.RECEIVED:
+            raise DomainError("invalid_state")
+        twin = possible_duplicate(ticket, entry.key)
+        if twin is not None and not confirm_duplicate:
+            raise _duplicate(twin, valet)
+        before = " ".join(p for p in (ticket.vehicle_plate, ticket.vehicle_description) if p)
+        apply_vehicle(ticket, entry)
+        ticket.vehicle_exception_reason = entry.missing_reason  # a readable plate replaces an earlier "no plate"
+        _bump(ticket, "vehicle_plate", "plate_kind", "plate_key", "vehicle_description", "vehicle_raw",
+              "vehicle_exception_reason")
+        _audit("ticket.vehicle_corrected", valet, ticket, plate_kind=entry.kind, before=before[:120],
+               duplicate_confirmed=bool(twin))
+    return ticket
+
+
 def register_with_guest(valet, guest_phone: str, entry: VehicleEntry, language: str = "ar", *, region: str = "SA",
                         confirm_duplicate: bool = False, now=None) -> Ticket:
     """Staff app, stage 1 (ADR-0011, ADR-0013): the customer's number and the car, then the ticket is queued. One
@@ -210,9 +238,7 @@ def register_with_guest(valet, guest_phone: str, entry: VehicleEntry, language: 
         ticket = register_vehicle(valet, now=now)
         twin = possible_duplicate(ticket, entry.key)
         if twin is not None and not confirm_duplicate:
-            mine = twin.tasks.filter(assignee=valet, status__in=LIVE_TASK_STATUSES).exists()
-            raise DomainError("possible_duplicate", ticket=f"#{twin.display_number:03d}", ticket_id=twin.id,
-                              ticket_state=twin.state, mine=mine)
+            raise _duplicate(twin, valet)
         ticket = _lock_ticket(ticket)
         apply_vehicle(ticket, entry)
         _bump(ticket, "vehicle_plate", "plate_kind", "plate_key", "vehicle_description", "vehicle_raw",
@@ -448,11 +474,12 @@ def cancel_ticket(actor, ticket, reason: str, *, guest_has_vehicle_and_keys: boo
         raise DomainError("reason_required")
     with transaction.atomic():
         ticket = _lock_ticket(ticket)
-        sent = ticket.bindings.exists()
         is_supervisor = has_role(actor, Role.SUPERVISOR) and can_access_event(actor, ticket.event)
         if not is_supervisor:
+            # The registering valet may start over until Start parking, even after the ticket was sent (ADR-0014):
+            # the customer still has the car and keys, which the valet confirms.
             task = intake_task(ticket)
-            if sent or task is None or task.assignee_id != actor.id:
+            if task is None or task.assignee_id != actor.id:
                 raise DomainError("forbidden")
         if ticket.parking_started_at is not None:
             raise DomainError("parking_started")

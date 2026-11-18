@@ -181,12 +181,17 @@ def test_cancel_refused_after_parking_started(on_shift):
     assert err.value.code == "parking_started"
 
 
-def test_valet_cannot_cancel_after_ticket_sent(on_shift):
-    valet = on_shift.valets[0]
+def test_the_registering_valet_can_start_over_after_the_ticket_was_sent(on_shift):
+    """ADR-0014 replaces "only the supervisor cancels after the ticket was sent": until Start parking the customer
+    still has the car and keys, so the registering valet may cancel and begin again. Another valet still may not."""
+    valet, other = on_shift.valets[0], on_shift.valets[1]
     ticket = register_and_confirm(valet, on_shift.event)
     with pytest.raises(DomainError) as err:
-        intake.cancel_ticket(valet, ticket, "guest left", guest_has_vehicle_and_keys=True)
+        intake.cancel_ticket(other, ticket, "mistake", guest_has_vehicle_and_keys=True)
     assert err.value.code == "forbidden"
+    intake.cancel_ticket(valet, ticket, "mistake", guest_has_vehicle_and_keys=True)
+    ticket.refresh_from_db()
+    assert ticket.state == Ticket.State.CANCELLED
 
 
 def test_valet_can_abandon_draft_before_ticket_sent(on_shift):

@@ -35,7 +35,7 @@ function Availability({ work, refresh }: { work: ValetWork; refresh: () => Promi
 export function MyWork({ work, refresh, serverNow }: { work: ValetWork; refresh: () => Promise<void>;
   serverNow: () => number }) {
   const { t, lang } = useT();
-  if (!work.shift && !work.task) {
+  if (!work.shift && !work.task && !work.intake) {
     return (
       <main className="valet-page">
         <section className="state-block" data-testid="no-shift">
@@ -57,9 +57,9 @@ export function MyWork({ work, refresh, serverNow }: { work: ValetWork; refresh:
       {work.customer_messages === "delayed" ? (
         <p className="notice notice-warning" role="status"><Icon name="message" /> {t("customerDelayed")}</p>
       ) : null}
-      {work.task ? (
-        <TaskCard task={work.task} work={work} refresh={refresh} serverNow={serverNow} />
-      ) : (
+      {work.task ? <TaskCard task={work.task} work={work} refresh={refresh} serverNow={serverNow} /> : null}
+      {work.intake ? <TaskCard task={work.intake} work={work} refresh={refresh} serverNow={serverNow} /> : null}
+      {work.task || work.intake ? null : (
         <section className="card task-card is-idle" data-testid="task-card" data-step="none">
           <h2>{t("noTask")}</h2>
           <p className="muted">{t("noTaskHint")}</p>

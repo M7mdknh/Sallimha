@@ -4585,6 +4585,73 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/valet/tickets/{ticket_id}/phone:
+    post:
+      operationId: valet_tickets_phone_create
+      description: |-
+        The registering valet corrects the customer's number or message language before Start parking. The old
+        ticket link stops working and a new ticket is sent, exactly as a supervisor's correction (ADR-0014).
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: ticket_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - valet
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValetPhoneRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ValetPhoneRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ValetPhoneRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CorrectPhoneResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/valet/tickets/{ticket_id}/photo:
     post:
       operationId: valet_tickets_photo_create
@@ -4645,6 +4712,73 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/valet/tickets/{ticket_id}/start-over:
+    post:
+      operationId: valet_tickets_start_over_create
+      description: |-
+        Cancels the registration before Start parking so the valet can begin again (ADR-0014). The customer is told
+        the ticket was cancelled; the valet confirms the customer has the car and keys.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: ticket_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - valet
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartOverRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StartOverRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StartOverRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketStateResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/valet/tickets/{ticket_id}/start-parking:
     post:
       operationId: valet_tickets_start_parking_create
@@ -4670,6 +4804,72 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OkResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/valet/tickets/{ticket_id}/vehicle:
+    post:
+      operationId: valet_tickets_vehicle_create
+      description: The registering valet corrects the plate or description until parking
+        is recorded (ADR-0014).
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: ticket_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - valet
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValetVehicleRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ValetVehicleRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ValetVehicleRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValetVehicleResponse'
           description: ''
         '400':
           content:
@@ -5074,6 +5274,16 @@ components:
         * `CONFIRMED_IN_PERSON` - CONFIRMED_IN_PERSON
         * `CORRECTION_REQUIRED` - CORRECTION_REQUIRED
         * `ASSISTED_FALLBACK` - ASSISTED_FALLBACK
+    CorrectPhoneResponse:
+      type: object
+      properties:
+        masked:
+          type: string
+        revision:
+          type: integer
+      required:
+      - masked
+      - revision
     CreateEventRequestRequest:
       type: object
       properties:
@@ -6269,6 +6479,14 @@ components:
         * `SAUDI` - SAUDI
         * `OTHER` - OTHER
         * `NONE` - NONE
+    ReasonEnum:
+      enum:
+      - mistake
+      - customer_left
+      type: string
+      description: |-
+        * `mistake` - mistake
+        * `customer_left` - customer_left
     ReasonRequestRequest:
       type: object
       properties:
@@ -6727,6 +6945,16 @@ components:
       - ready_to_delivered
       - received_to_parked
       - request_to_accept
+    StartOverRequestRequest:
+      type: object
+      properties:
+        reason:
+          $ref: '#/components/schemas/ReasonEnum'
+        guest_has_vehicle_and_keys:
+          type: boolean
+      required:
+      - guest_has_vehicle_and_keys
+      - reason
     StartShiftRequestRequest:
       type: object
       properties:
@@ -7156,6 +7384,39 @@ components:
       - key_location
       - transfer_id
       - vehicle_location
+    ValetEntry:
+      type: object
+      description: The car as the registering valet entered it, so a correction starts
+        from it (ADR-0014).
+      properties:
+        plate_kind:
+          $ref: '#/components/schemas/PlateKindEnum'
+        plate_letters:
+          type: string
+        plate_digits:
+          type: string
+        plate_text:
+          type: string
+        vehicle_description:
+          type: string
+        plate_missing_reason:
+          type: string
+        language:
+          allOf:
+          - $ref: '#/components/schemas/LanguageEnum'
+          description: |-
+            The customer's message language
+
+            * `ar` - ar
+            * `en` - en
+      required:
+      - language
+      - plate_digits
+      - plate_kind
+      - plate_letters
+      - plate_missing_reason
+      - plate_text
+      - vehicle_description
     ValetEventBrief:
       type: object
       properties:
@@ -7237,6 +7498,24 @@ components:
       required:
       - id
       - name
+    ValetPhoneRequestRequest:
+      type: object
+      properties:
+        guest_phone:
+          type: string
+          minLength: 1
+          maxLength: 40
+        guest_region:
+          type: string
+          minLength: 1
+          default: SA
+          description: Country the number is read in when it has no + (ISO 3166-1
+            alpha-2)
+          maxLength: 2
+        language:
+          $ref: '#/components/schemas/LanguageEnum'
+      required:
+      - guest_phone
     ValetPhotoRequestRequest:
       type: object
       properties:
@@ -7392,20 +7671,71 @@ components:
           nullable: true
         handover_blocked:
           type: boolean
+        entry:
+          allOf:
+          - $ref: '#/components/schemas/ValetEntry'
+          nullable: true
+          description: Only while the valet is registering this car
+        parking_started:
+          type: boolean
       required:
       - contact_state
       - early_request
+      - entry
       - handover_blocked
       - hook
       - id
       - location
       - message
       - number
+      - parking_started
       - phone_masked
       - photos
       - photos_required
       - place
       - state
+      - vehicle
+    ValetVehicleRequestRequest:
+      type: object
+      description: How the car is identified (ADR-0013). The server validates and
+        normalises; nothing is transliterated.
+      properties:
+        plate_kind:
+          $ref: '#/components/schemas/PlateKindEnum'
+        plate_letters:
+          type: string
+          description: 'Saudi plate: three letters, Arabic or Latin, in reading order'
+          maxLength: 20
+        plate_digits:
+          type: string
+          description: 'Saudi plate: one to four digits, any digit shapes'
+          maxLength: 10
+        plate_text:
+          type: string
+          description: Other plate, as written on it
+          maxLength: 40
+        vehicle_description:
+          type: string
+          description: Make, colour, marks; required when there is no plate
+          maxLength: 200
+        plate_missing_reason:
+          type: string
+          maxLength: 200
+        confirm_duplicate:
+          type: boolean
+          default: false
+          description: Keep the correction although the same plate is active here
+      required:
+      - plate_kind
+    ValetVehicleResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        vehicle:
+          type: string
+      required:
+      - id
       - vehicle
     ValetVenue:
       type: object
@@ -7451,6 +7781,12 @@ components:
           allOf:
           - $ref: '#/components/schemas/ValetTask'
           nullable: true
+          description: The car to bring back or move (ADR-0014)
+        intake:
+          allOf:
+          - $ref: '#/components/schemas/ValetTask'
+          nullable: true
+          description: The car being registered (ADR-0014)
         recent:
           type: array
           items:
@@ -7458,6 +7794,7 @@ components:
       required:
       - assigned
       - customer_messages
+      - intake
       - me
       - recent
       - server_time

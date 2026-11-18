@@ -843,6 +843,17 @@ class ValetVenue(serializers.Serializer):
     centre = LatLng(allow_null=True, help_text="Where the map opens; never a car's position")
 
 
+class ValetEntry(serializers.Serializer):
+    """The car as the registering valet entered it, so a correction starts from it (ADR-0014)."""
+    plate_kind = serializers.ChoiceField(choices=["SAUDI", "OTHER", "NONE"])
+    plate_letters = serializers.CharField(allow_blank=True)
+    plate_digits = serializers.CharField(allow_blank=True)
+    plate_text = serializers.CharField(allow_blank=True)
+    vehicle_description = serializers.CharField(allow_blank=True)
+    plate_missing_reason = serializers.CharField(allow_blank=True)
+    language = serializers.ChoiceField(choices=["ar", "en"], help_text="The customer's message language")
+
+
 class ValetTicket(serializers.Serializer):
     id = serializers.IntegerField()
     number = serializers.CharField()
@@ -859,6 +870,8 @@ class ValetTicket(serializers.Serializer):
                                       help_text="The customer's ticket message, as the provider reports it")
     place = Place(allow_null=True)
     handover_blocked = serializers.BooleanField()
+    entry = ValetEntry(allow_null=True, help_text="Only while the valet is registering this car")
+    parking_started = serializers.BooleanField()
 
 
 class ValetCode(serializers.Serializer):
@@ -910,7 +923,8 @@ class ValetWork(serializers.Serializer):
     assigned = ValetAssigned(allow_null=True)
     venue = ValetVenue(allow_null=True)
     customer_messages = serializers.ChoiceField(choices=["ok", "delayed"])
-    task = ValetTask(allow_null=True)
+    task = ValetTask(allow_null=True, help_text="The car to bring back or move (ADR-0014)")
+    intake = ValetTask(allow_null=True, help_text="The car being registered (ADR-0014)")
     recent = ValetRecent(many=True)
 
 
@@ -928,6 +942,27 @@ class ValetIntakeRequest(VehicleEntryFields):
     language = serializers.ChoiceField(choices=["ar", "en"], required=False, default="ar")
     confirm_duplicate = serializers.BooleanField(required=False, default=False,
                                                  help_text="Register although the same plate is active here")
+
+
+class ValetVehicleRequest(VehicleEntryFields):
+    confirm_duplicate = serializers.BooleanField(required=False, default=False,
+                                                 help_text="Keep the correction although the same plate is active here")
+
+
+class ValetVehicleResponse(serializers.Serializer):
+    id = serializers.IntegerField()
+    vehicle = serializers.CharField()
+
+
+class ValetPhoneRequest(serializers.Serializer):
+    guest_phone = serializers.CharField(max_length=40)
+    guest_region = _guest_region()
+    language = serializers.ChoiceField(choices=["ar", "en"], required=False)
+
+
+class StartOverRequest(serializers.Serializer):
+    reason = serializers.ChoiceField(choices=["mistake", "customer_left"])
+    guest_has_vehicle_and_keys = serializers.BooleanField()
 
 
 class ValetIntakeResponse(serializers.Serializer):

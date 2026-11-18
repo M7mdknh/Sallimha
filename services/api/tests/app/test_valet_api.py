@@ -75,20 +75,20 @@ def test_full_journey_in_the_app_without_any_staff_whatsapp_message(ops):
     ticket = Ticket.objects.get(pk=ticket_id)
     binding = ticket.bindings.get()
     assert last(binding=binding, kind="guest.ticket") is not None  # the customer's ticket is queued at once
-    task = work(app)["task"]
+    task = work(app)["intake"]
     assert (task["type"], task["step"]) == ("INTAKE", "photos")
     assert task["ticket"]["phone_masked"] == binding.phone_masked and GUEST not in str(task)
 
     for n in range(1, 5):
         assert photo(app, ticket_id).json()["count"] == n
-    assert work(app)["task"]["step"] == "start_parking"  # no receipt question (ADR-0013)
+    assert work(app)["intake"]["step"] == "start_parking"  # no receipt question (ADR-0013)
     assert post(app, f"/api/valet/tickets/{ticket_id}/start-parking").status_code == 200
-    assert work(app)["task"]["step"] == "park"
+    assert work(app)["intake"]["step"] == "park"
     parked = post(app, f"/api/valet/tickets/{ticket_id}/park", {"zone_code": "a", "detail": "12", "hook_number": 7})
     assert parked.status_code == 200
     ticket.refresh_from_db()
     assert ticket.state == "PARKED" and ticket.parked_by_id == valet.id
-    assert work(app)["task"] is None
+    assert work(app)["intake"] is None
 
     tap(GUEST, button(last(binding=binding, kind="guest.ticket"), "request_car"))  # the customer, in WhatsApp
     (offer,) = dispatch.dispatch_event(ops.event.id)
@@ -234,7 +234,7 @@ def test_early_request_is_kept_and_shown_to_the_valet_who_is_parking(ops):
     binding = ticket.bindings.get()
     tap(GUEST, button(last(binding=binding, kind="guest.ticket"), "request_car"))
     assert RetrievalRequest.objects.get().state == "WAITING_FOR_PARKING"
-    assert work(app)["task"]["ticket"]["early_request"] is True
+    assert work(app)["intake"]["ticket"]["early_request"] is True
     park(app, ticket_id)
     assert RetrievalRequest.objects.get().state == "QUEUED"
 

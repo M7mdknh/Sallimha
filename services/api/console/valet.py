@@ -68,6 +68,19 @@ def _retrieval_step(staff, task, ticket) -> tuple[str, CustodyTransfer | None]:
     return "bring", None
 
 
+def _entry(ticket) -> dict:
+    """The structured entry behind the displayed plate: a Saudi plate is stored as "letters digits"."""
+    letters, digits, text = "", "", ""
+    if ticket.plate_kind == Ticket.PlateKind.SAUDI:
+        letters, _, digits = ticket.vehicle_plate.rpartition(" ")
+    elif ticket.plate_kind == Ticket.PlateKind.OTHER:
+        text = ticket.vehicle_plate
+    return {"plate_kind": ticket.plate_kind or Ticket.PlateKind.OTHER, "plate_letters": letters,
+            "plate_digits": digits, "plate_text": text, "vehicle_description": ticket.vehicle_description,
+            "plate_missing_reason": ticket.vehicle_exception_reason if ticket.plate_kind == Ticket.PlateKind.NONE
+            else "", "language": ticket.guest_language if ticket.guest_language in ("ar", "en") else "ar"}
+
+
 def _move_reason(task) -> str:
     row = AuditEvent.objects.filter(action="relocation.offer", entity_type="ticket", entity_id=task.ticket_id,
                                     summary__task_id=task.id).first()
@@ -106,6 +119,8 @@ def _task(staff, task) -> dict:
             "early_request": RetrievalRequest.objects.filter(
                 ticket=ticket, state=RetrievalRequest.State.WAITING_FOR_PARKING).exists(),
             "handover_blocked": holds.handover_blocked(ticket),
+            "entry": _entry(ticket) if task.type == Task.Type.INTAKE else None,
+            "parking_started": ticket.parking_started_at is not None,
         },
         "code": _code(ticket) if task.type == Task.Type.RETRIEVAL and ticket.state == Ticket.State.READY else None,
         "custody": ({"transfer_id": transfer.id, "vehicle_location": transfer.vehicle_location,
@@ -128,14 +143,17 @@ def _venue(event) -> dict:
 
 def work(staff, now) -> dict:
     shift = shifts.open_shift_for(staff)
-    task = Task.objects.filter(assignee=staff, status__in=["RESERVED", "OFFERED", "ACCEPTED"]) \
-        .select_related("ticket", "ticket__location_zone", "event").first()
+    live = list(Task.objects.filter(assignee=staff, status__in=["RESERVED", "OFFERED", "ACCEPTED"])
+                .select_related("ticket", "ticket__location_zone", "event").order_by("id"))
+    task = next((t for t in live if t.type != Task.Type.INTAKE), None)  # the car to bring back or move
+    registering = next((t for t in live if t.type == Task.Type.INTAKE), None)
     assigned = None
     if shift is None:
         row = (EventAssignment.objects.filter(staff=staff, event__status="OPEN").select_related("event__venue")
                .order_by("-event__starts_at").first())
         assigned = {"event": row.event.name, "venue": row.event.venue.name} if row else None
-    event = shift.event if shift is not None else (task.event if task is not None else None)
+    first = task or registering
+    event = shift.event if shift is not None else (first.event if first is not None else None)
     recent = []
     if shift is not None:
         done = (Task.objects.filter(assignee=staff, event=shift.event, status=Task.Status.COMPLETED,
@@ -153,5 +171,6 @@ def work(staff, now) -> dict:
         "venue": _venue(event) if event is not None else None,
         "customer_messages": "delayed" if delayed else "ok",
         "task": _task(staff, task) if task is not None else None,
+        "intake": _task(staff, registering) if registering is not None else None,
         "recent": recent,
     }
