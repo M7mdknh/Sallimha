@@ -6,7 +6,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import {
   PHONE, cameraPhoto, customerRequests, device, enterCar, loginAs, loginValet, noHorizontalOverflow, openTicket, parkHere,
-  registerAndPark, taskStep,
+  registerAndPark, takeFromList, taskStep,
 } from "./helpers";
 
 // Phone and tablet review (ADR-0011): every main screen of the three roles in Arabic and English at 360, 390, 768
@@ -114,4 +114,57 @@ test("every main screen fits phones and tablets in Arabic and English", async ({
   await parkHere(parking.page.getByTestId("register"), { zone: "C", spot: "2", hook: "233" });
   await expect(parking.page.getByTestId("parked-done")).toBeVisible();
   for (const c of [valet.context, registering.context, parking.context, admin.context]) await c.close();
+});
+
+test("the ADR-0014 valet screens fit phones in Arabic and English", async ({ page, browser }, info) => {
+  test.skip(info.project.name !== "desktop", "sizes are set explicitly; runs once");
+  test.setTimeout(300_000);
+  const PHONES = SIZES.filter((s) => s.width < 768);
+
+  // A car ready for handover, plus a new registration held at the same time: two cards on My work.
+  const valet = await device(browser, PHONE);
+  await loginValet(valet.page, "majed");
+  const ticket = await registerAndPark(valet.page, { guest: "0501239911", vehicle: "HND 1100 كامري بيضاء", zone: "A",
+    spot: "5", hook: "211" });
+  await loginAs(page, "supervisor");
+  await customerRequests(page, "+966501239911");
+  (await takeFromList(valet.page, ticket)).getByRole("button", { name: "السيارة جاهزة" }).click();
+  await taskStep(valet.page, "deliver");
+  await valet.page.getByRole("link", { name: "تسجيل سيارة" }).click();
+  const flow = valet.page.getByTestId("register");
+  await enterCar(flow, "0501239912", "FIX 1200 يارس رمادية");
+  await flow.getByRole("button", { name: "إرسال التذكرة" }).click();
+  await expect(flow).toHaveAttribute("data-step", "photos");
+
+  for (const lang of ["ar", "en"] as const) {
+    await setLang(valet.page, lang);
+    for (const size of PHONES) {
+      await valet.page.setViewportSize(size);
+      await valet.page.goto("/work");
+      await expect(valet.page.getByTestId("handover-check")).toContainText(ticket);
+      await expect(valet.page.getByTestId("intake-card")).toBeVisible();
+      await capture(valet.page, lang, "valet-two-jobs");
+      await valet.page.goto("/register");
+      await valet.page.getByTestId("register").getByRole("button", { name: /تصحيح البيانات|Correct details/ }).click();
+      await expect(valet.page.getByTestId("corrections")).toBeVisible();
+      await capture(valet.page, lang, "valet-correct");
+      await valet.page.getByTestId("corrections").getByRole("button", { name: /^(إغلاق|Close)$/ }).click();
+      await valet.page.getByRole("button", { name: /البدء من جديد|Start over/ }).click();
+      await expect(valet.page.getByTestId("start-over")).toBeVisible();
+      await capture(valet.page, lang, "valet-start-over");
+    }
+  }
+
+  // Leave nothing open: deliver, then start over on the registration.
+  await setLang(valet.page, "ar");
+  await valet.page.goto("/work");
+  await (await taskStep(valet.page, "deliver")).getByRole("button", { name: "تم التسليم" }).click();
+  await valet.page.getByRole("link", { name: "تسجيل سيارة" }).click();
+  await flow.getByRole("button", { name: "البدء من جديد" }).click();
+  const again = flow.getByTestId("start-over");
+  await again.locator(".choice", { hasText: "خطأ في البيانات" }).click();
+  await again.getByLabel("السيارة والمفتاح مع العميل").check();
+  await again.getByRole("button", { name: "إلغاء التذكرة والبدء من جديد" }).click();
+  await expect(flow).toHaveAttribute("data-step", "customer");
+  await valet.context.close();
 });

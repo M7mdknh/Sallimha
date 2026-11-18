@@ -51,3 +51,22 @@ def test_a_number_corrected_while_the_car_waits_gets_the_ready_message_too(ops):
 def test_the_app_no_longer_takes_a_code(ops):
     app, _ticket, offer = ready_car(ops)
     assert post(app, f"/api/valet/tasks/{offer.id}/code", {"code": "123456"}).status_code == 404
+
+
+def test_a_car_ready_message_that_fails_raises_the_supervisors_issue(ops):
+    """The customer may not know the car is waiting: as with the old ready message, a failure is one issue."""
+    from django.utils import timezone
+
+    from messaging import outbox
+    from messaging.models import SimulatorControl
+    from ops.models import Alert
+    from ops.services.handover import announce_ready
+
+    _app, ticket, _offer = ready_car(ops)
+    outbox.send_due(timezone.now())  # everything queued so far goes out
+    ticket.version += 1  # a fresh "car ready" (as after a correction), which the provider refuses
+    ticket.save(update_fields=["version"])
+    announce_ready(ticket, ticket.bindings.get())
+    SimulatorControl.set_next("permanent")
+    outbox.send_due(timezone.now())
+    assert Alert.objects.filter(ticket=ticket, kind="guest_message_failed", acknowledged_at__isnull=True).count() == 1

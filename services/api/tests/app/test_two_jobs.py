@@ -120,3 +120,19 @@ def test_a_valet_only_registering_is_still_free_for_a_car_to_bring_back(ops):
     live = login_as(ops.supervisor).get(f"/api/events/{ops.event.id}/live").json()
     (row,) = [m for m in live["team"] if m["staff_id"] == ops.valets[0].id]
     assert row["status"] == "busy" and row["free_for_job"] is True
+
+
+def test_a_registration_can_be_handed_to_a_valet_bringing_a_car_back_but_not_to_one_already_registering(ops):
+    ticket = waiting_car(ops)
+    give_job(ops, ops.valets[0], ticket)  # valet 0 is bringing a car back
+    registering = login_as(ops.valets[2])
+    register(registering, phone="+966501234011", vehicle="REG 7001")  # valet 2 is registering
+    first = login_as(ops.valets[1])
+    ticket_id = register(first, phone="+966501234012", vehicle="REG 7000")
+    sup = login_as(ops.supervisor)
+    busy = post(sup, f"/api/tickets/{ticket_id}/intake-transfer", {"to_staff_id": ops.valets[2].id, "reason": "x"})
+    assert busy.status_code == 409 and busy.json()["code"] == "receiver_unavailable"
+    moved = post(sup, f"/api/tickets/{ticket_id}/intake-transfer", {"to_staff_id": ops.valets[0].id, "reason": "x"})
+    assert moved.status_code == 200, moved.content
+    home = work(login_as(ops.valets[0]))
+    assert home["task"]["type"] == "RETRIEVAL" and home["intake"]["step"] == "custody_ack"

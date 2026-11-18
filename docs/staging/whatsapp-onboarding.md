@@ -41,7 +41,8 @@ work in the web app (ADR-0011), so no staff templates are needed. A customer's f
 |---|---|---|---|
 | `guest_ticket` | Guest (always outside a window: first message) | ticket, venue | Request my car |
 | `guest_parked` | Guest | ticket | — |
-| `guest_ready` | Guest | code, pickup_point | — (category to verify: utility vs authentication) |
+| `guest_car_ready` | Guest | ticket, pickup_point | — (ADR-0014: the staff app's ready message, no code) |
+| `guest_ready` | Guest | code, pickup_point | — (retired valet WhatsApp flow only; not needed for the app pilot) |
 | `guest_accepted` | Guest | — | — |
 | `guest_delivered` | Guest | — | Excellent / Okay / Poor |
 | `guest_withdrawn` | Guest | ticket | — |

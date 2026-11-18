@@ -188,9 +188,11 @@ function ActionForm({ action, ticketId, team, holds, people, disabled, onDone }:
   }
 
   const set = (name: string, value: string | boolean) => setValues((v) => ({ ...v, [name]: value }));
-  // A car to bring back or move needs a valet free for one (ADR-0014: a registration in progress does not count);
-  // handing over a registration needs a valet with nothing in progress.
-  const available = team.filter((m) => (action === "intake_transfer" ? m.status === "available" : m.free_for_job));
+  // A car to bring back or move needs a valet free for one; a registration needs a valet on duty who is not already
+  // registering. A valet may hold one of each (ADR-0014); the server rechecks both.
+  const registering = (m: Schemas["TeamMember"]) => [m.task, m.also].some((j) => j?.type === "INTAKE");
+  const available = team.filter((m) => (action === "intake_transfer"
+    ? m.status !== "unavailable" && !m.break_pending && !registering(m) : m.free_for_job));
   return (
     <form className="action-form" onSubmit={submit} noValidate>
       {spec.hint ? <p className="muted">{t(spec.hint)}</p> : null}

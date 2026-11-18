@@ -135,3 +135,17 @@ def test_a_message_that_fails_again_after_a_resend_raises_a_new_issue(ops):
     issues = Alert.objects.filter(kind="guest_message_failed", ticket_id=ticket_id)
     assert issues.count() == 2 and issues.filter(acknowledged_at__isnull=True).count() == 1
 
+
+
+def test_the_valets_own_correction_closes_the_failed_message_issue(ops):
+    """ADR-0014: a failed ticket message is the likeliest reason a valet corrects the number while registering."""
+    app = login_as(ops.valets[0])
+    ticket_id = register(app)
+    outbox.send_due(timezone.now())
+    status.apply_status(ticket_row(ticket_id).provider_message_id, "failed", 3, [{"title": "Not a WhatsApp user"}])
+    issue = Alert.objects.get(kind="guest_message_failed", ticket_id=ticket_id)
+    response = post(app, f"/api/valet/tickets/{ticket_id}/phone", {"guest_phone": "0501234888"})
+    assert response.status_code == 200, response.content
+    issue.refresh_from_db()
+    assert issue.acknowledged_at is not None and issue.acknowledged_by_id == ops.valets[0].id
+    assert work(app)["intake"]["ticket"]["message"] == "queued"  # the new ticket, to the new number

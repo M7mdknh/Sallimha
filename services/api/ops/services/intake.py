@@ -426,7 +426,9 @@ def transfer_intake(actor, ticket, to_staff, reason: str, now=None) -> CustodyTr
         raise DomainError("forbidden")
     if not reason.strip():
         raise DomainError("reason_required")
-    if not shifts.is_available(to_staff, ticket.event):
+    # A registration needs a receiver on duty who is not already registering; a car to bring back does not count
+    # (ADR-0014). In the retired WhatsApp flow any live task counts.
+    if not shifts.on_duty(to_staff, ticket.event) or shifts.holds_registration(to_staff):
         raise DomainError("receiver_unavailable")
     try:
         with transaction.atomic():

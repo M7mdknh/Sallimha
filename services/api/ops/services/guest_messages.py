@@ -21,7 +21,7 @@ SHOWN = {S.PENDING: "queued", S.SENDING: "queued", S.SENT: "sent", S.DELIVERED: 
          S.FAILED: "failed", S.DEAD: "failed", S.DELIVERY_UNKNOWN: "unknown", S.OBSOLETE: "not_sent"}
 RESENDABLE = (S.FAILED, S.DEAD, S.DELIVERY_UNKNOWN)
 OPEN_STATES = (Ticket.State.RECEIVED, Ticket.State.PARKED, Ticket.State.RETRIEVING, Ticket.State.READY)
-WATCHED = ("guest.ticket", "guest.ready")  # the ticket itself and the collection code
+WATCHED = ("guest.ticket", "guest.ready", "guest.car_ready")  # the ticket, the code (retired flow), "car ready"
 
 
 def _ticket_row(ticket):
