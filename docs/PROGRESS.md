@@ -2,6 +2,20 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-11-19 — Intake fields, zones and the car list (ADR-0015)
+- **Parking:** no floor field.
+- **Plate:** no "no plate / unreadable" option; the server refuses it.
+- **Zones:** admins add parking zones in Settings → Operation and venue.
+- **Car list:** make and model come from a local catalogue (101 makes, 1,950 models, Arabic names for 41 makes) with
+  searchable lists and a typed fallback; colour comes from a fixed list.
+- **Google Maps:** the demo reads the two Maps values from `.env`.
+- **Tests (final code):**
+  - Backend 654 passed and retired flow 88 passed, before the last two test-only commits.
+  - Playwright 45 passed / 0 failed / 15 skipped.
+  - Earlier full runs failed through test errors only: the relay form, the Settings tab, and a zone name that matched
+    the Spot label. All fixed.
+- **CI: NOT RUN** (not pushed).
+
 ## 2026-11-18 — Valets choose their work (ADR-0014)
 Evidence: [evidence/valet-choice-2026-11-18.md](evidence/valet-choice-2026-11-18.md). Nothing is deployed, and
 WhatsApp results are SIMULATED.
