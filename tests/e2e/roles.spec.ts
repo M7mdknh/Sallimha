@@ -49,8 +49,8 @@ test("an admin has Dashboard, Operations, Team and Settings, with technical tool
   const zones = page.getByTestId("venue-zones");
   const code = info.project.name === "desktop" ? "P1" : "P2";
   await zones.getByLabel("الرمز").first().fill(code.toLowerCase());
-  await zones.getByLabel("الاسم بالعربية").first().fill("الموقف الخارجي");
-  await zones.getByLabel("الاسم بالإنجليزية").first().fill("Outside lot");
+  await zones.getByLabel("الاسم بالعربية").first().fill("الساحة الخارجية");
+  await zones.getByLabel("الاسم بالإنجليزية").first().fill("Outside yard");
   await zones.getByRole("button", { name: "إضافة منطقة" }).first().click();
   await expect(zones.locator(".zone-chips").first()).toContainText(code);
   const tabs = page.getByRole("navigation", { name: "الإعدادات" });
