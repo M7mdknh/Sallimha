@@ -52,3 +52,10 @@ chat; secrets go straight into the hosting provider's secret store.
 | M2 | Location thresholds: stale after 30 s; approximate above 50 m; not saved above 150 m | T | Proposed defaults in ADR-0013 | Keep them for the rehearsal; adjust from real car-park readings (checklist item 15) |
 | M3 | Saudi plate: how the letter positions of the Arabic and Latin rows correspond | T | The 17 letters are verified; positions are not stated by the sources. Today only the entered script is shown | Confirm from real plates in the rehearsal (checklist item 18) before showing the other script |
 
+
+## Valet choice, corrections and handover (ADR-0014)
+| # | Decision | Blocks | Context | Recommendation |
+|---|---|---|---|---|
+| V1 | Delete the retired valet WhatsApp flow (`STAFF_CHANNEL=whatsapp`) | T | ADR-0011 kept it with its tests until the pilot confirms; it now differs from the app in dispatch, capacity and handover, so it costs upkeep | Delete it after the real-device rehearsal if staff use the app without trouble; until then it stays, unchanged and tested |
+| V2 | Handover check without the code | P | The valet compares the ticket number and plate with the customer's WhatsApp ticket (your choice, ADR-0014). The automated security review rated this HIGH: someone holding a copy of the ticket could claim the car | Keep it for the pilot as you decided; if a dispute happens, the lighter option is the last four digits of the customer's number, checked by the server |
+| V3 | A valet may correct the customer's number before Start parking without a supervisor | P | Audited; the old link stops working (your request for valets to fix their own mistakes). Rated MEDIUM by the automated review | Keep it; review `guest.phone_corrected` entries with `by_valet` after the first nights |

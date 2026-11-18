@@ -103,7 +103,7 @@ Safety hold: active reason, affected actions, author, clearance author/time. A h
 ## Database-enforced invariants
 - Unique `(event_id, display_number)`; never use display number for authorization.
 - At most one open shift per person.
-- At most one live capacity-consuming task per valet and one live movement task per vehicle.
+- Per valet, at most one live car to bring back or move (offers count) and at most one live registration ([ADR-0014](adr/0014-valet-choice-corrections-handover.md); previously one live task of any kind, still the rule for the retired valet WhatsApp flow); one live movement task per vehicle.
 - At most one active retrieval request per ticket.
 - At most one unreleased key occupancy per `(key_station_id, hook_number)`; key stations belong to the venue, so the constraint spans events and carryover cases.
 - Unique logical inbound operation per provider message/action; repeated processing yields the same effect.

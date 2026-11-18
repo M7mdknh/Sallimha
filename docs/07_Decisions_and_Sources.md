@@ -12,6 +12,24 @@ User mandate "focused redesign for a small-team pilot", superseding the requirem
 ### Approved 17 Nov 2026 — before staging ([ADR-0012](adr/0012-admin-access-and-offer-acknowledgement.md))
 User review of the ADR-0011 build: no admin-to-admin credential reset in normal staff management (valets and supervisors keep routine onboarding and reset); a controlled admin recovery procedure that names two people and cannot silently defeat two-person verification; My work reads without side effects and an authenticated, CSRF-protected, idempotent acknowledgement when the app displays an offer, which never restarts or extends its deadline, with the hard reservation expiry preserved. Also: "Do not assume that every former manager should retain full admin access in the pilot" (decision A1).
 
+### Approved 18 Nov 2026 — valets choose their work ([ADR-0014](adr/0014-valet-choice-corrections-handover.md))
+- **Background:** the user's report after testing the demo. A registration could not be fixed or abandoned, and the
+  seeded ticket #003 was the cause.
+- **Valet corrections:** the registering valet corrects the car's details until parking is recorded, and the number
+  or message language, or starts over, until Start parking.
+- **Two jobs:** a valet may hold one car to bring back or move plus one registration.
+- **Choosing work (user's answer: "open list, everyone at once"):** valets choose from one open list; the first tap
+  wins; the parker's car is marked, not prioritised.
+- **Untaken requests:** the supervisor is alerted and may hand the request to a named valet.
+- **Handover:** no collection code in the staff app. The user chose this after the trade-off was stated: the code
+  guarded against a stranger claiming a car with another person's ticket.
+- **CLAUDE.md:** the user approved updating its three affected rules.
+- **This replaces:**
+  - original-valet priority and automatic alternative assignment (in the app);
+  - one live task per valet;
+  - the code at handover (in the app).
+- **The retired valet WhatsApp flow** keeps the previous behaviour.
+
 ## Preserved from original operating documentation
 Events and separate shift activation; one active shift/person; ~~WhatsApp valet channel~~; ~~role hierarchy~~; ~~manager~~ incident closure; admin-only guest-phone export; ~~super-admin~~ WhatsApp connection; stage timing; server-held photos; ratings; filtered reports; configurable messages; retention zero means never delete; honest cancellation and unclaimed outcomes.
 

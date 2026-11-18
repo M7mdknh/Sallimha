@@ -11,18 +11,18 @@ Tests must verify observable behavior, invariants and failure recovery, not mirr
 | AT-02 | Register and send ticket before parking | Guest receives correct ticket; vehicle remains RECEIVED |
 | AT-03 | Four photos and location/hook | Correct evidence binding; PARKED only after requirements or audited exception |
 | AT-04 | Guest requests during parking | One WAITING_FOR_PARKING request; no second movement task |
-| AT-05 | Original parking valet available | They receive the targeted offer |
-| AT-06 | Original valet busy; another free | Other valet is offered immediately, respecting older requests |
+| AT-05 | Original parking valet available | ~~They receive the targeted offer~~ — **ADR-0014 (app):** the request is on every free valet's open list, marked "you parked it" for them; retired flow keeps the targeted offer |
+| AT-06 | Original valet busy; another free | Other valet is offered immediately, respecting older requests (retired flow); in the app the list is oldest first and any free valet takes it |
 | AT-07 | Everyone busy | Visible queue; original wait age preserved |
-| AT-08 | Two dispatchers race | One live request assignment and one staff capacity reservation |
-| AT-09 | Intake and retrieval compete for same valet | Exactly one wins capacity; other gets truthful state |
+| AT-08 | Two dispatchers race (retired flow); two valets take the same request (app, ADR-0014) | One live request assignment and one staff capacity reservation; in the app the first take wins and the other is told it was taken |
+| AT-09 | Intake and retrieval compete for same valet | Retired flow: exactly one wins capacity. App (ADR-0014): both succeed — one registration plus one car to bring back — never two of the same kind |
 | AT-10 | Guest taps request repeatedly / webhook repeats | One business request; repeat status response |
 | AT-11 | Offer acceptance races expiry | One valid transition; stale acceptance cannot move car |
 | AT-12 | Valet declines or fails to respond | Requeue, release capacity, preserve age, cooldown and alert rules |
 | AT-13 | Accepted valet times out/offline | Alert only; no second valet dispatched until custody transfer |
 | AT-14 | Late ready/delivered action from old assignee | Rejected without changing state |
-| AT-15 | READY then correct collection code | Verify ticket and handover; close once; release resources |
-| AT-16 | Wrong/forwarded code, wrong sender or guessed ticket | No unauthorized retrieval/handover; rate limit and incident path |
+| AT-15 | READY then handover | Retired flow: correct collection code. App (ADR-0014): no code; the valet compares ticket and plate with the guest's WhatsApp ticket; one tap closes once and releases resources; a hold blocks it |
+| AT-16 | Wrong/forwarded code (retired flow), wrong sender or guessed ticket | No unauthorized retrieval/handover; rate limit and incident path |
 | AT-17 | Correct phone after ticket already sent | Old tokens/code revoked; new guest confirmed; audit retained |
 | AT-18 | Multiple vehicles on one guest phone | Exact ticket selection; no arbitrary car |
 | AT-19 | Break, shift end or staff deactivation with active custody | Prevent silent release; explicit transfer/exception |
@@ -99,6 +99,13 @@ Tests must verify observable behavior, invariants and failure recovery, not mirr
 | AT-78 | Location: permission denied, no fix, stale fix, inaccurate fix, good fix, manual pin, no map key, map load failure, no connection | Parking always possible with zone/spot/description; only confirmed pins saved (gps ≤ 150 m or placed); accuracy, source and both times stored; venue centre never saved |
 | AT-79 | Retrieval and relocation with a saved pin | Place and description shown first; map on request; Open in Google Maps with coordinates only; the old pin stays until the move completes and never outlives its place |
 | AT-80 | Dashboards on phone and tablet, Arabic and English | Admin: operation period, four counts, hourly activity from recorded times (or a stated empty state), team, problems, Add staff; supervisor: problems first, queue by longest wait with plate, valet and elapsed time, search and team at hand |
+| AT-81 | A valet corrects the plate/description while registering, and the number/language before Start parking | Car details updated with the duplicate check and search key; a new number gets a new ticket and the old link stops working; after Start parking only the supervisor corrects (ADR-0014) |
+| AT-82 | A valet starts over before Start parking | Ticket cancelled with a listed reason and the car-and-key confirmation; the customer is told; refused after Start parking |
+| AT-83 | Open list | Every free valet of the event sees every waiting request, longest wait first, the parker's marked; reading changes nothing; nothing is offered automatically |
+| AT-84 | Two valets take the same request at once | Exactly one live task; the other is told it was taken (real concurrency test) |
+| AT-85 | A valet holds a registration and takes a car to bring back | Both live; a second of either kind is refused; a break waits for both |
+| AT-86 | A request nobody takes | Late, then very late on both screens; supervisor issues raised; supervisor hands it to a named free valet as an offer; on lapse it returns to the list |
+| AT-87 | Handover without a code | Ready message names the ticket and pickup point, no code; one-tap Delivered after comparing; a safety hold blocks it; audited as ticket_shown |
 
 ## Verification layers
 - Unit: phone normalization, state guards, candidate ordering, permissions, formatting and deadline calculations.

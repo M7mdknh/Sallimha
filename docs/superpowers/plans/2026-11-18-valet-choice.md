@@ -55,3 +55,17 @@ Decisions go in ADR-0014. Executed inline (no subagents); TDD per task; ledger b
    code, corrections, two jobs); full backend, legacy and Playwright runs; demo restarted for the user.
 
 ## Ledger
+Task 1: complete (301f111, tests: pytest tests/console/test_simulator_api.py → 9 passed)
+Task 2: complete (0960e29, tests: pytest tests/app tests/ops/test_intake.py → pass; full backend before contract regen: only expected failures fixed; Playwright corrections + valet-app desktop → 5 passed)
+Task 2: Ruling: the work read is split into task/intake now (planned for Task 4) — Register needs the intake on its own; before Task 4 a valet still holds one of them — cost if wrong: none, same data.
+Task 2: Ruling: a valet's phone correction leaves contact_state UNCONFIRMED (a supervisor's sets CORRECTION_REQUIRED) — the customer is present, so it is a fresh send, not a receipt question (ADR-0013) — cost if wrong: the supervisor sees no confirm-receipt prompt after a valet's correction.
+Task 3: complete (3d97a9b, tests: full backend → only schema failed before regen; legacy -m whatsapp_staff → 82 passed; Playwright desktop 14 passed)
+Task 3: Ruling: the code stays for STAFF_CHANNEL=whatsapp (ADR-0011 keeps the retired flow and its tests until deletion is confirmed) — cost if wrong: dead code kept a little longer.
+Task 3: Ruling (security review, MEDIUM): valet phone correction split into its own explicit function; no alert or old-number notice added — the user asked not to over-secure; the change is audited and surfaced in the report — cost if wrong: a valet could redirect a ticket before Start parking without a supervisor prompt.
+Task 4: complete (a4af03a, tests: full backend 618 passed; legacy -m whatsapp_staff 84 passed; tsc ok)
+Task 4: Ruling: registration takes lock_event (the dispatcher's advisory lock) so the retired flow's one-task rule survives the per-kind constraint — cost if wrong: registrations in one event wait briefly behind a dispatch pass.
+Task 5: complete (225a1ad, tests: full backend 634 passed; legacy 88 passed; Playwright full 44 passed/0 failed/14 skipped + rerun 16 passed after the last My work change)
+Task 5: Ruling: dispatch_event/dispatch_all return nothing in the app (no automatic offers); tests of the old dispatcher are marked whatsapp_staff — cost if wrong: none for the app; the retired flow keeps them.
+Task 5: Ruling: the list shows to every valet on shift; Take buttons only when can_take (available, no break pending, no live car) — cost if wrong: a busy valet sees the queue without acting on it.
+Task 5: Ruling: when cars are waiting, the list comes before the idle Register card — a waiting customer first — cost if wrong: one scroll for a new registration.
+Task 6: docs — ADR-0014, CLAUDE.md (user-approved), docs 01/02/03/04/06/07/09, overview, README, runbooks, checklist, decisions V1–V3, evidence, screenshots.

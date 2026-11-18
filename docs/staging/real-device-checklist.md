@@ -19,17 +19,26 @@ Write the device model, OS and browser version next to every line, and record ea
 4. Switch to another app mid-upload, then come back. The photo either finishes or shows as failed with a retry.
    It is never shown as saved when it wasn't.
 
-## Locked screens and missed offers
-5. Lock the screen of the valet who parked a car, then have the customer request the car. The offer is **not**
-   acknowledged. The supervisor sees "offer not yet shown" after about 15 s. At about 60 s the offer goes to the next
-   available valet, and the customer's waiting time is not reset.
-6. Unlock within 20 s. The offer appears, the countdown shows the 30 s window (never more than the 60 s hard limit),
-   and accepting works.
-7. Leave an unlocked phone untouched with an offer showing. It lapses after its window and goes to the next valet;
-   the first valet's card clears by itself.
-8. Have the same valet open the app in a second tab, or refresh during an offer. The countdown does not restart.
-9. With the optional sound turned on, check that it plays on each phone model, and note whether it plays with the
-   screen locked. The task card stays the way an offer is found.
+## Locked screens, the open list and handed offers (ADR-0014)
+5. Lock the screen of every valet phone, then have the customer request a car. Nothing is assigned. On unlock, each
+   free valet's **Cars waiting** shows it, with the wait and, for the valet who parked it, **You parked
+   it**. Note whether the optional sound plays with the screen locked, on each phone model.
+6. Two valets tap **I'll bring it** on the same car at the same moment. Exactly one gets the car; the other sees
+   "another valet has taken it" and the car leaves their list.
+7. Leave a request untaken past the late limit. It shows *late* in words on the valets' phones and in Operations,
+   and the supervisor gets the issue. The supervisor uses **Hand to a valet**. The chosen valet's phone shows the
+   offer with a countdown, and accepting works. Repeat with that phone locked: the offer lapses at the hard limit
+   and the car goes back on the list, with the customer's waiting time not reset.
+8. Refresh, or open a second tab, during a handed offer. The countdown does not restart.
+9. A valet in the middle of registering a car takes a car to bring back. Both cards show; they can finish both in
+   either order. They cannot take a second car to bring back.
+
+## Corrections and handover without a code (ADR-0014)
+9a. During registration, before **Start parking**, correct the plate, then the customer's number. The customer's
+    phone gets the new ticket; the old ticket's request button no longer works. **Start over** cancels the ticket
+    (the customer gets the cancellation) and the car's details come back to the first stage.
+9b. At handover, the customer shows the ticket on their WhatsApp. The valet compares the ticket number and plate on
+    the card with it, then taps **Delivered**. Time how long the handover takes. A safety hold blocks **Delivered**.
 
 ## Connectivity loss and recovery
 10. Turn on airplane mode on a valet phone that has an accepted task. The "connection lost" banner appears at once,

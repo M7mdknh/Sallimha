@@ -8,7 +8,7 @@ WhatsApp or five roles, ADR-0011 takes precedence.
 ## 1. Who uses what
 | Person | Uses | Never uses |
 |---|---|---|
-| **Customer** | WhatsApp only: receives a ticket, taps "Request my car", gets status updates and a 6-digit collection code, rates the service, can write for help | An app, an account, a QR code |
+| **Customer** | WhatsApp only: receives a ticket, taps "Request my car", gets status updates and a "car ready" message naming the ticket, rates the service, can write for help | An app, an account, a QR code |
 | **Valet** | The staff app on a phone: My work (current task) and Register car | WhatsApp for work; any supervisor or admin screen |
 | **Supervisor** | The staff app on a phone or tablet: Operations and Team | Routine dispatch (the system chooses who retrieves a car); admin screens |
 | **Admin** | Everything a supervisor has, plus Dashboard and Settings; second factor required | — |
@@ -32,7 +32,7 @@ Navigation is by role; the server re-checks every permission, so an out-of-role 
 ### Valet (phone; bottom tab bar)
 | Screen | What it does |
 |---|---|
-| **My work** `/work` | The one current task as a card driven by the server's next step: an offer with a countdown (accept / decline), bring the car, car ready, enter the collection code, delivered; a move offer and the new location; custody acknowledgement. Availability (available / break), the operation's name, recent work. Connection indicator; a banner if the connection is lost or customer messages are delayed |
+| **My work** `/work` | Up to two cards driven by the server's next step (ADR-0014): the car to bring back or move (bring the car, car ready, delivered after comparing the ticket number and plate with the customer's WhatsApp ticket — no code; a supervisor's offer or move with a countdown; custody acknowledgement) and the car being registered (continue registration). **Cars waiting**: the open list of every waiting request, longest wait first, *late* in words, the valet's own parked cars marked; **I'll bring it** takes one, the first tap wins. Availability (available / break), the operation's name, recent work. Connection indicator; a banner if the connection is lost or customer messages are delayed |
 | **Register car** `/register` | Valet | Three stages (ADR-0013): 1 customer number (country selector, Saudi Arabia default; server-validated) and the car (Saudi plate as entered, other plate as written, or no readable plate with a reason; make and colour) — the number as it will be read sits beside **Send ticket**, and a still-active duplicate plate is flagged first; 2 four camera photos, the ticket message's real status, then **Start parking**; 3 zone, floor, spot, a short description, an optional confirmed pin (browser location with accuracy, or placed on the map when configured) and the key hook, then **Parked**. No receipt question |
 
 ### Supervisor and admin
@@ -70,27 +70,26 @@ sequenceDiagram
   participant G as Customer (WhatsApp)
   V->>S: Customer number + plate, number confirmed
   S->>G: Ticket number + "Request my car" button
-  V->>S: 4 photos, ticket received?, start parking
+  V->>S: 4 photos, start parking (corrections or start over until here)
   V->>S: Zone, spot, key hook (parked)
   S->>G: Your car is parked
   G->>S: Request my car
-  S->>V: Offer on the task card (to the valet who parked it if free)
-  V->>S: Accept (custody of key and car)
+  S->>V: On every free valet's open list (the parker's marked)
+  V->>S: I'll bring it (first tap wins; custody of key and car)
   V->>S: Car ready (at the pickup point)
-  S->>G: Ready + 6-digit collection code
-  G-->>V: Shows the code
-  V->>S: Code (checked, 5 wrong attempts lock it)
-  V->>S: Delivered (physical handover)
+  S->>G: Your car is ready at the pickup point, show ticket #NNN
+  G-->>V: Shows the WhatsApp ticket
+  V->>S: Delivered (ticket and plate compared; physical handover)
   S->>G: Thank you + rating buttons
 ```
-Rules that hold throughout: one open request per ticket; one live task per valet (offers count); an accepted task
+Rules that hold throughout: one open request per ticket; per valet one live car to bring back or move (offers count) plus one registration; an accepted task
 is never reassigned without a custody record; a queued message is not a delivered one; nothing is shown as done
 before the server confirms; every console action that needs accountability asks for a reason and is audited.
 
-**Offers in the app.** An offer reserves the valet from the moment the dispatcher makes it. Its 30-second response
+**Offers in the app.** Since ADR-0014 nothing is offered automatically; an offer is a supervisor's hand-over of a request nobody took, or a move. It reserves the valet from the moment it is made. Its 30-second response
 window starts when the valet's app acknowledges that the card is on screen (an explicit, idempotent command;
 reading My work changes nothing — ADR-0012); the 60-second hard limit from reservation still applies, so an
-offer to a closed or locked phone is released and goes to the next fair valet ("offer not yet shown" appears in
+offer to a closed or locked phone is released and the request goes back on the open list ("offer not yet shown" appears in
 Problems after 15 seconds). The app polls every 3 seconds while in front and refreshes on return and reconnection;
 an optional alert sound is never the only way an offer is seen.
 
@@ -141,7 +140,7 @@ Worker loop (one process, PostgreSQL-backed): inbox → expire offers → expire
 outbox, plus a heartbeat Operations shows.
 
 ## 6. Data and security essentials
-- PostgreSQL is the source of truth; constraints enforce one open request per ticket, one live task per valet,
+- PostgreSQL is the source of truth; constraints enforce one open request per ticket, one live car and one live registration per valet,
   one open shift per person, one key per hook, one live setup code per person, append-only audit.
 - Three roles: VALET, SUPERVISOR, ADMIN. MANAGER and SUPER_ADMIN were migrated to ADMIN with an audit record each.
   The framework superuser flag is not used by the product.

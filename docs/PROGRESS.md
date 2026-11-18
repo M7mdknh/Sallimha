@@ -2,6 +2,24 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-11-18 — Valets choose their work (ADR-0014)
+Evidence: [evidence/valet-choice-2026-11-18.md](evidence/valet-choice-2026-11-18.md). Nothing is deployed, and
+WhatsApp results are SIMULATED.
+
+- **The stuck ticket #003:** it came from seed data with no car details. The seed now registers through the app's
+  path.
+- **Corrections and Start over:** the registering valet corrects the car until parking is recorded, and the number or
+  language before Start parking (revoke-and-reissue). They can also start over before Start parking.
+- **Two jobs:** one car to bring back or move plus one registration per valet, enforced by two database constraints.
+- **The open list:** every free valet sees every waiting request; the first take wins; the parker's car is marked.
+  Nothing is offered automatically in the app. A request nobody takes raises the supervisor's issues, and the
+  supervisor can hand it to a named valet.
+- **Handover without a code:** the "car ready" message names the ticket; the valet compares the ticket and plate, then
+  taps once. Holds still block handover.
+- **CLAUDE.md:** three rules updated with the user's approval. The retired valet WhatsApp flow is unchanged.
+- **Tests:** backend 634, retired flow 88, Playwright 44 passed / 0 failed / 14 skipped (full run) plus a 16-test
+  rerun after the last screen change; CI on the final commit.
+
 ## 2026-11-18 — Pilot usability (ADR-0013)
 Evidence: [evidence/usability-2026-11-18.md](evidence/usability-2026-11-18.md). Nothing deployed; WhatsApp and
 location results SIMULATED; Google Maps with a real key BLOCKED (billing approval, decision M1).

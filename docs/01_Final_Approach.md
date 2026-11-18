@@ -17,11 +17,11 @@ The service is organized around a venue/event and its active shifts. A venue may
 | Guest identification | Ask for the guest's phone during registration; verify entered number and receipt |
 | Guest ticket | Send WhatsApp ticket immediately after registration; QR is not required |
 | Location | Record parking location as well as key-hook number |
-| Retrieval | Automatically offer the task to the original parking valet if available, otherwise another available valet |
-| Unanswered offer | Reassign after a configurable acceptance timeout |
+| Retrieval | ~~Automatically offer the task to the original parking valet~~ — **ADR-0014:** waiting requests appear on one open list; any free valet takes one, the first tap wins; the parker's car is marked, not prioritised |
+| Unanswered offer | A request nobody takes turns late and raises the supervisor's issue; the supervisor may hand it to a named valet (an offer with the configurable limit; on lapse it returns to the list) |
 | Fully busy team | Queue fairly and dispatch when capacity becomes available |
 | Availability | Derived from tasks, shifts and break/unavailable state |
-| Handover | Verify a collection code, with an audited supervisor fallback |
+| Handover | **ADR-0014:** no collection code in the staff app; the valet compares the ticket number and plate with the guest's WhatsApp ticket; audited supervisor fallback kept |
 | Supervision | Monitor routine work and intervene on exceptions |
 | Durability | Keep photos, audit history, duplicate protection and reliable recovery |
 
@@ -64,6 +64,12 @@ One request is created. Repeat taps return its current status. If several cars s
 Confirm the actual state: “طلبك في الانتظار” when queued; “جارٍ إحضار مركبتك” only after a valet accepts. Do not claim retrieval has begun merely because the guest pressed a button. Avoid invented arrival estimates.
 
 ## 5. Assign and retrieve
+> **Staff app (ADR-0014):** nothing below is offered automatically. Every free valet of the event sees the waiting
+> requests on one open list, longest wait first, and takes one; the take is a locked transaction with one winner. A
+> valet may hold one car to bring back plus one registration. A request nobody takes raises the supervisor's wait
+> issues, and the supervisor may hand it to a named valet as an offer. The rest of this section describes the retired
+> valet WhatsApp flow, which keeps automatic offers.
+
 Process eligible requests by oldest original request time. Select an available valet from the same active event: the original parking valet first, otherwise a fair alternative. A proposed fallback is longest-idle qualified valet with a stable tie-breaker.
 
 Reserve the request and valet atomically, then send one targeted offer. This replaces the old all-valets broadcast. The offer contains ticket, vehicle identifier, location, key hook, acceptance control and expiry.
@@ -73,6 +79,10 @@ If declined or not accepted, release the reservation and requeue without resetti
 After acceptance, the valet takes custody of the retrieval task, fetches the key and car, and marks “السيارة جاهزة” at the delivery point. The assigned valet remains busy through handover in V1. Separate handover attendants are out of scope unless later approved.
 
 ## 6. Verify and hand over
+> **Staff app (ADR-0014):** no collection code. The ready message names the ticket and pickup point; the valet
+> compares the ticket number and plate with the guest's WhatsApp ticket and taps Delivered. A safety hold still blocks
+> handover, and the supervisor's assisted handover remains. The code below applies only to the retired flow.
+
 The guest receives the ready notification and a short collection code. The valet asks the guest to show or provide it, verifies it in the ticket's active handover interaction, and confirms physical delivery.
 
 Proposed default: six random digits, ticket-bound, rate-limited, stored as a keyed verifier, invalid after successful delivery or credential reset. Verify guest/ticket/car together. A forwarded code or display number alone is insufficient when identity is disputed.

@@ -2,6 +2,8 @@
 
 > **After [ADR-0011](adr/0011-staff-app-and-three-roles.md):** an offer's response window starts when the valet's app acknowledges it is on screen with an explicit command (previously: when WhatsApp accepted the message; a read never starts it — [ADR-0012](adr/0012-admin-access-and-offer-acknowledgement.md)); the hard limit from reservation is unchanged. Relayed actions require the valet's device to be marked as not working, not a WhatsApp outage.
 
+> **After [ADR-0014](adr/0014-valet-choice-corrections-handover.md) (staff app):** rules 4–7 no longer apply. Nothing is offered automatically. Every free valet of the event sees the eligible requests (rules 1–3) on one open list, longest wait first, and takes one. The take locks ticket → request, rechecks shift, scope, availability, holds and binding, and the database allows one live car to bring back or move plus one registration per valet; the first tap wins. A request nobody takes raises `wait_warning` / `wait_critical`; the supervisor may hand it to a named valet as an offer (response window and hard limit as below; on lapse it returns to the list). Rule 8 holds for that offer. The retired valet WhatsApp flow keeps rules 4–7.
+
 These are proposed engineering rules implementing the approved automatic-assignment process. They must be tested against a real transactional database.
 
 ## Queue and candidate selection

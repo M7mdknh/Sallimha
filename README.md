@@ -1,6 +1,6 @@
 # Sallimha | سلّمها
 
-Valet operations for a small team. Customers use WhatsApp only (ticket, request button, status, collection code,
+Valet operations for a small team. Customers use WhatsApp only (ticket, request button, status, ready message,
 rating, help). Valets and supervisors use a bilingual (Arabic RTL / English LTR) web app on phones and tablets;
 admins also use it for the dashboard, team and settings (ADR-0011).
 
@@ -55,27 +55,37 @@ The app opens in Arabic; **English** switches language (valets: menu at the top)
      العمود 12`); optionally **استخدم موقعي** beside the car for a pin (shown with its accuracy; too approximate or old
      positions are not saved; the map shows only when a Google Maps key is configured), then the key hook `15` and
      **تم الركن** (Parked). There is no question about whether the ticket arrived (ADR-0013).
+   - A mistake? **تصحيح البيانات** (Correct details) fixes the plate and description until the car is parked, and the
+     customer's number or message language until **بدء الركن** (a new ticket goes to the new number and the old link
+     stops working). **البدء من جديد** (Start over) cancels the ticket before **بدء الركن**, with a reason and the
+     confirmation that the customer has the car and key; the car's details come back to the first stage (ADR-0014).
 3. **Customer** — in another window sign in as `supervisor` and open http://127.0.0.1:5180/dev/simulator (a
    development tool that stands in for the customer's phone). Open +966501234567 and tap **اطلب سيارتي** (Request my car).
-4. **Valet** — My work shows **طلب إحضار** (Retrieval request) with a countdown and the saved place: zone, floor,
-   spot, description and, if a pin was saved, **افتح في خرائط Google** (Open in Google Maps). **قبول** (Accept), bring the car,
-   **السيارة جاهزة** (Car ready).
-5. **Customer** — the simulator thread shows a six-digit collection code. **Valet** — enter it and **تحقق**
-   (Verify), hand over the car, **تم التسليم** (Delivered). The customer receives the rating buttons.
+4. **Valet** — My work lists **سيارات بانتظار الإحضار** (Cars waiting) for every free valet of the
+   operation, the longest wait first, with the plate, place, key hook, wait and *late* in words; the car you parked is
+   marked **أنت ركنتها**. Nothing is assigned automatically: tap **سأحضرها** (I'll bring it); the first valet to tap gets
+   it and it leaves the others' lists. The card shows the saved place: zone, floor, spot, description and, if a pin was
+   saved, **افتح في خرائط Google** (Open in Google Maps). Bring the car, **السيارة جاهزة** (Car ready). A valet can hold
+   one car to bring back and one car being registered at the same time (ADR-0014).
+5. **Customer** — the simulator thread says the car is ready and names the ticket; there is no code. **Valet** — the
+   card shows the ticket number and car in large type: compare them with the customer's WhatsApp ticket, hand over,
+   **تم التسليم** (Delivered). The customer receives the rating buttons.
 6. **Supervisor** — **التشغيل** (Operations): search at the top, problems first, then one queue of active requests
    ordered by the longest wait (plate, valet, elapsed time, *late* marked in words), filters for waiting / on the way /
    ready, and team availability in the header. On a tablet the car opens beside the list. **الفريق** (Team) shows who is on shift, busy or on a break.
 
 ### Walkthrough: exceptions (supervisor)
 Open a car from Operations. The detail shows one primary action and the rest under **إجراءات أخرى** (More actions):
-safety hold and clear, incident, assisted request and assisted handover, withdraw, custody transfer, intake
+**تسليم الطلب لفاليه** (Hand to a valet) for a request nobody has taken (an offer the valet accepts or declines; if it
+lapses the request goes back on the list), safety hold and clear, incident, assisted request and assisted handover,
+withdraw, custody transfer, intake
 transfer, phone correction, relocation (**نقل المركبة**: the valet accepts and records the new place in their app),
 cancel before parking, propose unclaimed. **تواصل مع العميل** (Contact customer) opens the customer's number for a call
 or WhatsApp from your own phone; that conversation happens outside Sallimha and opening the number is audited. If a
 customer writes on WhatsApp, the message is kept on the ticket and **عميل يطلب المساعدة** appears in Problems.
 
 **A valet's phone stops working:** Team → that valet → **جهازه لا يعمل** (Device not working) with a reason. You can then
-record their acceptance, car ready and custody receipt on the ticket, or register and park a car for them; each
+hand them a waiting request and record their acceptance, car ready and custody receipt on the ticket, or register and park a car for them; each
 record names the valet, how you confirmed it and you. **عاد جهازه للعمل** ends it.
 
 **A customer message does not arrive:** the ticket shows *not delivered* and **لم تصل رسالة إلى العميل** appears in

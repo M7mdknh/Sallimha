@@ -3,8 +3,9 @@
 **Owner:** business — _to be named_; admin on duty resolves.
 
 ## Signs
-- "Request from an unbound number", "Collection code locked after wrong attempts", or a person at the stand
-  who cannot show the code.
+- "Request from an unbound number", or a person at the stand who cannot show the WhatsApp ticket, or whose ticket
+  number or plate does not match the car (the staff app has no collection code since ADR-0014; "Collection code
+  locked after wrong attempts" occurs only in the retired valet WhatsApp flow).
 
 ## Steps (supervisor)
 1. Do not hand over. Place a **Safety hold** blocking handover, with the reason.

@@ -156,6 +156,11 @@ Status: **Approved 2026-11-15** (user decision 6); **amended 2026-11-17** for [A
 | R-92 | Retrieval and relocation use the saved place and pin; Open in Google Maps with coordinates only; pin set or cleared with every place write | ADR-0013 | A | AT-79 | I E | P | — |
 | R-93 | Maps JavaScript API lazy-loaded with a run-time, website-restricted key; unconfigured or failing map labelled; no Geolocation API; referrer sends origin only | ADR-0013 | A | AT-78, staging header test | I E M | P / 3 | — |
 | R-94 | Admin dashboard and supervisor Operations as specified, from real data, with clear empty states | ADR-0013 | A | AT-80, AT-71 | I E M | P | — |
+| R-95 | Registering valet corrects car details until parked, number/language before Start parking, and starts over before Start parking; corrections revoke old credentials | ADR-0014 | A | AT-81, AT-82 |
+| R-96 | Per valet one live car to bring back or move plus one live registration (database constraints) | ADR-0014 | A | AT-85, AT-09 |
+| R-97 | Open list: every free valet sees every waiting request, first take wins, parker marked only; no automatic offers in the app | ADR-0014 | A | AT-83, AT-84 |
+| R-98 | Untaken request: late marks, supervisor issues, supervisor hands it to a named valet as an offer | ADR-0014 | A | AT-86 |
+| R-99 | Handover without a collection code in the app; ticket and plate compared; holds still block | ADR-0014 | A | AT-87, AT-15 |
 
 ## Non-functional
 | ID | Requirement | Source | Origin | Tests | Layer | Phase | WA |

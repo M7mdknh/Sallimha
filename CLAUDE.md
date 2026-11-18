@@ -1,7 +1,7 @@
 # Sallimha project instructions
 
 ## Mission
-Build سلّمها / Sallimha, a reliable Arabic-first valet operation. The guest provides a phone number at intake, receives a WhatsApp ticket, requests the car when ready, and receives it after verified handover. Retrieval prioritizes the original parking valet only when available. Supervisors monitor and resolve exceptions; they do not manually dispatch routine work.
+Build سلّمها / Sallimha, a reliable Arabic-first valet operation. The guest provides a phone number at intake, receives a WhatsApp ticket, requests the car when ready, and receives it from a valet who checks the ticket number and plate against the guest's WhatsApp ticket (ADR-0014). Waiting requests appear on one open list and valets choose which car to bring; the parking valet's car is marked, not prioritised. Supervisors monitor and resolve exceptions, including handing a request nobody took to a named valet; they do not dispatch routine work.
 
 ## Read in this order
 1. `README.md`
@@ -27,11 +27,11 @@ The original PDFs are already consolidated. Do not ask for them. User-approved r
 
 ## Non-negotiable implementation rules
 - PostgreSQL or an equivalently transactional approved database is the durable source of truth. Use constraints and transactions for assignment; no in-memory-only locks or timers.
-- Exactly one open retrieval request per ticket and at most one live operational task reservation per valet. Offers count as reservations. Recheck shift and permissions on every mutation.
+- Exactly one open retrieval request per ticket. Per valet, at most one live car to bring back or move and at most one live registration (ADR-0014); offers count as reservations. Taking a request from the open list is a locked transaction with one winner. Recheck shift and permissions on every mutation.
 - Authenticate webhook origin, deduplicate events, and use a durable outbox. Internal effects must be idempotent; do not promise exactly-once delivery from an external messaging provider.
 - Preserve custody: a timed-out, unaccepted offer can be reassigned automatically; an accepted job cannot be handed to another person automatically without resolving custody.
 - One person, one active event shift. Event and organization scope must be enforced server-side on every object lookup.
-- A collection code is supplementary proof tied to the ticket and guest, not sole proof of vehicle ownership. Corrections revoke old guest credentials.
+- The staff app has no collection code (ADR-0014): the valet compares the ticket number and plate with the guest's WhatsApp ticket before handover, and a safety hold still blocks it. Corrections revoke old guest credentials.
 - Incidents are separate from vehicle states. A specific safety hold can block handover; merely opening an incident must not falsify vehicle location.
 - An action acknowledged as complete must be durably committed. A queued message is not a delivered message.
 - Do not create account-management or production-deployment side effects merely to test an integration. Use designated staging/test resources.

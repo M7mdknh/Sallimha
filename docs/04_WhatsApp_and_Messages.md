@@ -54,7 +54,8 @@ Arabic is default. Preserve the guest's selected language; English is supported.
 | Early request | استلمنا طلبك. يجري استكمال ركن المركبة، وسنتابع طلب الإحضار فور جاهزيتها. | Request received. Parking is still being completed. Retrieval will proceed as soon as the vehicle is ready. |
 | Queued | استلمنا طلبك لتذكرة {ticket}. طلبك في الانتظار، وسنخبرك عند بدء الإحضار. | Request received for ticket {ticket}. You are in the queue. We will notify you when retrieval starts. |
 | Accepted | جارٍ إحضار مركبتك. سنخبرك عند وصولها إلى نقطة التسليم. | Your car is being retrieved. We will notify you when it reaches the pickup point. |
-| Ready | مركبتك جاهزة عند {pickup_point}. أظهر رمز الاستلام {code} للموظف عند التسليم. | Your car is ready at {pickup_point}. Show collection code {code} to the attendant at handover. |
+| Ready (retired valet WhatsApp flow only) | مركبتك جاهزة عند {pickup_point}. أظهر رمز الاستلام {code} للموظف عند التسليم. | Your car is ready at {pickup_point}. Show collection code {code} to the attendant at handover. |
+| Car ready (`guest.car_ready`, staff app, ADR-0014) | مركبتك جاهزة عند {pickup_point}. أظهر رسالة التذكرة {ticket} للموظف عند الاستلام. | Your car is ready at {pickup_point}. Show ticket {ticket} to the attendant at pickup. |
 | Delivered/rating | تم تسليم مركبتك. رافقتك السلامة. كيف كانت خدمتنا؟ | Your vehicle has been handed over. Safe travels. How was our service? |
 | Rating options | ممتازة / عادية / سيئة | Excellent / Okay / Poor |
 | Poor rating acknowledgement | نأسف لأن التجربة لم تكن بالمستوى المطلوب. أبلغنا المشرف بمتابعة ملاحظتك. | We are sorry the experience fell short. The supervisor has been notified to follow up. |
@@ -68,9 +69,13 @@ Arabic is default. Preserve the guest's selected language; English is supported.
 
 Confirming receipt at intake means the person at the counter has the correct ticket on their phone; a delivery callback alone is insufficient. Staff should visually match event/ticket and vehicle, without reading unrelated private messages.
 
+> **Staff app ([ADR-0014](adr/0014-valet-choice-corrections-handover.md)):** no collection code. The valet compares the ticket number and plate with the guest's WhatsApp ticket before handover; a safety hold still blocks it; the supervisor's assisted handover remains. The next paragraph applies only to the retired valet WhatsApp flow.
+
 The proposed collection code is created for READY, rotated if necessary, rate-limited to five failed attempts per ticket before supervisor review, and invalidated after delivery. Do not show it in a retrieval offer or normal staff list. Server validation is authoritative. A verified code authorizes handover eligibility; only the staff's final physical-delivery confirmation closes the ticket.
 
 ## Correction and assistance
+> **ADR-0014:** the registering valet may also correct the number or message language after the ticket was sent, but only before Start parking, while the guest is present. It uses the same revoke-and-reissue (the old link stops working), and it is audited as the valet's correction. After Start parking, only the supervisor corrects.
+
 Ordinary input correction before sending can be handled by the receiving valet. After a ticket has been sent, a phone-binding correction requires supervisor verification as a proposed default because it changes who may request a vehicle. Reissue and revoke rather than merely editing a display field.
 
 Keep a visible help route in guest messages or the business profile. The requested service is transactional; collecting a phone number does not authorize marketing campaigns.
