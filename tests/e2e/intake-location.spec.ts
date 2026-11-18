@@ -3,7 +3,7 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import {
-  cameraPhoto, customerCode, customerRequests, enterCar, loginAs, loginValet, openTicket, parkHere, PHONE, taskStep,
+  cameraPhoto, customerRequests, enterCar, loginAs, loginValet, openTicket, parkHere, PHONE, taskStep,
   VALETS,
 } from "./helpers";
 
@@ -125,9 +125,6 @@ test("a Latin plate keeps its order in English; a possible duplicate is caught; 
     await card.getByRole("button", { name: "Accept" }).click();
     await taskStep(sara.page, "bring");
     await card.getByRole("button", { name: "Car ready" }).click();
-    const code = await customerCode(page, "+966501239882");
-    await (await taskStep(sara.page, "code")).getByLabel(/Collection code|code/i).fill(code);
-    await card.getByRole("button", { name: "Verify" }).click();
     await (await taskStep(sara.page, "deliver")).getByRole("button", { name: "Delivered" }).click();
     await taskStep(sara.page, "none");
     await sara.context.close();

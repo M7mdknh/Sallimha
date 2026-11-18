@@ -139,7 +139,7 @@ test("customer WhatsApp down: staff keep working in the app; nothing stale is se
   const offer = await taskStep(valet.page, "offer");
   await offer.getByRole("button", { name: "قبول" }).click();
   (await taskStep(valet.page, "bring")).getByRole("button", { name: "السيارة جاهزة" }).click();
-  await taskStep(valet.page, "code");
+  await taskStep(valet.page, "deliver");
 
   await ticketAction(panel, "تسليم بمساعدة المشرف", async (f) => {
     await f.getByLabel("طريقة التحقق").selectOption("in_person_check");
@@ -227,7 +227,7 @@ test("a customer request made before parking ends waits, and the valet who is pa
   await expect(offer).toContainText("EAR 5500");
   await offer.getByRole("button", { name: "قبول" }).click();
   (await taskStep(valet.page, "bring")).getByRole("button", { name: "السيارة جاهزة" }).click();
-  await taskStep(valet.page, "code");
+  await taskStep(valet.page, "deliver");
   const panel = await openTicket(page, "EAR 5500");
   await ticketAction(panel, "تسليم بمساعدة المشرف", async (f) => {
     await f.getByLabel("طريقة التحقق").selectOption("in_person_check");

@@ -266,16 +266,15 @@ def test_staff_complete_the_journey_in_the_app_while_customer_whatsapp_is_down(o
         assert task["id"] == offer.id and task["step"] == "offer"
         assert post(app, f"/api/valet/tasks/{offer.id}/accept").status_code == 200
         assert post(app, f"/api/valet/tasks/{offer.id}/ready").status_code == 200
-        assert work(app)["task"]["step"] == "code"  # the code cannot reach the customer; the supervisor verifies
-        assert post(sup, f"/api/tickets/{ticket.id}/assisted-handover",
-                    {"method": "in_person_check", "reason": "WhatsApp down; registration card checked"}
-                    ).status_code == 200
+        # No code to wait for (ADR-0014): the ready message is queued, the valet hands over with one tap.
+        assert work(app)["task"]["step"] == "deliver"
+        assert post(app, f"/api/valet/tasks/{offer.id}/deliver").status_code == 200
         assert Ticket.objects.get(pk=ticket.id).state == "DELIVERED"
         assert work(app)["task"] is None
     finally:
         SimulatorControl.set_outage(False)
     outbox.send_due(timezone.now() + timedelta(minutes=10))
-    assert last(binding=binding, kind="guest.ready").status == "OBSOLETE"  # a code for a delivered car is never sent
+    assert last(binding=binding, kind="guest.car_ready").status == "OBSOLETE"  # "ready" for a delivered car: never
     assert last(binding=binding, kind="guest.ticket").status == "OBSOLETE"
 
 
@@ -292,8 +291,6 @@ def test_dashboard_counts_and_request_to_ready_definition(ops):
     assert post(app, f"/api/valet/tasks/{offer.id}/ready").status_code == 200
     ticket.refresh_from_db()  # the customer asked 150 seconds before the car was ready
     RetrievalRequest.objects.filter(ticket=ticket).update(requested_at=ticket.ready_at - timedelta(seconds=150))
-    code = decrypt_text(CollectionCode.objects.get(ticket=ticket).delivery_enc)
-    post(app, f"/api/valet/tasks/{offer.id}/code", {"code": code})
     post(app, f"/api/valet/tasks/{offer.id}/deliver")
     _app2, waiting = parked(ops, valet_index=1, phone="+966501234002", hook=8)
     retrieval.request_retrieval(waiting.bindings.get(), waiting, now=timezone.now() - timedelta(minutes=10))

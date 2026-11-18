@@ -38,14 +38,6 @@ def _pending_transfer(staff, ticket, kind):
             .select_related("from_staff").order_by("-id").first())
 
 
-def _code(ticket) -> dict | None:
-    code = ticket.codes.filter(consumed_at__isnull=True, revoked_at__isnull=True).first()
-    if code is None:
-        return None
-    return {"verified": code.verified_at is not None and code.locked_at is None, "locked": code.locked_at is not None,
-            "remaining": max(0, 5 - code.failed_attempts)}
-
-
 def _intake_step(staff, ticket, photos: int) -> tuple[str, CustodyTransfer | None]:
     transfer = _pending_transfer(staff, ticket, CustodyTransfer.Kind.INTAKE_HANDOFF)
     if transfer is not None:
@@ -63,8 +55,7 @@ def _retrieval_step(staff, task, ticket) -> tuple[str, CustodyTransfer | None]:
     if task.status == Task.Status.RESERVED:
         return "custody_ack", _pending_transfer(staff, ticket, CustodyTransfer.Kind.RETRIEVAL_TRANSFER)
     if ticket.state == Ticket.State.READY:
-        code = _code(ticket)
-        return ("deliver" if code and code["verified"] else "code"), None
+        return "deliver", None  # no collection code (ADR-0014)
     return "bring", None
 
 
@@ -122,7 +113,6 @@ def _task(staff, task) -> dict:
             "entry": _entry(ticket) if task.type == Task.Type.INTAKE else None,
             "parking_started": ticket.parking_started_at is not None,
         },
-        "code": _code(ticket) if task.type == Task.Type.RETRIEVAL and ticket.state == Ticket.State.READY else None,
         "custody": ({"transfer_id": transfer.id, "vehicle_location": transfer.vehicle_location,
                      "key_location": transfer.key_location,
                      "from_name": transfer.from_staff.full_name if transfer.from_staff_id else ""}

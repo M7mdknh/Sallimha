@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import {
-  cameraPhoto, customerCode, customerRequests, device, enterCar, loginAs, loginValet, mainNav, noHorizontalOverflow, openTicket, PHONE, registerAndPark, SMALL_PHONE, taskStep, VALETS,
+  cameraPhoto, customerReady, customerRequests, device, enterCar, loginAs, loginValet, mainNav, noHorizontalOverflow, openTicket, PHONE, registerAndPark, SMALL_PHONE, taskStep, VALETS,
 } from "./helpers";
 
 // The valet app (ADR-0011): the valet works on a phone; the customer's WhatsApp is the development simulator
@@ -36,12 +36,10 @@ test("a valet registers, parks and delivers a car in the app; the customer is se
   await offer.getByRole("button", { name: "قبول" }).click();
   const bring = await taskStep(valet.page, "bring");
   await bring.getByRole("button", { name: "السيارة جاهزة" }).click();
-  const codeStep = await taskStep(valet.page, "code");
-
-  const code = await customerCode(page, guestE164);
-  await codeStep.getByLabel(/رمز الاستلام/).fill(code);
-  await codeStep.getByRole("button", { name: "تحقق" }).click();
+  // No collection code (ADR-0014): the valet compares the ticket with the customer's WhatsApp and hands over.
   const deliver = await taskStep(valet.page, "deliver");
+  await expect(deliver.getByTestId("handover-check")).toContainText(ticket);
+  await customerReady(page, guestE164, ticket);
   await deliver.getByRole("button", { name: "تم التسليم" }).click();
   await taskStep(valet.page, "none");
   await expect(valet.page.locator(".recent").locator("li").first()).toContainText(/سُلّمت/);

@@ -592,3 +592,10 @@ html[lang="ar"] .plate-input:lang(ar) { letter-spacing: normal; }
 .corrections .task-form + .task-form { border-block-start: 1px solid var(--sl-border); padding-block-start: 16px; }
 .start-over-open { justify-self: start; color: var(--sl-muted); }
 .start-over { border-block-start: 1px solid var(--sl-border); padding-block-start: 16px; }
+
+/* --- ADR-0014: handover without a code: what the valet compares --- */
+.handover-check { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; padding: 12px 14px;
+  border: 1px solid var(--sl-border); border-radius: var(--sl-radius-input); background: var(--sl-paper); }
+.handover-check div { display: contents; }
+.handover-check dt { color: var(--sl-muted); font-size: 14px; align-self: center; }
+.handover-check dd { margin: 0; font-size: 22px; font-weight: 700; color: var(--sl-ink); overflow-wrap: anywhere; }

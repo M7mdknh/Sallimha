@@ -162,12 +162,12 @@ export async function customerRequests(page: Page, phone: string) {
   await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText(/استلمنا طلبك|طلبك/, { timeout: 30_000 });
 }
 
-/** The six-digit code from the customer's "car ready" message. */
-export async function customerCode(page: Page, phone: string): Promise<string> {
+/** The customer's "car ready" message: it names the ticket and carries no code (ADR-0014). */
+export async function customerReady(page: Page, phone: string, ticket: string) {
   await customerThread(page, phone);
-  const ready = page.getByRole("log").locator(".bubble-out").filter({ hasText: /\b\d{6}\b/ }).last();
-  await expect(ready).toBeVisible({ timeout: 30_000 });
-  return ((await ready.textContent()) ?? "").match(/\b\d{6}\b/)![0];
+  const ready = page.getByRole("log").locator(".bubble-out").filter({ hasText: /جاهزة|is ready/ }).last();
+  await expect(ready).toContainText(ticket, { timeout: 30_000 });
+  await expect(ready).not.toContainText(/\b\d{6}\b/);
 }
 
 export async function customerSays(page: Page, phone: string, text: string) {

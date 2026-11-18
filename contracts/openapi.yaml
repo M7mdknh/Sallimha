@@ -4127,73 +4127,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
-  /api/valet/tasks/{task_id}/code:
-    post:
-      operationId: valet_tasks_code_create
-      description: |-
-        A wrong code is a recorded answer, not a refusal: it is stored under its key, so a repeated tap never uses
-        up a second attempt.
-      parameters:
-      - in: header
-        name: Idempotency-Key
-        schema:
-          type: string
-        description: Unique per intended action; a repeat replays the stored result
-        required: true
-      - in: path
-        name: task_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - valet
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CodeRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CodeRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CodeRequestRequest'
-        required: true
-      security:
-      - sessionCookie: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CodeResponse'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: ''
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: ''
-        '404':
-          description: Not found or out of scope
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: ''
   /api/valet/tasks/{task_id}/custody-ack:
     post:
       operationId: valet_tasks_custody_ack_create
@@ -5186,35 +5119,6 @@ components:
         * `notification_failure` - notification_failure
         * `operational_delay` - operational_delay
         * `complaint` - complaint
-    CodeRequestRequest:
-      type: object
-      properties:
-        code:
-          type: string
-          minLength: 1
-          maxLength: 12
-      required:
-      - code
-    CodeResponse:
-      type: object
-      properties:
-        outcome:
-          $ref: '#/components/schemas/CodeResponseOutcomeEnum'
-        remaining:
-          type: integer
-      required:
-      - outcome
-      - remaining
-    CodeResponseOutcomeEnum:
-      enum:
-      - ok
-      - wrong
-      - locked
-      type: string
-      description: |-
-        * `ok` - ok
-        * `wrong` - wrong
-        * `locked` - locked
     ConfigResponse:
       type: object
       properties:
@@ -6195,7 +6099,7 @@ components:
       type: object
       properties:
         outcome:
-          $ref: '#/components/schemas/OfferShownResponseOutcomeEnum'
+          $ref: '#/components/schemas/OutcomeEnum'
         deadline:
           type: string
           format: date-time
@@ -6203,14 +6107,6 @@ components:
       required:
       - deadline
       - outcome
-    OfferShownResponseOutcomeEnum:
-      enum:
-      - shown
-      - already_shown
-      type: string
-      description: |-
-        * `shown` - shown
-        * `already_shown` - already_shown
     OkResponse:
       type: object
       properties:
@@ -6330,6 +6226,14 @@ components:
       description: |-
         * `DEAD` - DEAD
         * `DELIVERY_UNKNOWN` - DELIVERY_UNKNOWN
+    OutcomeEnum:
+      enum:
+      - shown
+      - already_shown
+      type: string
+      description: |-
+        * `shown` - shown
+        * `already_shown` - already_shown
     OutcomeResponse:
       type: object
       properties:
@@ -6970,7 +6874,6 @@ components:
       - offer
       - custody_ack
       - bring
-      - code
       - deliver
       - move
       type: string
@@ -6981,7 +6884,6 @@ components:
         * `offer` - offer
         * `custody_ack` - custody_ack
         * `bring` - bring
-        * `code` - code
         * `deliver` - deliver
         * `move` - move
     SystemOutageRequestRequest:
@@ -7355,19 +7257,6 @@ components:
       required:
       - event
       - venue
-    ValetCode:
-      type: object
-      properties:
-        verified:
-          type: boolean
-        locked:
-          type: boolean
-        remaining:
-          type: integer
-      required:
-      - locked
-      - remaining
-      - verified
     ValetCustody:
       type: object
       properties:
@@ -7576,7 +7465,6 @@ components:
             * `offer` - offer
             * `custody_ack` - custody_ack
             * `bring` - bring
-            * `code` - code
             * `deliver` - deliver
             * `move` - move
         deadline:
@@ -7592,16 +7480,11 @@ components:
           type: string
         ticket:
           $ref: '#/components/schemas/ValetTicket'
-        code:
-          allOf:
-          - $ref: '#/components/schemas/ValetCode'
-          nullable: true
         custody:
           allOf:
           - $ref: '#/components/schemas/ValetCustody'
           nullable: true
       required:
-      - code
       - custody
       - deadline
       - id

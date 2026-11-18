@@ -25,7 +25,6 @@ urlpatterns = [
     path("valet/tasks/<int:task_id>/accept", views_valet.Accept.as_view()),
     path("valet/tasks/<int:task_id>/decline", views_valet.Decline.as_view()),
     path("valet/tasks/<int:task_id>/ready", views_valet.Ready.as_view()),
-    path("valet/tasks/<int:task_id>/code", views_valet.Code.as_view()),
     path("valet/tasks/<int:task_id>/deliver", views_valet.Deliver.as_view()),
     path("valet/tasks/<int:task_id>/custody-ack", views_valet.CustodyAck.as_view()),
     path("valet/tasks/<int:task_id>/moved", views_valet.Moved.as_view()),

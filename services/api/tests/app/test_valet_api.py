@@ -103,21 +103,20 @@ def test_full_journey_in_the_app_without_any_staff_whatsapp_message(ops):
     assert post(app, f"/api/valet/tasks/{offer.id}/accept").status_code == 200
     assert work(app)["task"]["step"] == "bring"
     assert post(app, f"/api/valet/tasks/{offer.id}/ready").status_code == 200
-    assert work(app)["task"]["step"] == "code"
-    ready = last(binding=binding, kind="guest.ready")
-    from core.crypto import decrypt_text
-    from ops.models import CollectionCode
-
-    code = decrypt_text(CollectionCode.objects.get(pk=ready.params["__code_id"]).delivery_enc)
-    wrong = post(app, f"/api/valet/tasks/{offer.id}/code", {"code": "000000" if code != "000000" else "111111"})
-    assert wrong.json() == {"outcome": "wrong", "remaining": 4}
-    refused = post(app, f"/api/valet/tasks/{offer.id}/deliver")
-    assert refused.status_code == 409 and refused.json()["code"] == "code_required"
-    assert post(app, f"/api/valet/tasks/{offer.id}/code", {"code": code}).json()["outcome"] == "ok"
+    # No collection code (ADR-0014): the customer is told the car is ready and to show their ticket; the valet
+    # compares it and hands over with one tap.
+    ready = last(binding=binding, kind="guest.car_ready")
+    assert ready is not None and ready.params["ticket"] == f"#{ticket.display_number:03d}"
+    assert last(binding=binding, kind="guest.ready") is None and not ticket.codes.exists()
     assert work(app)["task"]["step"] == "deliver"
+    assert post(app, f"/api/valet/tasks/{offer.id}/code", {"code": "123456"}).status_code == 404
     assert post(app, f"/api/valet/tasks/{offer.id}/deliver").status_code == 200
     ticket.refresh_from_db()
     assert ticket.state == "DELIVERED" and ticket.delivered_by_id == valet.id
+    from core.models import AuditEvent
+
+    delivered = AuditEvent.objects.get(action="ticket.delivered", entity_id=ticket.id)
+    assert delivered.summary["verification"] == "ticket_shown"
     home = work(app)
     assert home["task"] is None and [r["type"] for r in home["recent"]] == ["RETRIEVAL", "INTAKE"]
 
@@ -314,11 +313,6 @@ def test_handover_hold_blocks_delivery_in_the_app(ops):
     post(app, f"/api/valet/tasks/{offer.id}/accept")
     post(app, f"/api/valet/tasks/{offer.id}/ready")
     holds.place_hold(ops.supervisor, ticket, reason="Ownership dispute", blocks_dispatch=False, blocks_handover=True)
-    from core.crypto import decrypt_text
-    from ops.models import CollectionCode
-
-    code = decrypt_text(CollectionCode.objects.get(ticket=ticket).delivery_enc)
-    post(app, f"/api/valet/tasks/{offer.id}/code", {"code": code})
     assert work(app)["task"]["ticket"]["handover_blocked"] is True
     blocked = post(app, f"/api/valet/tasks/{offer.id}/deliver")
     assert blocked.status_code == 409 and blocked.json()["code"] == "handover_blocked"

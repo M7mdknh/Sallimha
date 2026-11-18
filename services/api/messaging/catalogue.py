@@ -30,6 +30,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ar": "مركبتك جاهزة عند {pickup_point}. أظهر رمز الاستلام {code} للموظف عند التسليم.",
         "en": "Your car is ready at {pickup_point}. Show collection code {code} to the attendant at handover.",
     },
+    "guest.car_ready": {
+        "ar": "مركبتك جاهزة عند {pickup_point}. أظهر رسالة التذكرة {ticket} للموظف عند الاستلام.",
+        "en": "Your car is ready at {pickup_point}. Show ticket {ticket} to the attendant at pickup.",
+    },
     "guest.delivered": {
         "ar": "تم تسليم مركبتك. رافقتك السلامة. كيف كانت خدمتنا؟",
         "en": "Your vehicle has been handed over. Safe travels. How was our service?",

@@ -25,39 +25,6 @@ function Countdown({ deadline, serverNow }: { deadline: string; serverNow: () =>
   );
 }
 
-/** Zone as large choices (no typing), spot as short text, hook with the number keypad. */
-function CodeForm({ task, refresh }: { task: ValetTask; refresh: Refresh }) {
-  const { t } = useT();
-  const [code, setCode] = useState("");
-  const [result, setResult] = useState<{ outcome: string; remaining: number } | null>(null);
-  const { run, busy, problem } = useAction(refresh);
-  const locked = task.code?.locked || result?.outcome === "locked";
-  return (
-    <form className="task-form" noValidate onSubmit={(e) => {
-      e.preventDefault();
-      const digits = code.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "");
-      void run(`code:${digits}`, (key) => api.valet.code(task.id, digits, key), (r) => { setResult(r); setCode(""); });
-    }}>
-      <p className="task-say"><Icon name="message" /> {t("askCode")}</p>
-      {locked ? <p className="notice notice-danger" role="alert"><Icon name="shield" /> {t("codeLocked")}</p> : (
-        <>
-          <label className="field"><span>{t("codeLabel")}</span>
-            <input className="code-input" dir="ltr" inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code"
-              maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} /></label>
-          {result?.outcome === "wrong" ? (
-            <p className="form-error" role="alert">{t("codeWrong")} <Id>{result.remaining}</Id></p>
-          ) : null}
-          {problem ? <p className="form-error" role="alert">{problem}</p> : null}
-          <button type="submit" className="btn btn-primary btn-big" disabled={busy !== null || code.trim().length < 6}>
-            {t("verify")}
-          </button>
-        </>
-      )}
-      <p className="muted">{t("noCodeHint")}</p>
-    </form>
-  );
-}
-
 function OfferButtons({ task, refresh }: { task: ValetTask; refresh: Refresh }) {
   const { t } = useT();
   const { run, busy, problem } = useAction(refresh);
@@ -175,10 +142,14 @@ export function TaskCard({ task, work, refresh, serverNow }: { task: ValetTask; 
             fn={(key) => api.valet.ready(task.id, key)} />
         </>
       ) : null}
-      {task.step === "code" ? <CodeForm task={task} refresh={refresh} /> : null}
       {task.step === "deliver" ? (
         <>
-          <p className="notice notice-success"><Icon name="check" /> {t("codeOk")}</p>
+          {/* No collection code (ADR-0014): what the valet compares with the customer's WhatsApp ticket. */}
+          <dl className="handover-check" data-testid="handover-check">
+            <div><dt>{t("handoverTicket")}</dt><dd><Id>{ticket.number}</Id></dd></div>
+            <div><dt>{t("handoverPlate")}</dt><dd>{ticket.vehicle}</dd></div>
+          </dl>
+          <p className="task-say"><Icon name="message" /> {t("compareTicket")}</p>
           <OneButton name="deliver" label={t("delivered")} icon="check" refresh={refresh}
             disabled={ticket.handover_blocked} fn={(key) => api.valet.deliver(task.id, key)} />
         </>

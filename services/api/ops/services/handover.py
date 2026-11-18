@@ -1,10 +1,12 @@
-"""Ready, collection-code verification and physical handover (docs/01 §6, docs/04, ADR-0006)."""
+"""Ready and physical handover (docs/01 §6, docs/04). In the staff app there is no collection code (ADR-0014): the
+customer is told to show their ticket and the valet hands over with one tap. The retired valet WhatsApp flow
+(ADR-0006) keeps the code."""
 
 from django.db import transaction
 from django.utils import timezone
 
 from core.audit import audit
-from core.context import staff_channel
+from core.context import staff_app, staff_channel
 from core.crypto import constant_time_equals, encrypt_text, keyed_hash, keyed_hash_candidates, new_code
 from core.phone import normalize_digits
 from messaging import hooks, outbox
@@ -41,6 +43,19 @@ def issue_code(ticket, binding, now=None) -> CollectionCode:
     outbox.enqueue("guest.ready", binding=binding, ticket=ticket, template="guest.ready",
                    params={"pickup_point": pickup, "__code_id": row.id}, dedupe_key=f"guest.ready:{row.id}", now=now)
     return row
+
+
+def announce_ready(ticket, binding, now=None) -> None:
+    """Tell the customer the car is ready. Staff app: the ticket number and pickup point, no code (ADR-0014)."""
+    now = now or timezone.now()
+    if not staff_app():
+        issue_code(ticket, binding, now)
+        return
+    venue = ticket.event.venue
+    pickup = venue.pickup_point_ar if binding.language == "ar" else venue.pickup_point_en
+    outbox.enqueue("guest.car_ready", binding=binding, ticket=ticket, template="guest.car_ready",
+                   params={"ticket": _t(ticket), "pickup_point": pickup},
+                   dedupe_key=f"guest.car_ready:{binding.id}:{ticket.version}", now=now)
 
 
 def _wipe_code(row) -> None:
@@ -120,8 +135,9 @@ def mark_ready_by(staff, task_id: int, now=None) -> str:
 
 
 def deliver(staff, task_id: int, now=None) -> str:
-    """Staff app: physical handover after the code was verified. Returns delivered | duplicate | blocked |
-    unverified | stale."""
+    """Staff app: physical handover. The valet has compared the ticket number and plate with the customer's WhatsApp
+    ticket; no code (ADR-0014). A safety hold still blocks it. Returns delivered | duplicate | blocked | stale (and
+    unverified only in the retired flow, which keeps the code)."""
     from ops.services import holds
 
     now = now or timezone.now()
@@ -135,6 +151,9 @@ def deliver(staff, task_id: int, now=None) -> str:
             return "stale"
         if holds.handover_blocked(ticket):
             return "blocked"
+        if staff_app():
+            finalize_delivery(staff, ticket, req, task, now, verification="ticket_shown")
+            return "delivered"
         code = _handover_verified(ticket)
         if code is None:
             return "unverified"
@@ -149,7 +168,7 @@ def _apply_ready(ticket, task, staff, now, *, relayed_by=None, confirmed_via: st
     ticket.save(update_fields=["state", "ready_at", "version"])
     binding = ticket.bindings.filter(revoked_at__isnull=True).first()
     if binding is not None:
-        issue_code(ticket, binding, now)
+        announce_ready(ticket, binding, now)
     extra = {"relayed_by": relayed_by.id, "confirmed_via": confirmed_via} if relayed_by is not None else {}
     _audit("ticket.ready", staff, ticket, task_id=task.id, **extra)
 
@@ -220,7 +239,7 @@ def _handover_verified(ticket) -> CollectionCode | None:
                                locked_at__isnull=True).first()
 
 
-def finalize_delivery(staff, ticket, req, task, now, *, code=None, channel=None) -> None:
+def finalize_delivery(staff, ticket, req, task, now, *, code=None, channel=None, verification=None) -> None:
     """Close only after actual handover: release valet, key hook and credentials; ask for a rating."""
     from ops.services import holds
 
@@ -255,7 +274,7 @@ def finalize_delivery(staff, ticket, req, task, now, *, code=None, channel=None)
                    params={"ticket": _t(ticket)}, dedupe_key=f"valet.delivered_done:{ticket.id}", now=now)
     audit("ticket.delivered", actor_id=staff.id, actor_label=actor_label(staff), channel=channel or staff_channel(),
           entity_type="ticket", entity_id=ticket.id, event_id=ticket.event_id,
-          summary={"task_id": task.id, "verification": "code" if code else "assisted"})
+          summary={"task_id": task.id, "verification": verification or ("code" if code else "assisted")})
 
 
 def complete_handover(staff, payload: str, now=None) -> str:

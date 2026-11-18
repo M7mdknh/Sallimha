@@ -122,8 +122,6 @@ export const api = {
     deliver: (taskId: number, key: string) => valetTask(taskId, "deliver", key),
     custodyAck: (taskId: number, key: string) =>
       call<Schemas["OkResponse"]>("POST", `/api/valet/tasks/${taskId}/custody-ack`, {}, key),
-    code: (taskId: number, code: string, key: string) =>
-      call<Schemas["CodeResponse"]>("POST", `/api/valet/tasks/${taskId}/code`, { code }, key),
     moved: (taskId: number, body: Schemas["ParkRequestRequest"], key: string) =>
       call<Schemas["TicketStateResponse"]>("POST", `/api/valet/tasks/${taskId}/moved`, body, key),
   },

@@ -1374,26 +1374,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/valet/tasks/{task_id}/code": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * @description A wrong code is a recorded answer, not a refusal: it is stored under its key, so a repeated tap never uses
-         *     up a second attempt.
-         */
-        post: operations["valet_tasks_code_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/valet/tasks/{task_id}/custody-ack": {
         parameters: {
             query?: never;
@@ -1737,20 +1717,6 @@ export interface components {
          * @enum {string}
          */
         CategoryEnum: "missing_vehicle" | "key_issue" | "damage" | "identity_dispute" | "notification_failure" | "operational_delay" | "complaint";
-        CodeRequestRequest: {
-            code: string;
-        };
-        CodeResponse: {
-            outcome: components["schemas"]["CodeResponseOutcomeEnum"];
-            remaining: number;
-        };
-        /**
-         * @description * `ok` - ok
-         *     * `wrong` - wrong
-         *     * `locked` - locked
-         * @enum {string}
-         */
-        CodeResponseOutcomeEnum: "ok" | "wrong" | "locked";
         ConfigResponse: {
             version: number;
             timings: {
@@ -2181,19 +2147,13 @@ export interface components {
         /** @enum {unknown} */
         NullEnum: null;
         OfferShownResponse: {
-            outcome: components["schemas"]["OfferShownResponseOutcomeEnum"];
+            outcome: components["schemas"]["OutcomeEnum"];
             /**
              * Format: date-time
              * @description When the offer lapses; the same for every repeat
              */
             deadline: string;
         };
-        /**
-         * @description * `shown` - shown
-         *     * `already_shown` - already_shown
-         * @enum {string}
-         */
-        OfferShownResponseOutcomeEnum: "shown" | "already_shown";
         OkResponse: {
             ok: boolean;
         };
@@ -2244,6 +2204,12 @@ export interface components {
          * @enum {string}
          */
         OutboxAttentionStatusEnum: "DEAD" | "DELIVERY_UNKNOWN";
+        /**
+         * @description * `shown` - shown
+         *     * `already_shown` - already_shown
+         * @enum {string}
+         */
+        OutcomeEnum: "shown" | "already_shown";
         OutcomeResponse: {
             outcome: string;
         };
@@ -2521,12 +2487,11 @@ export interface components {
          *     * `offer` - offer
          *     * `custody_ack` - custody_ack
          *     * `bring` - bring
-         *     * `code` - code
          *     * `deliver` - deliver
          *     * `move` - move
          * @enum {string}
          */
-        StepEnum: "photos" | "start_parking" | "park" | "offer" | "custody_ack" | "bring" | "code" | "deliver" | "move";
+        StepEnum: "photos" | "start_parking" | "park" | "offer" | "custody_ack" | "bring" | "deliver" | "move";
         SystemOutageRequestRequest: {
             reason: string;
             /** @description Venue wall-clock time, e.g. 2026-11-16T20:30 */
@@ -2671,11 +2636,6 @@ export interface components {
             event: string;
             venue: string;
         };
-        ValetCode: {
-            verified: boolean;
-            locked: boolean;
-            remaining: number;
-        };
         ValetCustody: {
             transfer_id: number;
             vehicle_location: string;
@@ -2776,7 +2736,6 @@ export interface components {
              *     * `offer` - offer
              *     * `custody_ack` - custody_ack
              *     * `bring` - bring
-             *     * `code` - code
              *     * `deliver` - deliver
              *     * `move` - move
              */
@@ -2790,7 +2749,6 @@ export interface components {
             shown: boolean;
             reason: string;
             ticket: components["schemas"]["ValetTicket"];
-            code: components["schemas"]["ValetCode"] | null;
             custody: components["schemas"]["ValetCustody"] | null;
         };
         /**
@@ -7526,75 +7484,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OutcomeResponse"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not found or out of scope */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    valet_tasks_code_create: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Unique per intended action; a repeat replays the stored result */
-                "Idempotency-Key": string;
-            };
-            path: {
-                task_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CodeRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["CodeRequestRequest"];
-                "multipart/form-data": components["schemas"]["CodeRequestRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CodeResponse"];
                 };
             };
             400: {

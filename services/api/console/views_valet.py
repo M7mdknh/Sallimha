@@ -161,9 +161,9 @@ class CorrectPhone(ValetCommand):
     def post(self, request, ticket_id):
         staff = actor_of(request)
         data = validated(s.ValetPhoneRequest, request.data)
-        binding = retrieval.correct_guest_phone(staff, _own_intake(staff, ticket_id), data["guest_phone"],
-                                                "corrected by the registering valet", region=data["guest_region"],
-                                                language=data.get("language"))
+        binding = retrieval.correct_phone_while_registering(staff, _own_intake(staff, ticket_id), data["guest_phone"],
+                                                            region=data["guest_region"],
+                                                            language=data.get("language"))
         return out(s.CorrectPhoneResponse, {"masked": binding.phone_masked, "revision": binding.revision})
 
 
@@ -256,23 +256,6 @@ class Ready(ValetCommand):
         return out(s.OutcomeResponse, _settle(handover.mark_ready_by(staff, task.id), ("ready", "duplicate")))
 
 
-class Code(ValetCommand):
-    """A wrong code is a recorded answer, not a refusal: it is stored under its key, so a repeated tap never uses
-    up a second attempt."""
-
-    @command_schema(s.CodeRequest, s.CodeResponse)
-    @idempotent_post
-    @domain_response
-    def post(self, request, task_id):
-        staff = actor_of(request)
-        task = _own_task(staff, task_id)
-        outcome, remaining = handover.verify_collection(staff, task.ticket,
-                                                        validated(s.CodeRequest, request.data)["code"])
-        if outcome == "stale":
-            raise DomainError("stale")
-        return out(s.CodeResponse, {"outcome": outcome, "remaining": remaining})
-
-
 class Deliver(ValetCommand):
     @command_schema(None, s.OutcomeResponse)
     @idempotent_post
@@ -281,7 +264,7 @@ class Deliver(ValetCommand):
         staff = actor_of(request)
         task = _own_task(staff, task_id)
         return out(s.OutcomeResponse, _settle(handover.deliver(staff, task.id), ("delivered", "duplicate"),
-                                              {"blocked": "handover_blocked", "unverified": "code_required"}))
+                                              {"blocked": "handover_blocked"}))
 
 
 class CustodyAck(ValetCommand):

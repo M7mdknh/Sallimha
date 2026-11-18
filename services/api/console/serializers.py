@@ -784,7 +784,7 @@ class SimOutage(serializers.Serializer):
 
 AVAILABILITY = ["available", "unavailable", "break_pending"]
 TASK_TYPES = ["INTAKE", "RETRIEVAL", "RELOCATION"]
-VALET_STEPS = ["photos", "start_parking", "park", "offer", "custody_ack", "bring", "code", "deliver", "move"]
+VALET_STEPS = ["photos", "start_parking", "park", "offer", "custody_ack", "bring", "deliver", "move"]
 
 
 class SetupRequest(serializers.Serializer):
@@ -874,12 +874,6 @@ class ValetTicket(serializers.Serializer):
     parking_started = serializers.BooleanField()
 
 
-class ValetCode(serializers.Serializer):
-    verified = serializers.BooleanField()
-    locked = serializers.BooleanField()
-    remaining = serializers.IntegerField()
-
-
 class ValetCustody(serializers.Serializer):
     transfer_id = serializers.IntegerField()
     vehicle_location = serializers.CharField()
@@ -896,7 +890,6 @@ class ValetTask(serializers.Serializer):
     shown = serializers.BooleanField(help_text="A retrieval offer's window has started: the app acknowledged it")
     reason = serializers.CharField(allow_blank=True)
     ticket = ValetTicket()
-    code = ValetCode(allow_null=True)
     custody = ValetCustody(allow_null=True)
 
 
@@ -1006,13 +999,6 @@ class OutcomeResponse(serializers.Serializer):
     outcome = serializers.CharField()
 
 
-class CodeRequest(serializers.Serializer):
-    code = serializers.CharField(max_length=12)
-
-
-class CodeResponse(serializers.Serializer):
-    outcome = serializers.ChoiceField(choices=["ok", "wrong", "locked"])
-    remaining = serializers.IntegerField()
 
 
 class DashboardCars(serializers.Serializer):

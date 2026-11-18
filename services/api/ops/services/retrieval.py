@@ -118,29 +118,43 @@ def withdraw_request(actor, req, reason: str, now=None) -> RetrievalRequest:
 
 def correct_guest_phone(actor, ticket, raw_phone: str, reason: str, now=None, region: str = "SA",
                         language: str | None = None):
-    """After a ticket was sent: revoke old credentials, reissue (docs/04). A supervisor of the event may correct while
-    the ticket is open; the registering valet may correct only before Start parking, while the customer is still
-    there (ADR-0014). Either way the old ticket link stops working."""
-    from core.phone import PhoneInvalid, parse_phone
-    from ops.permissions import can_access_event, has_role
-    from ops.services.intake import _create_binding, _require_owner, send_ticket
-
+    """After a ticket was sent: supervisor verification, revoke old credentials, reissue (docs/04)."""
     now = now or timezone.now()
-    by_valet = not (has_role(actor, Role.SUPERVISOR) and can_access_event(actor, ticket.event))
-    if not by_valet:
-        require(actor, Role.SUPERVISOR, ticket.event)
+    require(actor, Role.SUPERVISOR, ticket.event)
     if not reason.strip():
         raise DomainError("reason_required")
-    if language not in (None, "ar", "en"):
-        raise DomainError("invalid_input")
+    return _reissue(actor, ticket, _parsed(raw_phone, region), language, reason, now, by_valet=False)
+
+
+def correct_phone_while_registering(valet, ticket, raw_phone: str, *, region: str = "SA",
+                                    language: str | None = None, now=None):
+    """Staff app (ADR-0014): the registering valet corrects the customer's number or message language, only for the
+    car they are registering and only before Start parking, while the customer is still there. Not a supervisor
+    power: the same revoke-and-reissue, so the old ticket link stops working; audited as the valet's correction."""
+    now = now or timezone.now()
+    return _reissue(valet, ticket, _parsed(raw_phone, region), language, "corrected by the registering valet", now,
+                    by_valet=True)
+
+
+def _parsed(raw_phone: str, region: str):
+    from core.phone import PhoneInvalid, parse_phone
+
     try:
-        parsed = parse_phone(raw_phone, region)
+        return parse_phone(raw_phone, region)
     except PhoneInvalid as exc:
         raise DomainError(exc.code) from exc
+
+
+def _reissue(actor, ticket, parsed, language, reason: str, now, *, by_valet: bool):
+    from ops.services.handover import announce_ready
+    from ops.services.intake import _create_binding, _require_owner, send_ticket
+
+    if language not in (None, "ar", "en"):
+        raise DomainError("invalid_input")
     with transaction.atomic():
         ticket = Ticket.objects.select_for_update(no_key=True).get(pk=ticket.pk)
         if by_valet:
-            _require_owner(actor, ticket)
+            _require_owner(actor, ticket)  # their own live registration, nobody else's
             if ticket.parking_started_at is not None:
                 raise DomainError("parking_started")
         if ticket.state not in (Ticket.State.RECEIVED, Ticket.State.PARKED, Ticket.State.RETRIEVING,
@@ -165,9 +179,7 @@ def correct_guest_phone(actor, ticket, raw_phone: str, reason: str, now=None, re
         ticket.save(update_fields=["contact_state", "guest_language", "version"])
         send_ticket(ticket, binding, now)
         if ticket.state == Ticket.State.READY:
-            from ops.services.handover import issue_code
-
-            issue_code(ticket, binding, now)
+            announce_ready(ticket, binding, now)
         from ops.services.guest_messages import close_issue_after_correction
 
         close_issue_after_correction(actor, ticket, now)
