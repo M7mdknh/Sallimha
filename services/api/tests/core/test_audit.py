@@ -27,3 +27,25 @@ def test_audit_delete_blocked_by_trigger():
     event = audit("x", actor_id=None, actor_label="system", channel="worker")
     with pytest.raises(DatabaseError, match="append-only"), transaction.atomic():
         AuditEvent.objects.filter(pk=event.pk).delete()
+
+
+@pytest.mark.django_db
+def test_audit_truncate_blocked_on_a_deployed_connection():
+    """B03-01: row triggers never fire on TRUNCATE, so `manage.py flush` or a stray script could wipe the audit trail.
+    Staging and production connections cannot truncate it; local/test connections may (test isolation, demo reset)."""
+    from django.db import connection
+
+    audit("x", actor_id=None, actor_label="system", channel="worker")
+    with pytest.raises(DatabaseError, match="append-only"), transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("SET LOCAL sallimha.allow_truncate = 'off'")  # what a deployed connection has: nothing set
+        cursor.execute("TRUNCATE core_auditevent")
+    assert AuditEvent.objects.exists()
+
+
+@pytest.mark.django_db
+def test_audit_truncate_is_allowed_only_where_settings_allow_it():
+    from django.db import connection
+
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("SHOW sallimha.allow_truncate")
+        assert cursor.fetchone() == ("on",)  # local/test only: see test_production_guards for deployed settings

@@ -168,3 +168,19 @@ def test_a_relative_directory_is_relative_to_the_repository_not_the_working_dire
     result = _import_settings(expr=f"s.{name} == s.REPO_ROOT / 'var' / 'x'", SALLIMHA_ENV="staging", **{name: "var/x"})
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "True"
+
+
+def test_only_local_and_test_connections_may_truncate_the_audit_table():
+    expr = "s.DATABASES['default'].get('OPTIONS', {}).get('options', '')"
+    deployed = _import_settings(expr=expr, SALLIMHA_ENV="staging")
+    local = _import_settings(expr=expr, SALLIMHA_ENV="test")
+    assert deployed.returncode == local.returncode == 0, deployed.stderr + local.stderr
+    assert "allow_truncate" not in deployed.stdout and "sallimha.allow_truncate=on" in local.stdout
+
+
+def test_database_url_options_such_as_sslmode_reach_the_driver():
+    """A managed database's `?sslmode=require` must not be dropped silently."""
+    result = _import_settings(expr="s.DATABASES['default']['OPTIONS']['sslmode']", SALLIMHA_ENV="production",
+                              DATABASE_URL="postgres://u:p@db.example.test:5432/x?sslmode=require")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "require"

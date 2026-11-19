@@ -8,7 +8,7 @@ supplied; staging and production refuse to start without real secrets.
 import os
 import sys
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qsl, unquote, urlparse
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -183,6 +183,11 @@ def _database_from_url(url: str) -> dict:
     parsed = urlparse(url)
     if parsed.scheme not in {"postgres", "postgresql"}:
         raise ImproperlyConfigured("DATABASE_URL must be a PostgreSQL URL")
+    # Query parameters are libpq options (sslmode, sslrootcert, connect_timeout, …), passed to the driver as given.
+    options = dict(parse_qsl(parsed.query, keep_blank_values=False))
+    if IS_DEV:
+        # Local/test only: tests and the demo reset empty every table, the audit table included (core migration 0008).
+        options["options"] = f"{options.get('options', '')} -c sallimha.allow_truncate=on".strip()
     return {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": parsed.path.lstrip("/"),
@@ -192,6 +197,7 @@ def _database_from_url(url: str) -> dict:
         "PORT": str(parsed.port or 5432),
         "CONN_MAX_AGE": 0,
         "ATOMIC_REQUESTS": False,
+        "OPTIONS": options,
     }
 
 

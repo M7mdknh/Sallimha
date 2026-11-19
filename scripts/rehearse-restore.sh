@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Local backup/restore rehearsal on Docker PostgreSQL with synthetic data. Proves: dump and restore round-trip,
 # checksums, current schema after restore (migrate --check), identical row counts, and that the append-only audit
-# trigger survives the restore. Provider point-in-time recovery stays BLOCKED until a host exists.
+# triggers (UPDATE/DELETE and TRUNCATE) survive the restore. Provider point-in-time recovery stays BLOCKED until a
+# host exists.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SRC=sallimha_rehearsal_src DST=sallimha_rehearsal_dst BK="$(mktemp -d)"
@@ -28,6 +29,12 @@ if "${PSQL[@]}" -d $DST -c "UPDATE core_auditevent SET action = action" >/dev/nu
   echo "FAIL audit trigger missing after restore"; exit 1
 else
   echo "PASS append-only audit trigger present after restore"
+fi
+# psql sets no sallimha.allow_truncate, like a deployed connection: TRUNCATE must be refused (core migration 0008).
+if "${PSQL[@]}" -d $DST -c "BEGIN" -c "TRUNCATE core_auditevent" -c "ROLLBACK" >/dev/null 2>&1; then
+  echo "FAIL audit TRUNCATE trigger missing after restore"; exit 1
+else
+  echo "PASS audit TRUNCATE refused after restore"
 fi
 "${PSQL[@]}" -d sallimha -c "DROP DATABASE $SRC" -c "DROP DATABASE $DST" >/dev/null
 rm -rf "$BK"
