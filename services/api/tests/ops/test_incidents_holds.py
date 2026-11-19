@@ -127,3 +127,28 @@ def test_note_on_stale_copy_never_reopens_resolved_incident(ops):
     incidents.resolve(ops.manager, Incident.objects.get(pk=stale.pk), "Pre-existing")
     incidents.annotate(ops.supervisor, stale, "Late note")
     assert Incident.objects.get(pk=stale.pk).status == Incident.Status.RESOLVED
+
+
+@pytest.mark.parametrize("gone", [Ticket.State.DELIVERED, Ticket.State.CANCELLED])
+def test_a_hold_on_a_car_that_has_already_gone_is_refused(ops, gone):
+    """B01-02: a hold that 'succeeds' after the handover gives false assurance and a critical alert for nothing. The
+    state is checked under the ticket lock, the same lock delivery takes before it checks for holds."""
+    from django.utils import timezone
+
+    from ops.models import Alert
+    from ops.services import intake
+    from tests.ops.intake_helpers import register_and_confirm
+
+    if gone == Ticket.State.DELIVERED:
+        ticket = park(ops.valets[0], ops.event)
+        Ticket.objects.filter(pk=ticket.pk).update(state=gone, delivered_at=timezone.now(), delivered_by=ops.valets[0])
+    else:
+        ticket = register_and_confirm(ops.valets[0], ops.event)
+        intake.cancel_ticket(ops.supervisor, ticket, "Guest drove away", guest_has_vehicle_and_keys=True)
+    ticket.refresh_from_db()
+    assert ticket.state == gone
+    with pytest.raises(DomainError) as err:
+        holds.place_hold(ops.supervisor, ticket, "Police interest", blocks_dispatch=True, blocks_handover=True)
+    assert err.value.code == "invalid_state"
+    assert not SafetyHold.objects.filter(ticket=ticket).exists()
+    assert not Alert.objects.filter(kind="hold_active", ticket=ticket).exists()

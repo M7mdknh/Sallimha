@@ -5,9 +5,12 @@ from django.utils import timezone
 
 from core.audit import audit
 from core.errors import DomainError
-from ops.models import Role, SafetyHold
+from ops.models import Role, SafetyHold, Ticket
 from ops.permissions import actor_label, require
 from ops.services.alerts import raise_alert
+
+# A car the venue still has: a hold means something only while the car can still be moved or handed over.
+HOLDABLE_STATES = ("RECEIVED", "PARKED", "RETRIEVING", "READY", "UNCLAIMED")
 
 
 def _active(ticket_qs_filter):
@@ -21,12 +24,19 @@ def place_hold(actor, ticket, reason: str, *, blocks_dispatch: bool, blocks_hand
         raise DomainError("reason_required")
     if not (blocks_dispatch or blocks_handover):
         raise DomainError("hold_must_block")
-    hold = SafetyHold.objects.create(event=ticket.event, ticket=ticket, incident=incident, reason=reason.strip()[:200],
-                                     blocks_dispatch=blocks_dispatch, blocks_handover=blocks_handover, created_by=actor)
-    raise_alert(ticket.event, "hold_active", ticket=ticket, severity="critical", dedupe_key=f"hold:{hold.id}")
-    audit("hold.place", actor_id=actor.id, actor_label=actor_label(actor), channel="console", entity_type="ticket",
-          entity_id=ticket.id, event_id=ticket.event_id,
-          summary={"hold_id": hold.id, "dispatch": blocks_dispatch, "handover": blocks_handover})
+    with transaction.atomic():
+        # The ticket lock that delivery, handover and release take before they check for holds (B01-02): either the
+        # hold lands first and they refuse, or they finish first and the hold is refused here, never both.
+        ticket = Ticket.objects.select_for_update(no_key=True).get(pk=ticket.pk)
+        if ticket.state not in HOLDABLE_STATES:
+            raise DomainError("invalid_state")
+        hold = SafetyHold.objects.create(event=ticket.event, ticket=ticket, incident=incident,
+                                         reason=reason.strip()[:200], blocks_dispatch=blocks_dispatch,
+                                         blocks_handover=blocks_handover, created_by=actor)
+        raise_alert(ticket.event, "hold_active", ticket=ticket, severity="critical", dedupe_key=f"hold:{hold.id}")
+        audit("hold.place", actor_id=actor.id, actor_label=actor_label(actor), channel="console",
+              entity_type="ticket", entity_id=ticket.id, event_id=ticket.event_id,
+              summary={"hold_id": hold.id, "dispatch": blocks_dispatch, "handover": blocks_handover})
     return hold
 
 
@@ -66,7 +76,7 @@ def brief(ticket) -> list[dict]:
 
 def allowed_actions(ticket) -> list[str]:
     actions = []
-    if ticket.state in ("RECEIVED", "PARKED", "RETRIEVING", "READY", "UNCLAIMED"):
+    if ticket.state in HOLDABLE_STATES:
         actions.append("place_hold")
     if _active({"ticket": ticket}).exists():
         actions.append("clear_hold")
