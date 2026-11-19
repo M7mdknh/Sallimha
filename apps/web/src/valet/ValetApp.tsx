@@ -13,7 +13,7 @@ import { chime, setSound, soundEnabled } from "./sound";
 import { useWork } from "./useWork";
 
 /** The valet's app: My work and Register car, a connection indicator that never hides a lost connection, and an
- *  optional alert sound for new offers. Phones get a bottom tab bar within thumb reach. */
+ *  optional alert sound for a supervisor's offer or a new request on the open list. Phones get a bottom tab bar within thumb reach. */
 export function ValetApp({ me }: { me: Me }) {
   const { t, lang } = useT();
   const path = usePath();

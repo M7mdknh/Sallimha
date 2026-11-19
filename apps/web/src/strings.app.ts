@@ -251,7 +251,7 @@ export const arApp = {
   takeWhenAvailable: "غيّر حالتك إلى «متاح» لتأخذ طلبًا.",
   waitedLabel: "ينتظر منذ",
   hookShort: "الخطاف",
-  verror_request_taken: "أخذها فاليه آخر.",
+  verror_request_taken: "أخذها فاليه آخر، أو لم تعد بانتظار الإحضار.",
   verror_busy: "لديك سيارة لم تُسلَّم بعد. أنهِها أولًا.",
   // --- ADR-0015: car from the catalogue ---
   carMake: "نوع السيارة",
@@ -616,7 +616,7 @@ export const enApp: Record<AppKey, string> = {
   takeWhenAvailable: "Switch to Available to take a request.",
   waitedLabel: "Waiting",
   hookShort: "Hook",
-  verror_request_taken: "Another valet has taken it.",
+  verror_request_taken: "Another valet took it, or it is no longer waiting.",
   verror_busy: "You have a car still in progress. Finish it first.",
   // --- ADR-0015: car from the catalogue ---
   carMake: "Make",

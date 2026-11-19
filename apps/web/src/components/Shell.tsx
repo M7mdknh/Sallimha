@@ -8,7 +8,7 @@ import { Icon } from "./Icon";
 
 /** Links by role (AT-59, ADR-0011). Hiding a link is a convenience only; every page's API refuses out-of-role reads.
  *  Supervisors: Operations and Team. Admins add Dashboard and Settings. Valets use their own app (ValetApp). */
-export function navLinks(me: Me, eventId?: number): [string, StringKey][] {
+function navLinks(me: Me, eventId?: number): [string, StringKey][] {
   const operations: [string, StringKey] = [eventId ? `/events/${eventId}` : "/operations", "navOps"];
   if (!isAdmin(me)) return [operations, ["/team", "navTeam"]];
   return [["/dashboard", "navDashboard"], operations, ["/team", "navTeam"], ["/settings", "navSettings"]];

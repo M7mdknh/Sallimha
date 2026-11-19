@@ -1,4 +1,4 @@
-// Optional alert sound for a new offer. Off by default; turning it on is a tap, which also unlocks audio playback.
+// Optional alert sound for a supervisor's offer or a new request on the open list (ADR-0014). Off by default; turning it on is a tap, which also unlocks audio playback.
 // The task card is always the way an assignment is discovered; the sound only draws attention to it.
 const KEY = "sallimha.sound";
 let context: AudioContext | null = null;

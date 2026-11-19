@@ -51,8 +51,6 @@ function NewEvent({ disabled, onDone }: { disabled: boolean; onDone: () => void 
   );
 }
 
-/** Where the parking map opens for each venue (ADR-0013): shown as "venue centre — not the car", never saved as a car's
- *  position. Decimal degrees, e.g. 24.7646 and 46.6402. */
 /** Parking zones per venue (ADR-0015): the list valets choose from, and an Add form. */
 function VenueZones({ disabled }: { disabled: boolean }) {
   const { t, lang } = useT();
@@ -111,6 +109,8 @@ function VenueZones({ disabled }: { disabled: boolean }) {
   );
 }
 
+/** Where the parking map opens for each venue (ADR-0013): shown as "venue centre — not the car", never saved as a car's
+ *  position. Decimal degrees, e.g. 24.7646 and 46.6402. */
 function VenueCentres({ disabled }: { disabled: boolean }) {
   const { t } = useT();
   const venues = usePoll(api.venues, 60_000, []);

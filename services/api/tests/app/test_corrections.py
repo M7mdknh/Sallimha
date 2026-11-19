@@ -153,3 +153,22 @@ def test_the_registration_shows_the_car_as_entered_so_a_correction_starts_from_i
                      "vehicle_description": "تويوتا Camry أبيض", "plate_missing_reason": "", "language": "ar",
                      "make_id": car["make_id"], "make_other": "", "model_id": car["model_id"], "model_other": "",
                      "colour": "white"}
+
+
+def test_the_supervisor_correction_refuses_a_valet_and_the_valet_correction_refuses_anyone_else(ops):
+    """Security review follow-up (19 Nov): correct_guest_phone starts with the supervisor check, so a valet can never
+    reach the reissue through it; correct_phone_while_registering accepts only the valet who owns the live
+    registration, and only before Start parking."""
+    from core.errors import DomainError
+    from ops.services import retrieval
+
+    ticket_id = register(login_as(ops.valets[0]))
+    ticket = Ticket.objects.get(pk=ticket_id)
+    with pytest.raises(DomainError) as err:
+        retrieval.correct_guest_phone(ops.valets[0], ticket, "0501234009", "typo")
+    assert err.value.code == "forbidden"
+    for outsider in (ops.valets[1], ops.supervisor):
+        with pytest.raises(DomainError) as err:
+            retrieval.correct_phone_while_registering(outsider, ticket, "0501234009")
+        assert err.value.code == "not_intake_owner"
+    assert ticket.bindings.filter(revoked_at__isnull=True).count() == 1  # nothing changed

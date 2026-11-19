@@ -94,9 +94,8 @@ function MapBlock({ centre, pin, onPin, label }: { centre: LatLng | null; pin: L
 
 export type PlaceBody = Schemas["ParkRequestRequest"];
 
-/** Parking completion: where the car is (zone, spot, a short description, optionally a confirmed pin; no floor since
- *  ADR-0015) and,
- *  kept separate, the key hook. The pin is optional: "Parked" never waits for a position or a map. */
+/** Parking completion: where the car is (zone, spot, a short description and optionally a confirmed pin; no floor
+ *  since ADR-0015) and, kept separate, the key hook. The pin is optional: "Parked" never waits for a position or a map. */
 export function LocationPicker({ work, submitLabel, busy, onSubmit }: { work: ValetWork; submitLabel: string;
   busy: boolean; onSubmit: (body: PlaceBody) => void }) {
   const { t, lang, verror } = useT();

@@ -194,3 +194,26 @@ test("a screen that fails to download shows a retry instead of a blank page", as
   await expect(valet.page.getByTestId("connection")).toBeVisible();
   await valet.context.close();
 });
+
+test("the car list ignores hamza, digit shapes and separators, and offers typing only when nothing matches", async (
+  { browser }, info) => {
+  test.skip(info.project.name !== "desktop", "one search check is enough; sizes are explicit");
+  const valet = await valetDevice(browser, "ar");
+  await loginValet(valet.page, "majed");
+  await valet.page.getByRole("link", { name: "تسجيل سيارة" }).click();
+  const flow = valet.page.getByTestId("register");
+  const make = flow.getByRole("combobox", { name: "نوع السيارة" });
+  await expect(make).toBeEnabled({ timeout: 15_000 });
+  await make.fill("اودي"); // typed without the hamza
+  await expect(flow.getByRole("option", { name: /أودي/ })).toBeVisible();
+  await make.fill("شانجان");
+  await flow.getByRole("option", { name: /شانجان/ }).click();
+  const model = flow.getByRole("combobox", { name: /^الطراز/ });
+  await model.fill("cs ٧٥"); // a space and Arabic-Indic digits
+  await expect(flow.getByRole("option", { name: "CS75 Plus" })).toBeVisible();
+  await model.fill("CS75");
+  await expect(flow.getByRole("option", { name: /ليست في القائمة/ })).toHaveCount(0); // an exact match: no typing offer
+  await model.fill("CS99");
+  await expect(flow.getByRole("option", { name: /ليست في القائمة/ })).toBeVisible();
+  await valet.context.close();
+});

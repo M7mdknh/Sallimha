@@ -4,7 +4,7 @@ WEB=apps/web
 # Local commands run as SALLIMHA_ENV=local unless the caller sets it (settings refuse an unset value).
 UV=cd $(API) && SALLIMHA_ENV=$${SALLIMHA_ENV:-local} uv run
 
-.PHONY: db migrate test lint seed-demo api worker web e2e demo demo-clean demo-code stop contract
+.PHONY: db migrate test lint deadcode seed-demo api worker web e2e demo demo-clean demo-code stop contract
 
 db:
 	docker compose up -d --wait db
@@ -18,6 +18,11 @@ test: db
 lint:
 	$(UV) ruff check .
 	cd $(WEB) && npx tsc --noEmit
+
+# Unused code: Vulture (Python, high-confidence names only; see [tool.vulture]) and Knip (web app; see knip.json).
+deadcode:
+	$(UV) vulture
+	cd $(WEB) && npx knip
 
 seed-demo: migrate
 	$(UV) python manage.py seed_demo

@@ -71,8 +71,9 @@ def register_vehicle(valet, now=None) -> Ticket:
         raise DomainError("not_on_shift")
     try:
         with transaction.atomic():
-            # The dispatcher's per-event lock: a registration and an offer to the same valet never interleave, so the
-            # checks below hold. The database adds one live registration and one live car per valet (ADR-0014).
+            # The dispatcher's per-event lock: in the retired WhatsApp flow a registration and an automatic offer to the
+            # same valet never interleave, so its one-task check holds. In the app the database allows one live
+            # registration and one live job per valet (ADR-0014).
             lock_event(shift.event_id)
             if shifts.holds_registration(valet):
                 raise DomainError("busy")
@@ -214,7 +215,6 @@ def _duplicate(twin, valet) -> DomainError:
 def correct_vehicle(valet, ticket, entry: VehicleEntry, *, confirm_duplicate: bool = False, now=None) -> Ticket:
     """Staff app (ADR-0014): the registering valet corrects the plate or description until parking is recorded. The
     same duplicate check as registration applies; the search key is recomputed; the change is audited."""
-    now = now or timezone.now()
     with transaction.atomic():
         ticket = _lock_ticket(ticket)
         _require_owner(valet, ticket)
@@ -225,7 +225,7 @@ def correct_vehicle(valet, ticket, entry: VehicleEntry, *, confirm_duplicate: bo
             raise _duplicate(twin, valet)
         before = " ".join(p for p in (ticket.vehicle_plate, ticket.vehicle_description) if p)
         apply_vehicle(ticket, entry)
-        ticket.vehicle_exception_reason = entry.missing_reason  # a readable plate replaces an earlier "no plate"
+        ticket.vehicle_exception_reason = entry.missing_reason  # clears a reason left by a pre-ADR-0015 "no plate"
         _bump(ticket, "vehicle_plate", "plate_kind", "plate_key", "vehicle_description", "vehicle_raw",
               "vehicle_exception_reason", "vehicle_make", "vehicle_model", "vehicle_colour")
         _audit("ticket.vehicle_corrected", valet, ticket, plate_kind=entry.kind, before=before[:120],
@@ -436,6 +436,11 @@ def transfer_intake(actor, ticket, to_staff, reason: str, now=None) -> CustodyTr
         raise DomainError("receiver_unavailable")
     try:
         with transaction.atomic():
+            # The dispatcher's per-event lock, then the receiver checks again: in the retired flow an automatic offer
+            # to the same valet cannot slip in between (code review, 19 Nov).
+            lock_event(ticket.event_id)
+            if not shifts.on_duty(to_staff, ticket.event) or shifts.holds_registration(to_staff):
+                raise DomainError("receiver_unavailable")
             ticket = _lock_ticket(ticket)
             task = intake_task(ticket)
             if task is None or ticket.state != Ticket.State.RECEIVED:

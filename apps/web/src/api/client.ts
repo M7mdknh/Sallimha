@@ -15,7 +15,7 @@ export type ValetTask = Schemas["ValetTask"];
 export type Dashboard = Schemas["Dashboard"];
 
 /** Rank used only to decide which links to show; the server enforces every permission itself. */
-export const ROLE_RANK: Record<Role, number> = { VALET: 0, SUPERVISOR: 1, ADMIN: 2 };
+const ROLE_RANK: Record<Role, number> = { VALET: 0, SUPERVISOR: 1, ADMIN: 2 };
 export const atLeast = (me: Me, role: Role) => ROLE_RANK[me.role] >= ROLE_RANK[role];
 export const isAdmin = (me: Me) => me.role === "ADMIN";
 

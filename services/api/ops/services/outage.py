@@ -137,7 +137,7 @@ def _relay_guard(actor, event, confirmed_via: str, valet) -> None:
 
 
 def relay_accept(actor, task, *, confirmed_via: str, now=None) -> None:
-    """The valet the system offered the task to accepted by radio or in person."""
+    """The valet the task was offered to (in the app, by a supervisor's hand-over) accepted by radio or in person."""
     from ops.services import dispatch, relocation
 
     _relay_guard(actor, task.event, confirmed_via, task.assignee)

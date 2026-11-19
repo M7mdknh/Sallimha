@@ -120,8 +120,13 @@ const INTAKE: Field[] = [
   { name: "zone_code", label: "zone", ltr: true }, { name: "detail", label: "spot", required: false },
   { name: "hook_number", label: "hook", kind: "number" }];
 
-export function Outages({ me, eventId }: { me: Me; eventId?: number }) {
+export function Outages({ me, eventId: lastViewed }: { me: Me; eventId?: number }) {
   const { t, lang } = useT();
+  // The operation last viewed in this tab, or else the one open operation: an admin who opens Outages first still
+  // gets the per-operation forms (found by the baseline browser run, 19 Nov).
+  const events = usePoll(api.events, 60_000, []);
+  const open = (events.data ?? []).filter((e) => e.status === "OPEN");
+  const eventId = lastViewed ?? (open.length === 1 ? open[0].id : undefined);
   const poll = usePoll(api.outages, 15_000, []);
   const people = usePoll(() => (eventId ? api.people(eventId) : Promise.resolve([])), 60_000, [eventId]);
   const valets = (people.data ?? []).filter((p) => p.role === "VALET");

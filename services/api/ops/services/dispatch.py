@@ -18,6 +18,7 @@ from core.errors import DomainError
 from core.locks import lock_event
 from messaging import hooks, outbox
 from ops.models import (
+    LIVE_TASK_STATUSES,
     AssignmentAttempt,
     Event,
     RetrievalRequest,
@@ -74,11 +75,9 @@ def eligible_requests(event):
 
 
 def candidate_pool(event) -> list[Staff]:
-    """Available valets on this event's active shifts, longest idle first, stable staff-id tie-break. In the staff app
-    a registration in progress does not take a valet out of the pool (ADR-0014); a car to bring back or move does."""
+    """Available valets on this event's active shifts, longest idle first, stable staff-id tie-break. Used only by
+    the retired flow's automatic offers (dispatch_event does nothing in the app, ADR-0014)."""
     busy = Task.objects.filter(status__in=["RESERVED", "OFFERED", "ACCEPTED"])
-    if staff_app():
-        busy = busy.filter(type__in=shifts.JOB_TYPES)
     shifts_qs = (Shift.objects.filter(event=event, ended_at__isnull=True, availability=Shift.Availability.AVAILABLE,
                                       break_pending=False, staff__enabled=True)
                  .exclude(staff_id__in=busy.values("assignee_id"))
@@ -174,18 +173,25 @@ def open_requests(event):
     return eligible_requests(event)
 
 
+def _violated(exc: IntegrityError) -> str:
+    """The name of the database constraint an IntegrityError broke ("" when the driver does not say)."""
+    diag = getattr(exc.__cause__, "diag", None)
+    return getattr(diag, "constraint_name", "") or ""
+
+
 def take_request(staff, request_id: int, now=None) -> str:
     """Staff app (ADR-0014): a free valet takes a waiting request from the open list; the first to take it gets it.
     Shift, event scope and availability are rechecked under the ticket → request locks, and the database allows one
-    live car per valet. Returns taken | duplicate | gone | busy | not_available."""
+    live job (bring back or move) per valet; a registration may be held alongside. Returns taken | duplicate | gone |
+    busy | not_available."""
     from ops.services.holds import dispatch_blocked_ticket_ids
 
     now = now or timezone.now()
     with transaction.atomic():
-        ids = RetrievalRequest.objects.filter(pk=request_id).values_list("ticket_id", flat=True).first()
-        if ids is None:
+        ticket_id = RetrievalRequest.objects.filter(pk=request_id).values_list("ticket_id", flat=True).first()
+        if ticket_id is None:
             return "gone"
-        ticket = Ticket.objects.select_for_update(no_key=True).get(pk=ids)
+        ticket = Ticket.objects.select_for_update(no_key=True).get(pk=ticket_id)
         req = RetrievalRequest.objects.select_for_update(no_key=True).get(pk=request_id)
         current = req.current_task
         if req.state == RetrievalRequest.State.ACCEPTED and current is not None and current.assignee_id == staff.id:
@@ -197,6 +203,7 @@ def take_request(staff, request_id: int, now=None) -> str:
             return "busy"
         if (event.status != Event.Status.OPEN or req.state != RetrievalRequest.State.QUEUED
                 or ticket.state != Ticket.State.PARKED or ticket.id in dispatch_blocked_ticket_ids(event)
+                or Task.objects.filter(ticket=ticket, status__in=LIVE_TASK_STATUSES).exists()  # e.g. being moved
                 or (req.binding_id and req.binding.revoked_at is not None)):
             return "gone"
         generation = (req.attempts.aggregate(m=Max("generation"))["m"] or 0) + 1
@@ -205,8 +212,10 @@ def take_request(staff, request_id: int, now=None) -> str:
                 task = Task.objects.create(event=event, ticket=ticket, type=Task.Type.RETRIEVAL,
                                            status=Task.Status.OFFERED, assignee=staff, generation=generation,
                                            request=req, reserved_at=now)
-        except IntegrityError:
-            return "busy"  # took another car in a parallel request
+        except IntegrityError as exc:
+            if _violated(exc) == "one_live_job_per_staff":
+                return "busy"  # took another car in a parallel request
+            return "gone"  # the car got another live task first (the ticket lock makes this unexpected)
         AssignmentAttempt.objects.create(request=req, task=task, candidate=staff, generation=generation,
                                          offered_at=now)
         req.current_task = task
@@ -239,11 +248,14 @@ def offer_request_to(actor, ticket, valet, now=None) -> Task:
             raise DomainError("invalid_state")
         if ticket.id in dispatch_blocked_ticket_ids(ticket.event):
             raise DomainError("hold_active")
+        if Task.objects.filter(ticket=ticket, status__in=LIVE_TASK_STATUSES).exists():
+            raise DomainError("invalid_state")  # the car already has a live task (a move): not the valet's fault
         try:
             with transaction.atomic():
                 task = _offer(req, valet, now, timings(ticket.event))
         except IntegrityError as exc:
-            raise DomainError("busy") from exc
+            raise DomainError("receiver_unavailable" if _violated(exc) == "one_live_job_per_staff"
+                              else "invalid_state") from exc
         audit("dispatch.handed", actor_id=actor.id, actor_label=actor_label(actor), channel="console",
               entity_type="ticket", entity_id=ticket.id, event_id=ticket.event_id,
               summary={"task_id": task.id, "valet": valet.id,

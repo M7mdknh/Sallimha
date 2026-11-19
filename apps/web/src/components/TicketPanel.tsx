@@ -15,7 +15,7 @@ type Field = { name: string; label: StringKey; kind: "text" | "textarea" | "numb
     | "datetime" | "valet" | "verifier";
   options?: [string, StringKey][]; required?: boolean; initial?: boolean; max?: number };
 
-export const INCIDENT_CATEGORIES = ["missing_vehicle", "key_issue", "damage", "identity_dispute", "notification_failure",
+const INCIDENT_CATEGORIES = ["missing_vehicle", "key_issue", "damage", "identity_dispute", "notification_failure",
   "operational_delay", "complaint"] as const;
 const REASON: Field = { name: "reason", label: "reason", kind: "textarea", required: true };
 const VIA: Field = { name: "confirmed_via", label: "confirmedVia", kind: "select", required: true,

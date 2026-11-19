@@ -1,7 +1,7 @@
 import { latinDigits } from "./PhoneField";
 import { useT } from "../strings";
 
-export type PlateKind = "SAUDI" | "OTHER" | "NONE";
+type PlateKind = "SAUDI" | "OTHER" | "NONE";
 export type PlateValue = { kind: PlateKind; letters: string; digits: string; text: string; reason: string };
 export const EMPTY_PLATE: PlateValue = { kind: "SAUDI", letters: "", digits: "", text: "", reason: "" };
 
@@ -12,7 +12,7 @@ const LATIN_LETTERS = "ABJDRSXTEGKLZNHUV";
 const VARIANTS: Record<string, string> = { "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ي": "ى", "ھ": "ه" };
 
 /** The letters as they would appear on the plate, in the order typed; null if not a Saudi plate entry (yet). */
-export function plateLetters(raw: string): { script: "ar" | "en"; letters: string[]; unknown: boolean } | null {
+function plateLetters(raw: string): { script: "ar" | "en"; letters: string[]; unknown: boolean } | null {
   const clean = raw.replace(/[\s\-_.ـ]/g, "");
   if (!clean) return null;
   if (/[؀-ۿ]/.test(clean)) {

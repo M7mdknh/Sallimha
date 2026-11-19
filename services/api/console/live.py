@@ -137,7 +137,8 @@ def allowed_actions(ticket, req, binding, actor=None) -> list[str]:
         actions.append("resend_ticket")
     if req is not None and req.state in ("WAITING_FOR_PARKING", "QUEUED", "OFFERED"):
         actions.append("withdraw")
-    if req is not None and req.state == "QUEUED" and ticket.state == Ticket.State.PARKED:
+    if req is not None and req.state == "QUEUED" and ticket.state == Ticket.State.PARKED and \
+            not ticket.tasks.filter(status__in=LIVE_TASK_STATUSES).exists():  # not while the car is being moved
         actions.append("offer_to")  # hand a waiting request to a named valet (ADR-0014)
     if req is not None and req.state == "ACCEPTED":
         actions += ["withdraw_with_custody", "custody_transfer"]

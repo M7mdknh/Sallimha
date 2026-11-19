@@ -4,7 +4,7 @@ import { api, type Schemas } from "../api/client";
 import { useT } from "../strings";
 import { Combobox, normalizeSearch, type ComboOption } from "./Combobox";
 
-export type Catalogue = Schemas["VehicleCatalogue"];
+type Catalogue = Schemas["VehicleCatalogue"];
 type Colour = Schemas["ColourEnum"] | "";
 export type CarValue = { makeId: number | null; makeOther: string; modelId: number | null; modelOther: string;
   colour: Colour };
@@ -13,7 +13,7 @@ export const EMPTY_CAR: CarValue = { makeId: null, makeOther: "", modelId: null,
 let cached: Promise<Catalogue> | null = null;
 
 /** The car catalogue (ADR-0015), fetched once per session when a car is first entered. */
-export function useCatalogue() {
+function useCatalogue() {
   const [data, setData] = useState<Catalogue | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
@@ -62,23 +62,24 @@ export function VehicleFields({ value, onChange, errors }: { value: CarValue; on
   })), [make]);
   const hasMake = Boolean(value.makeId || value.makeOther.trim());
 
-  if (failed) {
-    return (
-      <div className="notice notice-warning" role="alert">
-        <p>{t("catalogueFailed")}</p>
-        <button type="button" className="btn btn-secondary" onClick={retry}>{t("retry")}</button>
-      </div>
-    );
-  }
+  // If the list cannot load, the make and model can still be typed (and any refusal is still shown): a failed list
+  // never leaves the valet unable to register a car.
+  const ready = Boolean(data) || failed;
   return (
-    <div className="vehicle-fields" data-testid="vehicle-fields" aria-busy={data ? undefined : true}>
+    <div className="vehicle-fields" data-testid="vehicle-fields" aria-busy={ready ? undefined : true}>
+      {failed ? (
+        <div className="notice notice-warning" role="alert">
+          <p>{t("catalogueFailed")}</p>
+          <button type="button" className="btn btn-secondary" onClick={retry}>{t("retry")}</button>
+        </div>
+      ) : null}
       <Combobox label={t("carMake")} options={makes} selectedId={value.makeId} typed={value.makeOther}
-        placeholder={data ? t("carMakePlaceholder") : t("catalogueLoading")} disabled={!data} error={errors?.make}
-        testId="car-make"
-        onPick={(o) => onChange({ ...value, makeId: o.id, makeOther: "", modelId: null, modelOther: "" })}
-        onTyped={(text) => onChange({ ...value, makeId: null, makeOther: text, modelId: null, modelOther: "" })} />
+        placeholder={ready ? t("carMakePlaceholder") : t("catalogueLoading")} disabled={!ready}
+        error={errors?.make} testId="car-make"
+        onPick={(o) => set({ makeId: o.id, makeOther: "", modelId: null, modelOther: "" })}
+        onTyped={(text) => set({ makeId: null, makeOther: text, modelId: null, modelOther: "" })} />
       <Combobox label={t("carModel")} options={models} selectedId={value.modelId} typed={value.modelOther}
-        placeholder={hasMake ? t("carModelPlaceholder") : t("chooseMakeFirst")} disabled={!data || !hasMake}
+        placeholder={hasMake ? t("carModelPlaceholder") : t("chooseMakeFirst")} disabled={!ready || !hasMake}
         error={errors?.model} testId="car-model"
         onPick={(o) => set({ modelId: o.id, modelOther: "" })} onTyped={(text) => set({ modelId: null, modelOther: text })} />
       <fieldset className="choices colour-choices">

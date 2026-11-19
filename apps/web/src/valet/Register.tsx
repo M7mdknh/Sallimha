@@ -31,7 +31,7 @@ function Stages({ stage }: { stage: number }) {
 }
 
 const PHONE_CODES = /^phone_/;
-const PLATE_CODES = /^(plate_|vehicle_unidentified|reason_required)/;
+const PLATE_CODES = /^plate_/;
 const MAKE_CODES = /^(vehicle_make_|vehicle_colour_)/;
 type Duplicate = { ticket: string; state: string; mine: boolean };
 

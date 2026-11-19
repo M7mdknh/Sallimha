@@ -138,3 +138,37 @@ def test_concurrent_request_taps_single_request():
     assert errors == [None] * 4
     assert RetrievalRequest.objects.filter(ticket=ticket).count() == 1
     assert sum(1 for _, created in results if created) == 1
+
+
+def test_one_valet_tapping_two_cars_at_once_gets_exactly_one():
+    """ADR-0014: the database allows one live car per valet; the losing tap is told the valet is busy and its
+    request stays on the list untouched."""
+    from ops.models import AssignmentAttempt, RetrievalRequest
+
+    event, sup, valets = _world()
+    a, b, c = valets
+    _t1, first = parked_with_request(b, event)
+    _t2, second = parked_with_request(c, event)
+    results, errors = _race(lambda: dispatch.take_request(a, first.id), lambda: dispatch.take_request(a, second.id))
+    assert errors == [None, None]
+    assert sorted(results) == ["busy", "taken"]
+    assert Task.objects.filter(assignee=a, type="RETRIEVAL", status__in=LIVE_TASK_STATUSES).count() == 1
+    loser = RetrievalRequest.objects.get(pk=(second if results[0] == "taken" else first).id)
+    assert loser.state == "QUEUED" and loser.current_task_id is None
+    assert not AssignmentAttempt.objects.filter(request=loser).exists()
+
+
+@pytest.mark.whatsapp_staff  # one live task of any kind: the retired flow only
+def test_a_registration_hand_over_racing_an_automatic_offer_leaves_the_valet_one_task():
+    """Code review (19 Nov): the per-kind constraints no longer stop this in the retired flow, so the intake
+    hand-over takes the dispatcher's lock like registration does."""
+    event, sup, valets = _world()
+    a, b, c = valets
+    _ticket, _req = parked_with_request(b, event)
+    pending = intake.register_vehicle(c)  # c's registration, to be handed to a
+    make_busy(b)
+    make_busy(c)
+    results, errors = _race(lambda: dispatch.dispatch_event(event.id),
+                            lambda: intake.transfer_intake(sup, pending, a, "called away"))
+    assert Task.objects.filter(assignee=a, status__in=LIVE_TASK_STATUSES).count() == 1
+    assert (errors[1] is None) != bool(results[0])  # exactly one of them reached a

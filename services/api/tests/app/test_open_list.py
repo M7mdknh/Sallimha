@@ -186,3 +186,45 @@ def test_a_valet_cannot_hand_out_work(ops):
     ticket, _req = requested(ops)
     app = login_as(ops.valets[0])
     assert post(app, f"/api/tickets/{ticket.id}/offer-to", {"valet_id": ops.valets[1].id}).status_code == 403
+
+
+def _moving(ops, ticket):
+    """A supervisor's move of the same car is offered (the ticket stays PARKED with a live RELOCATION task)."""
+    from ops.services import relocation
+
+    return relocation.start_relocation(ops.supervisor, ticket, ops.valets[2], "make room")
+
+
+def test_a_car_being_moved_is_not_taken_and_the_valet_is_not_told_they_are_busy(ops):
+    ticket, req = requested(ops)
+    _moving(ops, ticket)
+    response = take(login_as(ops.valets[1]), req)
+    assert response.status_code == 409 and response.json()["code"] == "request_taken"  # not "busy"
+
+
+def test_a_car_being_moved_is_not_offered_to_hand_over(ops):
+    ticket, _req = requested(ops)
+    _moving(ops, ticket)
+    sup = login_as(ops.supervisor)
+    assert "offer_to" not in sup.get(f"/api/tickets/{ticket.id}").json()["allowed_actions"]
+    refused = post(sup, f"/api/tickets/{ticket.id}/offer-to", {"valet_id": ops.valets[1].id})
+    assert refused.status_code == 409 and refused.json()["code"] == "invalid_state"  # the car, not the valet
+
+
+@pytest.mark.parametrize("who", ["has_job", "other_event", "supervisor"])
+def test_the_supervisor_cannot_hand_a_request_to_an_ineligible_receiver(ops, who):
+    ticket, req = requested(ops)
+    if who == "has_job":
+        other, other_req = requested(ops, valet_index=2, phone="+966501234003", vehicle="JOB 1", hook=9)
+        assert dispatch.take_request(ops.valets[1], other_req.id) == "taken"
+        receiver = ops.valets[1]
+    elif who == "other_event":
+        receiver = ops.valets[1]
+        shifts.end_shift(ops.supervisor, shifts.open_shift_for(receiver))
+        open_shift(make_event(venue=ops.event.venue, name="Other night"), receiver, ops.manager)
+    else:
+        receiver = ops.supervisor
+    refused = post(login_as(ops.supervisor), f"/api/tickets/{ticket.id}/offer-to", {"valet_id": receiver.id})
+    assert refused.status_code == 409 and refused.json()["code"] == "receiver_unavailable"
+    req.refresh_from_db()
+    assert req.state == "QUEUED" and not Task.objects.filter(ticket=ticket).exclude(type="INTAKE").exists()

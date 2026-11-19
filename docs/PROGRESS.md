@@ -2,6 +2,19 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-11-19 — Engineering review of the unpushed work (local, uncommitted)
+Record: [evidence/review-2026-11-19.md](evidence/review-2026-11-19.md) and
+[evidence/security-findings-2026-11-19.md](evidence/security-findings-2026-11-19.md).
+- **Tools:** Knip 6.46.1 and Vulture 2.16 added (`make deadcode`).
+- **Baseline:** one real failure (Outages without a viewed operation) and 15 skips explained.
+- **Fixes, tests first:**
+  - Six review agents found the issues; the main fixes are a car being moved reported as "busy", a retired-flow race
+    in the intake hand-over, a silent car-list failure, the `.env` loader, stale comments and Knip's dead code.
+  - Both Security Guidance findings are resolved: one fixed with a mutation-checked test, one an accepted risk (V2).
+- **After the fixes:** backend 665 passed, retired flow 89 passed, Playwright 46 / 0 / 16 skipped; lint, type check,
+  build and dead code clean.
+- **CI: NOT RUN** (not pushed).
+
 ## 2026-11-19 — Intake fields, zones and the car list (ADR-0015)
 - **Parking:** no floor field.
 - **Plate:** no "no plate / unreadable" option; the server refuses it.

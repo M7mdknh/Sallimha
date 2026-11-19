@@ -135,3 +135,18 @@ def test_a_registration_can_be_handed_to_a_valet_bringing_a_car_back_but_not_to_
     assert moved.status_code == 200, moved.content
     home = work(login_as(ops.valets[0]))
     assert home["task"]["type"] == "RETRIEVAL" and home["intake"]["step"] == "custody_ack"
+
+
+def test_a_break_waits_for_the_car_when_the_registration_finishes_first(ops):
+    ticket = waiting_car(ops)
+    app = login_as(ops.valets[0])
+    intake_id = register(app, vehicle="REG 8000")
+    offer = give_job(ops, ops.valets[0], ticket)
+    assert shifts.set_availability(ops.valets[0], False) == "break_pending"
+    park(app, intake_id, hook=12)  # the registration ends first
+    shift = Shift.objects.get(staff=ops.valets[0], ended_at__isnull=True)
+    assert shift.break_pending and shift.availability == Shift.Availability.AVAILABLE  # still bringing a car
+    assert post(app, f"/api/valet/tasks/{offer.id}/ready").status_code == 200
+    assert post(app, f"/api/valet/tasks/{offer.id}/deliver").status_code == 200
+    shift.refresh_from_db()
+    assert not shift.break_pending and shift.availability == Shift.Availability.UNAVAILABLE

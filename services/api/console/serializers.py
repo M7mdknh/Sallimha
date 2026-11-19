@@ -4,6 +4,7 @@ OpenAPI document (contracts/openapi.yaml) and the web app's TypeScript types are
 from rest_framework import serializers
 
 from ops.models import Role
+from ops.services.vehicles import COLOURS
 
 ROLES = Role.values
 TICKET_STATES = ["RECEIVED", "PARKED", "RETRIEVING", "READY", "DELIVERED", "CANCELLED", "UNCLAIMED"]
@@ -354,9 +355,7 @@ class VehicleEntryFields(serializers.Serializer):
     model_id = serializers.IntegerField(required=False, allow_null=True)
     model_other = serializers.CharField(max_length=80, required=False, allow_blank=True,
                                         help_text="A model missing from the list, as typed")
-    colour = serializers.ChoiceField(choices=["", "white", "black", "silver", "grey", "red", "maroon", "blue", "green",
-                                              "brown", "beige", "gold", "yellow", "orange", "other"],
-                                     required=False, allow_blank=True)
+    colour = serializers.ChoiceField(choices=["", *COLOURS], required=False, allow_blank=True)
     display_language = serializers.ChoiceField(choices=["ar", "en"], required=False, default="ar",
                                                help_text="The valet's language, for the composed description")
 
@@ -912,7 +911,7 @@ class ValetEntry(serializers.Serializer):
     make_other = serializers.CharField(allow_blank=True)
     model_id = serializers.IntegerField(allow_null=True)
     model_other = serializers.CharField(allow_blank=True)
-    colour = serializers.CharField(allow_blank=True)
+    colour = serializers.ChoiceField(choices=["", *COLOURS], allow_blank=True)
 
 
 class ValetTicket(serializers.Serializer):

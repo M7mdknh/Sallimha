@@ -2795,7 +2795,7 @@ export interface components {
             make_other: string;
             model_id: number | null;
             model_other: string;
-            colour: string;
+            colour: components["schemas"]["ColourEnum"] | components["schemas"]["BlankEnum"];
         };
         ValetEventBrief: {
             id: number;

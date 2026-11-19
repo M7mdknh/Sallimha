@@ -8,8 +8,12 @@ export SALLIMHA_ENV="${SALLIMHA_ENV:-local}" SIMULATOR_ENABLED=1 WHATSAPP_TRANSP
 # else is read from it, and the test environment (Playwright) never loads them, so tests never call Google.
 if [ "$SALLIMHA_ENV" = "local" ] && [ -f ../../.env ]; then
   while IFS='=' read -r name value || [ -n "$name" ]; do
+    name="${name//[[:space:]]/}"
     case "$name" in
-      GOOGLE_MAPS_BROWSER_KEY|GOOGLE_MAPS_MAP_ID) [ -n "${!name:-}" ] || export "$name=$value" ;;
+      GOOGLE_MAPS_BROWSER_KEY|GOOGLE_MAPS_MAP_ID)
+        value="${value%$'\r'}"; value="${value#"${value%%[![:space:]]*}"}"; value="${value%"${value##*[![:space:]]}"}"
+        value="${value#\"}"; value="${value%\"}"; value="${value#\'}"; value="${value%\'}"
+        if [ -z "${!name:-}" ] && [ -n "$value" ]; then export "$name=$value"; echo "local demo: $name loaded from .env"; fi ;;
     esac
   done < ../../.env
 fi

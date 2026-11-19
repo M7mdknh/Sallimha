@@ -7628,7 +7628,9 @@ components:
         model_other:
           type: string
         colour:
-          type: string
+          oneOf:
+          - $ref: '#/components/schemas/ColourEnum'
+          - $ref: '#/components/schemas/BlankEnum'
       required:
       - colour
       - language

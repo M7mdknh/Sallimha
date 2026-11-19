@@ -30,7 +30,7 @@ class Ticket(models.Model):
     class PlateKind(models.TextChoices):
         SAUDI = "SAUDI"   # three letters and 1-4 digits, kept in the script entered (ADR-0013)
         OTHER = "OTHER"   # international, diplomatic, temporary: kept as typed
-        NONE = "NONE"     # missing or unreadable: description and reason required
+        NONE = "NONE"     # legacy only: refused for new entries since ADR-0015 (plate_required)
 
     class LocationSource(models.TextChoices):
         GPS = "gps"       # the browser's geolocation beside the car, with its reported accuracy

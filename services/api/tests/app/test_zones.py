@@ -53,12 +53,24 @@ def test_a_zone_code_is_unique_per_venue_whatever_the_case(ops):
     assert response.status_code == 409 and response.json()["code"] == "zone_exists"
 
 
-@pytest.mark.parametrize("fields", [{"code": ""}, {"code": "TOO-LONG"}, {"code": "A B"}, {"label_ar": ""},
-                                    {"label_en": " "}])
-def test_a_zone_needs_a_short_code_and_both_labels(ops, fields):
+@pytest.mark.parametrize("fields, code", [
+    ({"code": ""}, "zone_code_invalid"), ({"code": "ABCDEFG"}, "zone_code_invalid"),
+    ({"code": "A-B"}, "zone_code_invalid"), ({"code": "A B"}, "zone_code_invalid"),
+    ({"label_ar": ""}, "invalid_input"), ({"label_en": " "}, "invalid_input")])
+def test_a_zone_needs_a_short_code_and_both_labels(ops, fields, code):
+    before = ParkingZone.objects.count()
     response = add_zone(login_as(ops.admin), ops.event.venue.id, **fields)
-    assert response.status_code in (400, 409) and response.json()["code"] in ("invalid_input", "zone_code_invalid")
-    assert not ParkingZone.objects.filter(label_en="Zone D").exists()
+    assert response.json()["code"] == code and response.status_code in (400, 409)
+    assert ParkingZone.objects.count() == before
+
+
+def test_an_admin_cannot_add_a_zone_to_another_organisations_venue(ops):
+    from tests.factories import make_event
+
+    foreign = make_event(name="Elsewhere").venue  # a new organisation and venue
+    assert foreign.org_id != ops.event.org_id
+    assert add_zone(login_as(ops.admin), foreign.id).status_code == 404
+    assert not ParkingZone.objects.filter(venue=foreign, code="D").exists()
 
 
 def test_only_an_admin_adds_zones(ops):

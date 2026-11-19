@@ -13,7 +13,7 @@ const Console = lazy(() => import("./Console"));
 type Session = { status: "loading" } | { status: "anonymous" } | { status: "error" } | { status: "ready"; me: Me };
 
 /** Where each role starts: valets on their work, supervisors on Operations, admins on the Dashboard. */
-export const homeFor = (me: Me) => (me.role === "VALET" ? "/work" : isAdmin(me) ? "/dashboard" : "/operations");
+const homeFor = (me: Me) => (me.role === "VALET" ? "/work" : isAdmin(me) ? "/dashboard" : "/operations");
 
 export function App() {
   const path = usePath();
