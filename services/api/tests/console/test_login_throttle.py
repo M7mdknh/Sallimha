@@ -154,19 +154,12 @@ def test_account_under_distributed_attack_tightens_but_never_locks_owner(account
 
 
 def test_non_dev_requires_explicit_proxy_setting():
-    import os
-    import subprocess
-    import sys
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("SIMULATOR", "WHATSAPP", "SALLIMHA", "TRUSTED"))}
-    env.update({"SALLIMHA_ENV": "production", "DJANGO_SECRET_KEY": "x" * 50, "HASH_KEY": "h",
-                "FIELD_ENCRYPTION_KEY": "ZGV2LW9ubHktZmllbGQta2V5LTMyLWJ5dGVzLWxvbmc=", "WHATSAPP_APP_SECRET": "s",
-                "DATABASE_URL": "postgres://u:p@127.0.0.1:5432/x"})
-    missing = subprocess.run([sys.executable, "-c", "import sallimha.settings"], env=env, capture_output=True,
-                             text=True, check=False)
+    from tests.test_production_guards import _import_settings
+
+    missing = _import_settings(drop=["TRUSTED_PROXY_COUNT"], expr="s.TRUSTED_PROXY_COUNT", SALLIMHA_ENV="production")
     assert missing.returncode != 0 and "TRUSTED_PROXY_COUNT" in missing.stderr
-    ok = subprocess.run([sys.executable, "-c", "import sallimha.settings"], env={**env, "TRUSTED_PROXY_COUNT": "1"},
-                        capture_output=True, text=True, check=False)
-    assert ok.returncode == 0, ok.stderr
+    ok = _import_settings(expr="s.TRUSTED_PROXY_COUNT", SALLIMHA_ENV="production")
+    assert ok.returncode == 0 and ok.stdout.strip() == "1", ok.stderr
 
 
 def test_rotating_ipv6_within_64_shares_the_pair_limit(account):

@@ -8,7 +8,7 @@ from cryptography.fernet import Fernet
 
 STAGING = {
     "SALLIMHA_ENV": "staging", "DJANGO_SECRET_KEY": "s" * 20 + "placeholder-not-a-real-secret-0123456789abc",
-    "FIELD_ENCRYPTION_KEY": Fernet.generate_key().decode(), "HASH_KEY": "placeholder-hash-key",
+    "FIELD_ENCRYPTION_KEY": Fernet.generate_key().decode(), "HASH_KEY": "placeholder-hash-key-0123456789abcdef",
     "WHATSAPP_APP_SECRET": "placeholder", "DATABASE_URL": "postgres://u:p@127.0.0.1:5432/x",
     "DJANGO_ALLOWED_HOSTS": "staging.sallimha.test", "DJANGO_CSRF_TRUSTED_ORIGINS": "https://staging.sallimha.test",
     "TRUSTED_PROXY_COUNT": "1", "DJANGO_SETTINGS_MODULE": "sallimha.settings",

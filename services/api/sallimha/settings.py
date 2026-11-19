@@ -15,6 +15,35 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = BASE_DIR.parent.parent
 
+
+def _read_env_file(path: Path) -> dict[str, str]:
+    """`NAME=value` lines of a local .env (comments, blank lines, `export`, spaces and matching quotes allowed)."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return {}
+    values = {}
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, value = (part.strip() for part in line.split("=", 1))
+        name = name.removeprefix("export ").strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+            value = value[1:-1]
+        values[name] = value
+    return values
+
+
+# Local development reads the git-ignored .env (scripts/init_local_env.py creates it). Real environment variables
+# always win; staging and production never read a file (their values come from the host's secret store), and the
+# test runner never does, so a developer's .env cannot change test results.
+_LOCAL_FILE = {} if "pytest" in sys.modules else _read_env_file(
+    Path(os.environ.get("SALLIMHA_ENV_FILE") or REPO_ROOT / ".env"))
+if (os.environ.get("SALLIMHA_ENV") or _LOCAL_FILE.get("SALLIMHA_ENV")) == "local":
+    for _name, _value in _LOCAL_FILE.items():
+        os.environ.setdefault(_name, _value)
+
 # Must be named explicitly: an unset value used to fall back to "local", which would quietly enable the
 # simulator, the fake transport and the development secrets on a misconfigured server. The test runner is the
 # one exception (it always runs as "test").
@@ -23,6 +52,26 @@ ENVIRONMENT = os.environ.get("SALLIMHA_ENV") or ("test" if "pytest" in sys.modul
 if ENVIRONMENT not in ENVIRONMENTS:
     raise ImproperlyConfigured("SALLIMHA_ENV must be one of local, test, staging or production")
 IS_DEV = ENVIRONMENT in {"local", "test"}
+
+
+def _env(name: str, default: str) -> str:
+    """An optional setting. `NAME=` with nothing after it (common in .env files and secret stores) means the
+    default, never an empty path, an empty choice or a crash."""
+    return os.environ.get(name, "").strip() or default
+
+
+def _directory(name: str, default: Path) -> Path:
+    """An optional directory; a relative value is relative to the repository root, not to whichever directory the
+    process happens to start in."""
+    path = Path(_env(name, str(default)))
+    return path if path.is_absolute() else REPO_ROOT / path
+
+
+def _whole(name: str, default: str) -> int:
+    raw = _env(name, default)
+    if not raw.isdigit():
+        raise ImproperlyConfigured(f"{name} must be a whole number (0 or more), not {raw!r}")
+    return int(raw)
 
 
 def _secret(name: str, dev_default: str) -> str:
@@ -34,21 +83,55 @@ def _secret(name: str, dev_default: str) -> str:
     raise ImproperlyConfigured(f"{name} must be set outside local/test environments")
 
 
-SECRET_KEY = _secret("DJANGO_SECRET_KEY", "dev-only-insecure-secret-key-not-for-staging-or-production")
+def _list(name: str, dev_default: str) -> list[str]:
+    """A comma-separated setting. Outside local/test it must be set explicitly: a localhost default on a server
+    makes every request fail with 400 and nothing says why."""
+    raw = os.environ.get(name, "") or (dev_default if IS_DEV else "")
+    values = [v.strip() for v in raw.split(",") if v.strip()]
+    if not values:
+        raise ImproperlyConfigured(f"{name} must be set outside local/test environments (comma-separated)")
+    return values
+
+
+def _at_least(name: str, value: str, minimum: int) -> str:
+    if not IS_DEV and len(value) < minimum:
+        raise ImproperlyConfigured(f"{name} must be at least {minimum} characters outside local/test environments")
+    return value
+
+
+def _fernet_keys(name: str, keys: list[str]) -> list[str]:
+    from cryptography.fernet import Fernet
+
+    for key in keys:
+        try:
+            Fernet(key)
+        except (ValueError, TypeError) as exc:
+            raise ImproperlyConfigured(
+                f"{name} must be a Fernet key (32 bytes, urlsafe base64): generate one with "
+                "python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\"") from exc
+    return keys
+
+
+SECRET_KEY = _at_least("DJANGO_SECRET_KEY",
+                       _secret("DJANGO_SECRET_KEY", "dev-only-insecure-secret-key-not-for-staging-or-production"), 50)
 # Rotation without signing everyone out: move the old key here, remove it once sessions have turned over.
 SECRET_KEY_FALLBACKS = [k for k in os.environ.get("DJANGO_SECRET_KEY_FALLBACKS", "").split(",") if k]
 DEBUG = os.environ.get("DJANGO_DEBUG", "1" if IS_DEV else "0") == "1"
-ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
-_DEFAULT_ORIGINS = "http://localhost:5180,http://127.0.0.1:5180"
-_ORIGINS = os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", _DEFAULT_ORIGINS)
-CSRF_TRUSTED_ORIGINS = [o for o in _ORIGINS.split(",") if o]
+if DEBUG and not IS_DEV:
+    raise ImproperlyConfigured("DJANGO_DEBUG=1 is only allowed in local/test environments: debug pages expose settings")
+ALLOWED_HOSTS = _list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+CSRF_TRUSTED_ORIGINS = _list("DJANGO_CSRF_TRUSTED_ORIGINS", "http://localhost:5180,http://127.0.0.1:5180")
+if not IS_DEV and any(not o.startswith("https://") for o in CSRF_TRUSTED_ORIGINS):
+    raise ImproperlyConfigured("DJANGO_CSRF_TRUSTED_ORIGINS must list https:// origins outside local/test")
 
 # Fernet key (urlsafe base64, 32 bytes) for field encryption; HMAC key for keyed hashes.
-FIELD_ENCRYPTION_KEY = _secret("FIELD_ENCRYPTION_KEY", "ZGV2LW9ubHktZmllbGQta2V5LTMyLWJ5dGVzLWxvbmc=")
-HASH_KEY = _secret("HASH_KEY", "dev-only-hash-key")
+FIELD_ENCRYPTION_KEY = _fernet_keys(
+    "FIELD_ENCRYPTION_KEY", [_secret("FIELD_ENCRYPTION_KEY", "ZGV2LW9ubHktZmllbGQta2V5LTMyLWJ5dGVzLWxvbmc=")])[0]
+HASH_KEY = _at_least("HASH_KEY", _secret("HASH_KEY", "dev-only-hash-key"), 32)
 # Key rotation (ADR-0009, docs/runbooks/secret-rotation.md): previous keys keep old data readable and findable
 # until `manage.py rotate_keys --verify` reports nothing pending.
-FIELD_ENCRYPTION_KEYS_PREVIOUS = [k for k in os.environ.get("FIELD_ENCRYPTION_KEYS_PREVIOUS", "").split(",") if k]
+FIELD_ENCRYPTION_KEYS_PREVIOUS = _fernet_keys(
+    "FIELD_ENCRYPTION_KEYS_PREVIOUS", [k for k in os.environ.get("FIELD_ENCRYPTION_KEYS_PREVIOUS", "").split(",") if k])
 HASH_KEY_PREVIOUS = os.environ.get("HASH_KEY_PREVIOUS", "")
 
 INSTALLED_APPS = [
@@ -112,15 +195,11 @@ def _database_from_url(url: str) -> dict:
     }
 
 
-DATABASES = {
-    "default": _database_from_url(
-        os.environ.get(
-            "DATABASE_URL",
-            "postgres://sallimha:sallimha-local-only@127.0.0.1:55432/sallimha" if IS_DEV else "",
-        )
-        or "postgres://missing"
-    )
-}
+_DATABASE_URL = os.environ.get("DATABASE_URL") or (
+    "postgres://sallimha:sallimha-local-only@127.0.0.1:55432/sallimha" if IS_DEV else "")
+if not _DATABASE_URL:
+    raise ImproperlyConfigured("DATABASE_URL must be set outside local/test environments (postgres://user:pass@host/db)")
+DATABASES = {"default": _database_from_url(_DATABASE_URL)}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_PASSWORD_VALIDATORS = [
@@ -137,16 +216,17 @@ DISPLAY_TIME_ZONE = "Asia/Riyadh"
 
 STATIC_URL = "static/"
 # The built console (apps/web/dist; /app/console in the image) is served from the same origin as the API.
-CONSOLE_DIST = Path(os.environ.get("CONSOLE_DIST", str(REPO_ROOT / "apps" / "web" / "dist")))
+CONSOLE_DIST = _directory("CONSOLE_DIST", REPO_ROOT / "apps" / "web" / "dist")
 WHITENOISE_ROOT = str(CONSOLE_DIST) if CONSOLE_DIST.is_dir() else None
-MEDIA_ROOT_PRIVATE = Path(os.environ.get("MEDIA_ROOT_PRIVATE", str(REPO_ROOT / "var" / "media")))
+MEDIA_ROOT_PRIVATE = _directory("MEDIA_ROOT_PRIVATE", REPO_ROOT / "var" / "media")
 # Private evidence storage: "local" (development) or "s3" (any S3-compatible private bucket; credentials come from
 # the standard AWS_* variables or the platform's workload identity, never from source).
-MEDIA_STORAGE = os.environ.get("MEDIA_STORAGE", "local")
+MEDIA_STORAGE = _env("MEDIA_STORAGE", "local")
 MEDIA_S3_BUCKET = os.environ.get("MEDIA_S3_BUCKET", "")
 MEDIA_S3_REGION = os.environ.get("MEDIA_S3_REGION", "")
 MEDIA_S3_ENDPOINT_URL = os.environ.get("MEDIA_S3_ENDPOINT_URL", "")
-MEDIA_S3_SSE = os.environ.get("MEDIA_S3_SSE", "AES256")
+# Unset: AES256. Set to an empty value only for a provider that rejects the header (it then sends none).
+MEDIA_S3_SSE = os.environ.get("MEDIA_S3_SSE", "AES256").strip()
 # path | virtual | auto; defaults to path for custom (non-AWS) endpoints such as Oracle's S3-compatible API.
 MEDIA_S3_ADDRESSING_STYLE = os.environ.get("MEDIA_S3_ADDRESSING_STYLE", "")
 if MEDIA_STORAGE not in {"local", "s3"} or (MEDIA_STORAGE == "s3" and not MEDIA_S3_BUCKET):
@@ -168,7 +248,7 @@ X_FRAME_OPTIONS = "DENY"
 SECURE_SSL_REDIRECT = not IS_DEV
 SECURE_REDIRECT_EXEMPT = [r"^healthz$", r"^readyz$"]
 # Start small on staging; raise (e.g. 31536000) only once HTTPS is confirmed for the whole domain.
-SECURE_HSTS_SECONDS = 0 if IS_DEV else int(os.environ.get("SECURE_HSTS_SECONDS", "3600"))
+SECURE_HSTS_SECONDS = 0 if IS_DEV else _whole("SECURE_HSTS_SECONDS", "3600")
 SECURE_HSTS_INCLUDE_SUBDOMAINS = os.environ.get("SECURE_HSTS_INCLUDE_SUBDOMAINS", "0") == "1"
 SECURE_HSTS_PRELOAD = os.environ.get("SECURE_HSTS_PRELOAD", "0") == "1"
 # Cross-site requests carry the origin only (never the path, which holds ticket ids): a website-restricted Google
@@ -203,16 +283,22 @@ SPECTACULAR_SETTINGS = {
 }
 
 # WhatsApp transport. "fake" is the local simulator; its results are SIMULATED.
-WHATSAPP_TRANSPORT = os.environ.get("WHATSAPP_TRANSPORT", "fake" if IS_DEV else "cloud")
+WHATSAPP_TRANSPORT = _env("WHATSAPP_TRANSPORT", "fake" if IS_DEV else "cloud")
+if WHATSAPP_TRANSPORT not in {"cloud", "fake"}:
+    raise ImproperlyConfigured("WHATSAPP_TRANSPORT must be cloud (or fake in local/test environments)")
 WHATSAPP_APP_SECRET = _secret("WHATSAPP_APP_SECRET", "dev-only-simulator-app-secret")
 WHATSAPP_APP_SECRET_PREVIOUS = os.environ.get("WHATSAPP_APP_SECRET_PREVIOUS", "")
 WHATSAPP_ACCESS_TOKEN = os.environ.get("WHATSAPP_ACCESS_TOKEN", "")
 WHATSAPP_PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")
 WHATSAPP_VERIFY_TOKEN = os.environ.get("WHATSAPP_VERIFY_TOKEN", "")
-# Staff work in the web app; customers use WhatsApp (ADR-0011). "whatsapp" keeps the retired valet conversation.
-STAFF_CHANNEL = os.environ.get("STAFF_CHANNEL", "app")
+# Staff work in the web app; customers use WhatsApp (ADR-0011). "whatsapp" keeps the retired valet conversation for
+# its tests only (decision V1): never in staging or production.
+STAFF_CHANNEL = _env("STAFF_CHANNEL", "app")
 if STAFF_CHANNEL not in {"app", "whatsapp"}:
     raise ImproperlyConfigured("STAFF_CHANNEL must be app or whatsapp")
+if STAFF_CHANNEL == "whatsapp" and not IS_DEV:
+    raise ImproperlyConfigured("STAFF_CHANNEL=whatsapp (the retired valet WhatsApp flow, ADR-0011) is only allowed in "
+                               "local/test environments; staff use the app")
 # Parking map (ADR-0013): a browser key restricted to the staff app's sites and the Maps JavaScript API, and a Map ID
 # for advanced markers. Unset by default: the app then shows "map not configured" and keeps the text location.
 GOOGLE_MAPS_BROWSER_KEY = os.environ.get("GOOGLE_MAPS_BROWSER_KEY", "").strip()
@@ -223,16 +309,21 @@ if SIMULATOR_ENABLED and not IS_DEV:
     raise ImproperlyConfigured("SIMULATOR_ENABLED is only allowed in local/test environments")
 if WHATSAPP_TRANSPORT == "fake" and not IS_DEV:
     raise ImproperlyConfigured("WHATSAPP_TRANSPORT=fake is only allowed in local/test environments")
+# Production serves real customers: the WhatsApp sender must be complete before it starts. Staging may run with
+# WhatsApp BLOCKED (deploy_check reports it and stops a release unless --allow-blocked).
+_MISSING_SENDER = [name for name in ("WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_VERIFY_TOKEN")
+                   if not globals()[name]]
+if ENVIRONMENT == "production" and _MISSING_SENDER:
+    raise ImproperlyConfigured(f"Production needs the WhatsApp sender: set {', '.join(_MISSING_SENDER)}")
 
 WORKER_HEARTBEAT_STALE_SECONDS = 15
 # How long a message that keeps failing transiently (provider outage) stays queued before it becomes a dead letter.
-OUTBOX_TRANSIENT_RETRY_WINDOW_S = int(os.environ.get("OUTBOX_TRANSIENT_RETRY_WINDOW_S", str(6 * 60 * 60)))
+OUTBOX_TRANSIENT_RETRY_WINDOW_S = _whole("OUTBOX_TRANSIENT_RETRY_WINDOW_S", str(6 * 60 * 60))
 # Number of trusted reverse proxies appending X-Forwarded-For. Must be explicit outside local/test: a wrong
 # value makes every client look like the proxy and breaks login throttling (Security Guidance, HIGH).
-_PROXIES = os.environ.get("TRUSTED_PROXY_COUNT")
-if _PROXIES is None and not IS_DEV:
+if not _env("TRUSTED_PROXY_COUNT", "") and not IS_DEV:  # empty is not an explicit choice
     raise ImproperlyConfigured("TRUSTED_PROXY_COUNT must be set explicitly outside local/test (0 = no proxy)")
-TRUSTED_PROXY_COUNT = int(_PROXIES or "0")
+TRUSTED_PROXY_COUNT = _whole("TRUSTED_PROXY_COUNT", "0")
 # Behind TLS-terminating proxies, trust their scheme header (only they can set it: the proxy overwrites it).
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if TRUSTED_PROXY_COUNT > 0 else None
 # Preload and subdomain HSTS are domain-owner decisions (docs/decisions-needed.md), not defaults.
@@ -249,5 +340,5 @@ LOGGING = {
         }
     },
     "handlers": {"console": {"class": "logging.StreamHandler", "filters": ["mask"], "formatter": "plain"}},
-    "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
+    "root": {"handlers": ["console"], "level": _env("LOG_LEVEL", "INFO").upper()},
 }
