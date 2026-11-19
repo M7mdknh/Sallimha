@@ -19,3 +19,18 @@
 ## Evidence
 Each replay is audited (`outbox.replay`, with the previous status). Replays only affect your organisation's
 messages.
+
+## Incoming customer messages that could not be processed (technical owner)
+A customer's WhatsApp message (for example **Request my car**) is retried for about 13 minutes. If it still cannot be
+processed, the row becomes dead and the event of every active ticket the sender holds gets a critical alert:
+"A customer's message could not be processed". Meta does not send it again.
+
+1. **Supervisor:** contact the customer and act for them (for example **Request for the customer** on the ticket).
+2. **Technical owner, on the server:** find the cause in the worker log (`inbox item <id> failed`), fix it, then:
+   ```
+   manage.py inbox_dead                                     # id, kind, time, attempts, error; no numbers or text
+   manage.py inbox_dead --replay <id> --operator "your name"
+   ```
+   The worker processes it on its next pass. If the supervisor already acted for the customer, replaying a request
+   is answered with "already recorded"; it never creates a second request (one open request per ticket).
+3. Each replay is audited (`inbox.replay`, with the operator's name).

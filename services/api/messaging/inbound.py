@@ -1,5 +1,5 @@
-"""Inbox processing. Messages are handled strictly in arrival order by one worker at a time,
-so a staff member's or guest's conversation is never processed out of sequence."""
+"""Inbox processing, one worker at a time (advisory lock), in id order. A message that keeps failing waits for its
+retry while later ones go ahead, so order holds only between messages that succeed first time."""
 
 import logging
 from datetime import timedelta
@@ -12,8 +12,31 @@ from messaging.parse import Inbound, inbound_from_row
 from messaging.status import apply_status
 
 log = logging.getLogger(__name__)
-MAX_ATTEMPTS = 5
+# About 13 minutes of retries (2 s doubling to a 5-minute cap), so a short lock or database problem does not use up
+# every attempt; after that the message is DEAD, the event of the sender's ticket is alerted, and the technical owner
+# can replay it (`manage.py inbox_dead`). Meta never redelivers a webhook we acknowledged (B05-02).
+MAX_ATTEMPTS = 10
 _INBOX_LOCK = (4243, 0)
+
+
+def backoff(attempts: int) -> timedelta:
+    return timedelta(seconds=min(2**attempts, 300))
+
+
+def _alert_dead(row: WebhookInbox, inb: Inbound) -> None:
+    """A customer's message nobody will process: alert the event of every active ticket the sender holds. The alert
+    carries the inbox id only, never the number or the text."""
+    if inb.kind != "message":
+        log.error("inbox item %s (%s) is dead after %s attempts", row.id, inb.kind, row.attempts)
+        return
+    from ops.services.alerts import raise_alert
+    from ops.services.guest_identity import bindings_for_sender
+
+    bindings = list(bindings_for_sender(inb))
+    for binding in bindings:
+        raise_alert(binding.ticket.event, "guest_message_unprocessed", ticket=binding.ticket, severity="critical",
+                    dedupe_key=f"inbox-dead:{row.id}:{binding.ticket_id}", detail={"inbox_id": row.id})
+    log.error("inbox item %s is dead after %s attempts; %s ticket(s) alerted", row.id, row.attempts, len(bindings))
 
 
 def handle_message(inb: Inbound) -> None:
@@ -41,8 +64,13 @@ def _process(row: WebhookInbox, now) -> None:
         if row.attempts >= MAX_ATTEMPTS:
             row.status = WebhookInbox.Status.DEAD
         else:
-            row.next_attempt_at = now + timedelta(seconds=2**row.attempts)
+            row.next_attempt_at = now + backoff(row.attempts)
         row.save(update_fields=["attempts", "last_error", "status", "next_attempt_at"])
+        if row.status == WebhookInbox.Status.DEAD:
+            try:
+                _alert_dead(row, inb)
+            except Exception:  # noqa: BLE001 - the row is already DEAD and listed by inbox_dead; never lose that
+                log.exception("inbox item %s: could not raise the dead-message alert", row.id)
 
 
 def process_inbox(now=None, limit: int = 100) -> int:

@@ -77,3 +77,82 @@ def test_a_failing_step_does_not_stop_the_others_and_is_reported(monkeypatch):
     worker.run_once(worker_id="iso")
     assert WorkerHeartbeat.objects.get(worker_id="iso").failing_steps == ""
     assert worker_status() == "ok"
+
+
+# --- a customer's message that cannot be processed (B05-02) ---------------------------------------------------------
+
+def _fail_until_dead(monkeypatch):
+    """Fails the handler on every attempt, advancing the clock by each backoff; returns the total time to DEAD."""
+    from datetime import timedelta
+
+    from messaging import inbound
+
+    def boom(inb):
+        raise RuntimeError("handler bug")
+
+    monkeypatch.setattr(inbound, "handle_message", boom)
+    row = WebhookInbox.objects.get()
+    start = now = timezone.now()
+    while row.status != WebhookInbox.Status.DEAD:
+        inbound.process_inbox(now)
+        row.refresh_from_db()
+        now = max(now, row.next_attempt_at or now) + timedelta(milliseconds=1)
+    return row, now - start
+
+
+def test_a_failing_customer_message_is_retried_for_minutes_not_seconds(world, monkeypatch):
+    from messaging import inbound
+
+    post_inbound(build_message_payload(from_phone="+966501234567", text="request"))
+    row, took = _fail_until_dead(monkeypatch)
+    assert row.attempts == inbound.MAX_ATTEMPTS
+    assert took.total_seconds() >= 10 * 60  # a short lock or database problem does not use up every attempt
+    assert max(inbound.backoff(n).total_seconds() for n in range(1, 20)) == 300
+
+
+def test_a_customer_message_that_cannot_be_processed_alerts_the_event_of_their_ticket(world, monkeypatch):
+    from ops.models import Alert
+    from tests.factories import open_shift
+    from tests.ops.intake_helpers import park
+
+    valet = world.valets[0]
+    open_shift(world.event, valet, world.supervisor)
+    ticket = park(valet, world.event, phone="+966501234567")
+    post_inbound(build_message_payload(from_phone="+966501234567", text="request my car"))
+    row, _took = _fail_until_dead(monkeypatch)
+    alert = Alert.objects.get(kind="guest_message_unprocessed")
+    assert (alert.event_id, alert.ticket_id, alert.severity) == (world.event.id, ticket.id, "critical")
+    assert alert.detail == {"inbox_id": row.id}  # no phone number or message text in the alert
+
+
+def test_dead_inbox_rows_are_listed_and_replayed_by_the_audited_server_command(world, monkeypatch):
+    import io
+
+    from core.models import AuditEvent
+    from messaging import inbound
+
+    post_inbound(build_message_payload(from_phone="+966501234567", text="request my car"))
+    row, _took = _fail_until_dead(monkeypatch)
+    out = io.StringIO()
+    call_command("inbox_dead", stdout=out)
+    assert f"{row.id} " in out.getvalue() and "966501234567" not in out.getvalue()
+    call_command("inbox_dead", "--replay", str(row.id), "--operator", "Tech Owner", stdout=io.StringIO())
+    row.refresh_from_db()
+    assert (row.status, row.attempts) == (WebhookInbox.Status.RECEIVED, 0)
+    assert AuditEvent.objects.filter(action="inbox.replay", entity_id=row.id).exists()
+    handled = []
+    monkeypatch.setattr(inbound, "handle_message", handled.append)
+    inbound.process_inbox(timezone.now())
+    row.refresh_from_db()
+    assert row.status == WebhookInbox.Status.PROCESSED and len(handled) == 1
+
+
+def test_replaying_needs_the_operator_and_only_touches_dead_rows(world):
+    import io
+
+    post_inbound(build_message_payload(from_phone="+966501234567", text="x"))
+    row = WebhookInbox.objects.get()
+    with pytest.raises(Exception, match="operator"):
+        call_command("inbox_dead", "--replay", str(row.id), stdout=io.StringIO())
+    with pytest.raises(Exception, match="not a dead"):
+        call_command("inbox_dead", "--replay", str(row.id), "--operator", "Tech", stdout=io.StringIO())
