@@ -7,8 +7,6 @@ export type TicketDetail = Schemas["TicketDetail"];
 export type EventSummary = Schemas["EventSummary"];
 export type Me = Schemas["MeResponse"];
 export type LoginResult = Schemas["LoginResponse"];
-export type SimPhone = Schemas["SimPhone"];
-export type SimMessage = Schemas["SimMessage"];
 export type Role = Schemas["RoleEnum"];
 export type ValetWork = Schemas["ValetWork"];
 export type ValetTask = Schemas["ValetTask"];
@@ -42,7 +40,7 @@ function ensureCsrf(): Promise<void> {
   return csrfReady;
 }
 
-async function call<T>(method: string, url: string, body?: unknown, idempotencyKey?: string): Promise<T> {
+export async function call<T>(method: string, url: string, body?: unknown, idempotencyKey?: string): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (method !== "GET") {
     await ensureCsrf();
@@ -209,11 +207,4 @@ export const api = {
   whatsapp: () => call<Schemas["WhatsAppIntegration"]>("GET", "/api/integrations/whatsapp"),
   // CSV downloads are plain links (the JSON client cannot read text/csv).
   exportUrl: (eventId: number, kind: "tickets" | "guest-phones") => `/api/events/${eventId}/export/${kind}.csv`,
-  simOutage: () => call<Schemas["SimOutage"]>("GET", "/api/dev/sim/outage"),
-  setSimOutage: (down: boolean) => call<Schemas["SimOutage"]>("POST", "/api/dev/sim/outage", { down }),
-  simNextSend: (mode: "permanent" | "unknown" | "transient") =>
-    call<Schemas["SimNextSendRequest"]>("POST", "/api/dev/sim/next-send", { mode }),
-  simPhones: () => call<SimPhone[]>("GET", "/api/dev/sim/phones"),
-  simMessages: (phone: string) => call<SimMessage[]>("GET", `/api/dev/sim/messages?phone=${encodeURIComponent(phone)}`),
-  simSend: (body: Schemas["SimSendRequestRequest"]) => call<Schemas["SimSendResponse"]>("POST", "/api/dev/sim/send", body),
 };

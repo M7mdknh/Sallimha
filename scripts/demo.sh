@@ -6,7 +6,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 docker compose up -d --wait db
 (cd services/api && uv sync --frozen)
-(cd apps/web && npm ci --no-fund --no-audit && npm run build)
+# The demo includes the development simulator; production images are built without VITE_SALLIMHA_DEV_TOOLS.
+(cd apps/web && npm ci --no-fund --no-audit && VITE_SALLIMHA_DEV_TOOLS=1 npm run build)
 export DATABASE_URL="${DATABASE_URL:-postgres://sallimha:sallimha-local-only@127.0.0.1:55432/sallimha}"
 # Default: a mid-event world (tickets, requests, alerts). `make demo-clean` passes an empty SEED_ARGS for the
 # walkthrough from an empty event.

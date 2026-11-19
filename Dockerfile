@@ -10,7 +10,8 @@ COPY apps/web/package.json apps/web/package-lock.json ./
 RUN npm ci --no-fund --no-audit
 COPY apps/web/ ./
 COPY brand/ /src/brand/
-RUN npm run build
+# Production console: built without VITE_SALLIMHA_DEV_TOOLS; the check fails the image if dev tools leaked in.
+RUN npm run build && npm run check-bundle
 
 FROM python:3.14-slim AS app
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv

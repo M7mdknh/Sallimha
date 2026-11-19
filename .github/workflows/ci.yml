@@ -62,6 +62,8 @@ jobs:
           git diff --exit-code -- src/api/schema.ts
       - run: npm run typecheck
       - run: npm run build
+      - name: Production bundle has no development tools
+        run: npm run check-bundle
 
   e2e:
     needs: [backend, web]

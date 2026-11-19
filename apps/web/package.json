@@ -11,7 +11,8 @@
     "build": "vite build",
     "preview": "vite preview --port 5180 --strictPort",
     "typecheck": "tsc --noEmit",
-    "knip": "knip"
+    "knip": "knip",
+    "check-bundle": "node scripts/check-production-bundle.mjs"
   },
   "dependencies": {
     "@vis.gl/react-google-maps": "1.10.2",

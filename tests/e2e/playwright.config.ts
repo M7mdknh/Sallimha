@@ -31,6 +31,8 @@ export default defineConfig({
     {
       command: "npm run build && npm run preview",
       cwd: "../../apps/web",
+      // The tests play the customer through the development simulator, so this build includes the dev tools.
+      env: { VITE_SALLIMHA_DEV_TOOLS: "1" },
       url: webOrigin,
       reuseExistingServer: process.env.E2E_REUSE === "1",
       timeout: 180_000,

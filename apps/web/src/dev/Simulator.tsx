@@ -1,17 +1,19 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
-import { ApiError, api, type Me } from "../api/client";
+import { ApiError, type Me } from "../api/client";
 import { Icon } from "../components/Icon";
 import { Empty, Id, LoadFailed } from "../components/States";
+import { SettingsTabs } from "../pages/SettingsTabs";
 import { useT } from "../strings";
 import { usePoll } from "../usePoll";
-import { SettingsTabs } from "./SettingsTabs";
+import { devApi as api } from "./api";
+import { useDevT } from "./strings";
 
 // Development-only WhatsApp simulator. Messages go through the real webhook signature check, inbox and
 // worker, but nothing reaches a real phone. Everything on this page is SIMULATED.
 /** SIMULATED provider outage: every outgoing message fails and incoming messages stop until it is switched off. */
 function SimOutageSwitch() {
-  const { t } = useT();
+  const t = useDevT();
   const state = usePoll(api.simOutage, 5_000, []);
   if (state.data === null) return null; // never offer a switch before the provider's actual state is known
   const down = state.data.down;
@@ -28,7 +30,7 @@ function SimOutageSwitch() {
 
 /** SIMULATED: the next outgoing message fails permanently, to rehearse the failure issue and resend (ADR-0013). */
 function SimNextFailure() {
-  const { t } = useT();
+  const t = useDevT();
   const [armed, setArmed] = useState(false);
   return (
     <div className="sim-outage" role="status">
@@ -41,8 +43,9 @@ function SimNextFailure() {
   );
 }
 
-export function Simulator({ me }: { me: Me }) {
-  const { t, error } = useT();
+export default function Simulator({ me }: { me: Me }) {
+  const { error, t: common } = useT();
+  const t = useDevT();
   const phones = usePoll(api.simPhones, 3_000, []);
   const [phone, setPhone] = useState("");
   const [extra, setExtra] = useState("");
@@ -86,7 +89,7 @@ export function Simulator({ me }: { me: Me }) {
     <main className="page sim">
       <h1>{t("simulator")}</h1>
       <SettingsTabs me={me} />
-      <p className="sim-banner" role="note"><Icon name="shield" /> {t("simLabel")}</p>
+      <p className="sim-banner" role="note"><Icon name="shield" /> {common("simLabel")}</p>
       <SimOutageSwitch />
       <SimNextFailure />
       <div className="sim-grid">

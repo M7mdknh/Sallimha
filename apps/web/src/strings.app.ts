@@ -102,9 +102,6 @@ export const arApp = {
   venueCentreHint: "حيث تفتح خريطة الركن. لا يُحفظ أبدًا كمكان سيارة.",
   latitude: "خط العرض",
   longitude: "خط الطول",
-  simNextFail: "اجعل الرسالة التالية تفشل",
-  simNextFailHint: "محاكاة: الرسالة التالية إلى أي عميل تفشل نهائيًا.",
-  simNextFailArmed: "محاكاة: الرسالة التالية ستفشل.",
   // --- ADR-0013: dashboards ---
   actReceived: "سيارات استُلمت",
   actRequested: "طلبات",
@@ -365,8 +362,6 @@ export const arApp = {
   setAdvanced: "متقدم",
   setDelivery: "تسليم الرسائل",
   setIntegration: "حالة واتساب",
-  setSimulator: "محاكي واتساب (للتطوير فقط)",
-  setSimulatorHint: "أداة تطوير: تمثّل هاتف العميل. لا تصل أي رسالة إلى هاتف حقيقي.",
 } as const;
 
 export type AppKey = keyof typeof arApp;
@@ -467,9 +462,6 @@ export const enApp: Record<AppKey, string> = {
   venueCentreHint: "Where the parking map opens. Never saved as a car's position.",
   latitude: "Latitude",
   longitude: "Longitude",
-  simNextFail: "Make the next message fail",
-  simNextFailHint: "Simulated: the next message to any customer fails permanently.",
-  simNextFailArmed: "Simulated: the next message will fail.",
   // --- ADR-0013: dashboards ---
   actReceived: "Cars received",
   actRequested: "Requests",
@@ -724,6 +716,4 @@ export const enApp: Record<AppKey, string> = {
   setAdvanced: "Advanced",
   setDelivery: "Message delivery",
   setIntegration: "WhatsApp status",
-  setSimulator: "WhatsApp simulator (development only)",
-  setSimulatorHint: "A development tool that stands in for the customer's phone. No message reaches a real phone.",
 };
