@@ -22,8 +22,8 @@ class Command(BaseCommand):
                             help="exit successfully when the only problems are missing external inputs")
 
     def handle(self, *args, allow_blocked=False, **options):
-        results = [*self._config(), self._django_checks(), self._database(), self._worker(), self._media(),
-                   self._whatsapp()]
+        results = [*self._config(), self._django_checks(), self._database(), self._demo_data(), self._worker(),
+                   self._media(), self._whatsapp()]
         report = "\n".join(f"{status} {name}: {detail}" for status, name, detail in results)
         failed = any(status == "FAIL" for status, _n, _d in results)
         blocked = any(status == "BLOCKED" for status, _n, _d in results)
@@ -63,6 +63,18 @@ class Command(BaseCommand):
             return ("FAIL", "database", f"unreachable ({type(exc).__name__})")
         return ("FAIL", "database", f"{len(pending)} migrations not applied") if pending else \
             ("PASS", "database", "reachable, migrations applied")
+
+    def _demo_data(self):
+        from ops.services.demo_data import find_demo_records
+
+        try:
+            found = find_demo_records()
+        except Exception as exc:  # noqa: BLE001 - reported as a failed check (the database line says why)
+            return ("FAIL", "demo data", f"could not be checked ({type(exc).__name__})")
+        if not found.any:
+            return ("PASS", "demo data", "none found")
+        return ("FAIL", "demo data", f"{len(found.orgs)} organisation(s), {len(found.accounts)} account(s) with a "
+                                     "published demo password or second factor; see manage.py demo_data")
 
     def _worker(self):
         from core.views_health import worker_status

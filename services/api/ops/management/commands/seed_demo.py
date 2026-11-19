@@ -26,6 +26,8 @@ from ops.models import (
     Venue,
 )
 
+# Markers that `ops/services/demo_data.py` uses to find demo records in a real database; keep them in step.
+DEMO_ORG_NAME = "Sallimha demo (synthetic)"
 # Synthetic TOTP secret for the local demo only (admins must use a second factor).
 # `manage.py demo_totp admin` prints the current code. Never use this outside local/test.
 DEMO_TOTP_SECRETS = {"admin": "SALLIMHADEMOADMINXX23456"}
@@ -51,7 +53,7 @@ class Command(BaseCommand):
             from ops.services.vehicles import ensure_catalogue
 
             ensure_catalogue()  # the reset empties every table, the car catalogue included (ADR-0015)
-        org = Organization.objects.create(name="Sallimha demo (synthetic)")
+        org = Organization.objects.create(name=DEMO_ORG_NAME)
         venue = Venue.objects.create(org=org, name="قاعة العرض التجريبية", pickup_point_ar="المدخل الرئيسي",
                                      pickup_point_en="the main entrance",
                                      latitude="24.764600", longitude="46.640200")  # synthetic: central Riyadh
