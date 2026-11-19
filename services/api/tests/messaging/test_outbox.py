@@ -144,3 +144,89 @@ def test_transient_failures_keep_a_message_queued_through_a_long_outage(valet, s
     outbox.send_due(timezone.now() + timedelta(minutes=10))
     stale.refresh_from_db()
     assert stale.status == MessageOutbox.Status.DEAD and stale.failure_class == "exhausted"
+
+
+# --- the send loop (B05-01, B05-05, B05-06): one message claimed at a time, a lease that outlasts any send, a time
+# budget, and a stop between messages. Only a message actually handed to the provider can end as DELIVERY_UNKNOWN.
+
+def _guest_rows(n):
+    return [outbox.enqueue("test.note", to_phone=f"+96650123450{i}", template="guest.thanks", params={},
+                           dedupe_key=f"loop-{i}", language="en") for i in range(n)]
+
+
+class _Recorder:
+    """A transport that records sends and can run an action on a given call."""
+
+    def __init__(self, on_call=None):
+        self.calls, self.on_call = [], on_call or {}
+
+    def send(self, payload):
+        from messaging.transport import SendResult
+
+        self.calls.append(payload.outbox_id)
+        action = self.on_call.get(len(self.calls))
+        if action:
+            action()
+        return SendResult(provider_message_id=f"wamid.test-{payload.outbox_id}")
+
+
+def _statuses(rows):
+    return [MessageOutbox.objects.get(pk=r.pk).status for r in rows]
+
+
+@pytest.mark.django_db
+def test_an_error_before_a_send_returns_that_message_to_the_queue_and_the_batch_goes_on(monkeypatch):
+    rows = _guest_rows(3)
+    real = outbox.hooks.still_relevant
+
+    def flaky(row):
+        if row.pk == rows[1].pk:
+            raise RuntimeError("relevance check bug")
+        return real(row)
+
+    monkeypatch.setattr(outbox.hooks, "still_relevant", flaky)
+    monkeypatch.setattr(outbox, "get_transport", lambda: _Recorder())
+    outbox.send_due(timezone.now())
+    assert _statuses(rows) == ["SENT", "PENDING", "SENT"]  # never SENDING or DELIVERY_UNKNOWN: it was not sent
+
+
+@pytest.mark.django_db
+def test_a_stop_request_ends_the_batch_between_messages(monkeypatch):
+    from core import worker
+
+    rows = _guest_rows(3)
+    monkeypatch.setattr(outbox, "get_transport", lambda: _Recorder(on_call={1: worker.STOP.set}))
+    try:
+        assert outbox.send_due(timezone.now()) == 1
+    finally:
+        worker.STOP.clear()
+    assert _statuses(rows) == ["SENT", "PENDING", "PENDING"]
+    assert [MessageOutbox.objects.get(pk=r.pk).attempts for r in rows[1:]] == [0, 0]  # never claimed
+
+
+@pytest.mark.django_db
+def test_the_send_loop_keeps_to_its_time_budget(monkeypatch):
+    rows = _guest_rows(3)
+    monkeypatch.setattr(outbox, "SEND_BUDGET_S", 0)
+    monkeypatch.setattr(outbox, "get_transport", lambda: _Recorder())
+    assert outbox.send_due(timezone.now()) == 1
+    assert _statuses(rows) == ["SENT", "PENDING", "PENDING"]
+
+
+@pytest.mark.django_db
+def test_a_send_that_finishes_after_its_lease_was_recovered_is_still_recorded_as_sent():
+    """The provider id proves the message went out; a status callback can then find the row."""
+    (row,) = _guest_rows(1)
+    MessageOutbox.objects.filter(pk=row.pk).update(status="DELIVERY_UNKNOWN", last_error="lease expired during send")
+    now = timezone.now()
+    outbox._finish(row.pk, now, status=MessageOutbox.Status.SENT, sent_at=now, sent_via="template",
+                   provider_message_id="wamid.late")
+    row.refresh_from_db()
+    assert (row.status, row.provider_message_id) == ("SENT", "wamid.late")
+
+
+def test_a_lease_outlasts_the_longest_send_and_a_pass_stays_well_inside_the_heartbeat_threshold(settings):
+    from messaging import transport
+
+    assert outbox.LEASE.total_seconds() >= transport.SEND_TIMEOUT_S * 3
+    assert outbox.SEND_BUDGET_S + transport.SEND_TIMEOUT_S <= settings.WORKER_HEARTBEAT_STALE_SECONDS / 2

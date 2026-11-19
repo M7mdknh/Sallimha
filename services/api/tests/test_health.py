@@ -23,8 +23,9 @@ def test_readyz_503_without_worker_heartbeat(client):
 
 
 @pytest.mark.django_db
-def test_readyz_503_with_stale_heartbeat(client):
-    WorkerHeartbeat.objects.create(worker_id="w1", beat_at=timezone.now() - timedelta(seconds=30))
+def test_readyz_503_with_stale_heartbeat(client, settings):
+    WorkerHeartbeat.objects.create(
+        worker_id="w1", beat_at=timezone.now() - timedelta(seconds=settings.WORKER_HEARTBEAT_STALE_SECONDS + 1))
     response = client.get("/readyz")
     assert response.status_code == 503
     assert response.json()["worker"] == "stale"

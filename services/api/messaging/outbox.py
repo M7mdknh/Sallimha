@@ -1,6 +1,7 @@
 """Transactional outbox: enqueue inside business transactions, send outside them (ADR-0002)."""
 
 import logging
+import time
 from datetime import timedelta
 
 from django.conf import settings
@@ -8,6 +9,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from core.crypto import decrypt_text, encrypt_text, keyed_hash
+from core.worker import STOP
 from messaging import hooks
 from messaging.catalogue import button_title, render_text
 from messaging.models import Conversation, MessageOutbox
@@ -22,7 +24,12 @@ from messaging.transport import (
 log = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 6
-LEASE = timedelta(seconds=30)
+# One message is claimed at a time, just before it is sent, so the lease covers a single send (at most
+# transport.SEND_TIMEOUT_S) with a wide margin: another worker never takes a message that is still being sent (B05-01).
+LEASE = timedelta(seconds=60)
+# A pass sends for at most this long, then lets the other steps and the heartbeat run (B05-06); the rest is sent on
+# the next pass, which a NOTIFY or the poll interval starts at once.
+SEND_BUDGET_S = 10.0
 SERVICE_WINDOW = timedelta(hours=24)
 
 
@@ -129,26 +136,29 @@ def _backoff(attempts: int) -> timedelta:
     return timedelta(seconds=min(2**attempts, 300))
 
 
-def _claim(now, limit: int) -> list[MessageOutbox]:
+def _claim_one(now) -> MessageOutbox | None:
+    """Claims the next due message just before sending it. Only a claimed message can become DELIVERY_UNKNOWN, so
+    messages not yet handed to the provider stay PENDING whatever happens to this pass (B05-05)."""
     with transaction.atomic():
-        rows = list(
-            MessageOutbox.objects.select_for_update(skip_locked=True, no_key=True)
-            .filter(status=MessageOutbox.Status.PENDING, next_attempt_at__lte=now)
-            .order_by("next_attempt_at", "id")[:limit]
-        )
-        for row in rows:
-            row.status = MessageOutbox.Status.SENDING
-            row.lease_until = now + LEASE
-            row.attempts += 1
-            row.save(update_fields=["status", "lease_until", "attempts"])
-    return rows
+        row = (MessageOutbox.objects.select_for_update(skip_locked=True, no_key=True)
+               .filter(status=MessageOutbox.Status.PENDING, next_attempt_at__lte=now)
+               .order_by("next_attempt_at", "id").first())
+        if row is None:
+            return None
+        row.status = MessageOutbox.Status.SENDING
+        row.lease_until = timezone.now() + LEASE  # from the moment of this send, not the start of the pass
+        row.attempts += 1
+        row.save(update_fields=["status", "lease_until", "attempts"])
+    return row
 
 
 def _finish(row_id: int, now, **changes) -> MessageOutbox:
     with transaction.atomic():
         row = MessageOutbox.objects.select_for_update(no_key=True).get(pk=row_id)
-        if row.status != MessageOutbox.Status.SENDING:
-            return row
+        late_proof = (row.status == MessageOutbox.Status.DELIVERY_UNKNOWN and changes.get("provider_message_id")
+                      and changes.get("status") == MessageOutbox.Status.SENT)
+        if row.status != MessageOutbox.Status.SENDING and not late_proof:
+            return row  # someone else decided (an operator, or the lease ran out and nothing proves the send)
         for name, value in changes.items():
             setattr(row, name, value)
         row.lease_until = None
@@ -161,50 +171,64 @@ def _finish(row_id: int, now, **changes) -> MessageOutbox:
 
 
 def send_due(now=None, limit: int = 20) -> int:
+    """Sends due messages one at a time until none is due, `limit` were handled, the time budget is spent or the
+    worker is stopping (checked between messages, never during a send)."""
     now = now or timezone.now()
     recover_expired_leases(now)
     transport = get_transport()
-    sent = 0
-    for row in _claim(now, limit):
+    started, sent = time.monotonic(), 0
+    for _ in range(limit):
+        if STOP.is_set():
+            break
+        row = _claim_one(now)
+        if row is None:
+            break
+        sent += _send_one(row, transport, now)
+        if time.monotonic() - started >= SEND_BUDGET_S:
+            break
+    return sent
+
+
+def _send_one(row: MessageOutbox, transport, now) -> int:
+    try:
         if not hooks.still_relevant(row):
             _finish(row.id, now, status=MessageOutbox.Status.OBSOLETE, failure_class="obsolete",
                     last_error="no longer true when it could be sent")
-            continue
-        try:
-            payload = render(row, now)
-        except PermanentSendError as exc:
-            _finish(row.id, now, status=MessageOutbox.Status.DEAD, failure_class="permanent", last_error=str(exc)[:200])
-            continue
-        except Exception as exc:  # noqa: BLE001 — nothing was sent yet, so a bounded retry is safe
-            log.exception("outbox row %s failed to render", row.id)
-            dead = row.attempts >= MAX_ATTEMPTS
-            _finish(row.id, now, status=MessageOutbox.Status.DEAD if dead else MessageOutbox.Status.PENDING,
-                    next_attempt_at=now + _backoff(row.attempts), failure_class="exhausted" if dead else "",
-                    last_error=type(exc).__name__[:200])
-            continue
-        try:
-            result = transport.send(payload)
-        except TransientSendError as exc:
-            # Provider unavailable: keep the message queued (capped backoff) for the retry window rather than a fixed
-            # number of attempts, so an outage of minutes or hours does not drop it (ADR-0010).
-            if now - row.created_at >= timedelta(seconds=settings.OUTBOX_TRANSIENT_RETRY_WINDOW_S):
-                _finish(row.id, now, status=MessageOutbox.Status.DEAD, failure_class="exhausted",
-                        last_error=str(exc)[:200])
-            else:
-                _finish(row.id, now, status=MessageOutbox.Status.PENDING, next_attempt_at=now + _backoff(row.attempts),
-                        last_error=str(exc)[:200])
-        except PermanentSendError as exc:
-            _finish(row.id, now, status=MessageOutbox.Status.DEAD, failure_class="permanent", last_error=str(exc)[:200])
-        except UnknownSendOutcome as exc:
-            _finish(row.id, now, status=MessageOutbox.Status.DELIVERY_UNKNOWN, last_error=str(exc)[:200])
-        except Exception as exc:  # noqa: BLE001 — the provider may already have the message: never resend blindly
-            log.exception("outbox row %s: unexpected error during send", row.id)
-            _finish(row.id, now, status=MessageOutbox.Status.DELIVERY_UNKNOWN, last_error=type(exc).__name__[:200])
+            return 0
+        payload = render(row, now)
+    except PermanentSendError as exc:
+        _finish(row.id, now, status=MessageOutbox.Status.DEAD, failure_class="permanent", last_error=str(exc)[:200])
+        return 0
+    except Exception as exc:  # noqa: BLE001 — nothing was sent yet, so a bounded retry is safe
+        log.exception("outbox row %s failed before sending", row.id)
+        dead = row.attempts >= MAX_ATTEMPTS
+        _finish(row.id, now, status=MessageOutbox.Status.DEAD if dead else MessageOutbox.Status.PENDING,
+                next_attempt_at=now + _backoff(row.attempts), failure_class="exhausted" if dead else "",
+                last_error=type(exc).__name__[:200])
+        return 0
+    try:
+        result = transport.send(payload)
+    except TransientSendError as exc:
+        # Provider unavailable: keep the message queued (capped backoff) for the retry window rather than a fixed
+        # number of attempts, so an outage of minutes or hours does not drop it (ADR-0010).
+        if now - row.created_at >= timedelta(seconds=settings.OUTBOX_TRANSIENT_RETRY_WINDOW_S):
+            _finish(row.id, now, status=MessageOutbox.Status.DEAD, failure_class="exhausted",
+                    last_error=str(exc)[:200])
         else:
-            _finish(row.id, now, status=MessageOutbox.Status.SENT, sent_at=now, sent_via=payload.mode,
-                    provider_message_id=result.provider_message_id)
-            sent += 1
-    return sent
+            _finish(row.id, now, status=MessageOutbox.Status.PENDING, next_attempt_at=now + _backoff(row.attempts),
+                    last_error=str(exc)[:200])
+    except PermanentSendError as exc:
+        _finish(row.id, now, status=MessageOutbox.Status.DEAD, failure_class="permanent", last_error=str(exc)[:200])
+    except UnknownSendOutcome as exc:
+        _finish(row.id, now, status=MessageOutbox.Status.DELIVERY_UNKNOWN, last_error=str(exc)[:200])
+    except Exception as exc:  # noqa: BLE001 — the provider may already have the message: never resend blindly
+        log.exception("outbox row %s: unexpected error during send", row.id)
+        _finish(row.id, now, status=MessageOutbox.Status.DELIVERY_UNKNOWN, last_error=type(exc).__name__[:200])
+    else:
+        _finish(row.id, now, status=MessageOutbox.Status.SENT, sent_at=now, sent_via=payload.mode,
+                provider_message_id=result.provider_message_id)
+        return 1
+    return 0
 
 
 def supersede(*, task=None, kinds: tuple[str, ...], now=None) -> int:

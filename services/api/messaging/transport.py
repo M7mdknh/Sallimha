@@ -35,6 +35,9 @@ class TransientSendError(Exception):
     pass
 
 
+SEND_TIMEOUT_S = 10  # one Cloud API call; the outbox lease and send budget are sized from it
+
+
 class PermanentSendError(Exception):
     pass
 
@@ -117,7 +120,7 @@ class CloudApiTransport:
             headers={"Authorization": f"Bearer {settings.WHATSAPP_ACCESS_TOKEN}", "Content-Type": "application/json"},
         )
         try:
-            response = urllib.request.urlopen(request, timeout=10)  # noqa: S310
+            response = urllib.request.urlopen(request, timeout=SEND_TIMEOUT_S)  # noqa: S310
         except urllib.error.HTTPError as exc:
             if exc.code == 429 or exc.code >= 500:
                 raise TransientSendError(f"http {exc.code}") from exc
