@@ -54,3 +54,26 @@ def test_inbox_processes_in_arrival_order(world, monkeypatch):
 def test_run_worker_command_once():
     call_command("run_worker", "--once", "--id", "cmd-test")
     assert WorkerHeartbeat.objects.filter(worker_id="cmd-test").exists()
+
+
+@pytest.mark.django_db
+def test_a_failing_step_does_not_stop_the_others_and_is_reported(monkeypatch):
+    """B05-04: one poison row or bug in an early step must not stop customer messages (the outbox runs last); the
+    heartbeat names the failing step, so /readyz and Operations say "failing" instead of going quiet."""
+    from core.views_health import worker_status
+
+    later = []
+
+    def boom(now):
+        raise RuntimeError("poison row")
+
+    monkeypatch.setattr(worker, "_steps", [(10, "early", boom), (90, "late", lambda now: later.append(now) or 1)])
+    stats = worker.run_once(worker_id="iso")
+    assert later and stats == {"early": "error", "late": 1}
+    assert WorkerHeartbeat.objects.get(worker_id="iso").failing_steps == "early"
+    assert worker_status() == "failing"
+
+    monkeypatch.setattr(worker, "_steps", [(10, "early", lambda now: 0), (90, "late", lambda now: 0)])
+    worker.run_once(worker_id="iso")
+    assert WorkerHeartbeat.objects.get(worker_id="iso").failing_steps == ""
+    assert worker_status() == "ok"

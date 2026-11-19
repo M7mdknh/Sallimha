@@ -31,6 +31,8 @@ def worker_status(now=None) -> str:
         return "missing"
     if now - beat.beat_at > timedelta(seconds=settings.WORKER_HEARTBEAT_STALE_SECONDS):
         return "stale"
+    if beat.failing_steps:
+        return "failing"  # running, but a step raised in its last pass (named in the log and the heartbeat row)
     return "ok"
 
 

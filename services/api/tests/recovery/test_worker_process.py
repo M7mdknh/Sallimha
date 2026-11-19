@@ -76,3 +76,22 @@ def test_killed_worker_recovers_work_from_stored_state():
     finally:
         worker.send_signal(signal.SIGTERM)  # graceful stop
         assert worker.wait(timeout=10) == 0
+
+
+def test_a_worker_stuck_in_its_failure_loop_still_stops_on_sigterm():
+    """B05-18: the error path waited with sigtimedwait, which consumes SIGTERM without running the handler, so a
+    worker that kept failing (database down) ignored every stop until the platform killed it."""
+    # Nothing listens on port 1, so every pass fails at once and the worker sits in its error path.
+    env = {**os.environ, "DATABASE_URL": "postgres://nobody:nothing@127.0.0.1:1/none",
+           "SALLIMHA_ENV": "test", "WHATSAPP_TRANSPORT": "fake"}
+    proc = subprocess.Popen([sys.executable, "manage.py", "run_worker", "--poll", "0.2", "--id", "stuck"],
+                            env=env, cwd=os.getcwd(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(3)  # several failed passes; it is now waiting in the error path
+        assert proc.poll() is None, "the worker should keep retrying, not exit, while the database is down"
+        proc.send_signal(signal.SIGTERM)
+        assert proc.wait(timeout=5) == 0
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=5)

@@ -4,6 +4,7 @@ from django.db import models
 class WorkerHeartbeat(models.Model):
     worker_id = models.CharField(max_length=64, unique=True)
     beat_at = models.DateTimeField()
+    failing_steps = models.CharField(max_length=200, blank=True, default="")  # steps that raised in the last pass
 
 
 class AuditEvent(models.Model):

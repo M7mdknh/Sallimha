@@ -8218,12 +8218,14 @@ components:
     WorkerEnum:
       enum:
       - ok
+      - failing
       - stale
       - missing
       - unknown
       type: string
       description: |-
         * `ok` - ok
+        * `failing` - failing
         * `stale` - stale
         * `missing` - missing
         * `unknown` - unknown

@@ -3062,12 +3062,13 @@ export interface components {
         WhatsAppStatusEnum: "simulated" | "configured" | "not_configured" | "degraded";
         /**
          * @description * `ok` - ok
+         *     * `failing` - failing
          *     * `stale` - stale
          *     * `missing` - missing
          *     * `unknown` - unknown
          * @enum {string}
          */
-        WorkerEnum: "ok" | "stale" | "missing" | "unknown";
+        WorkerEnum: "ok" | "failing" | "stale" | "missing" | "unknown";
         ZoneOut: {
             code: string;
             label_ar: string;

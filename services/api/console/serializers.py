@@ -80,7 +80,7 @@ class EventBrief(serializers.Serializer):
 
 
 class Health(serializers.Serializer):
-    worker = serializers.ChoiceField(choices=["ok", "stale", "missing", "unknown"])
+    worker = serializers.ChoiceField(choices=["ok", "failing", "stale", "missing", "unknown"])
     whatsapp = serializers.ChoiceField(choices=WHATSAPP_STATUSES)
 
 
