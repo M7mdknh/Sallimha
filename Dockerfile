@@ -25,5 +25,5 @@ COPY --from=console /src/apps/web/dist /app/console
 RUN useradd --system --uid 10001 --home /app sallimha && chown -R sallimha /app
 USER sallimha
 EXPOSE 8000
-CMD ["gunicorn", "sallimha.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "30", \
-     "--access-logfile", "-"]
+# Bind, workers, timeouts, graceful shutdown and the access-log format (no query strings): gunicorn.conf.py.
+CMD ["gunicorn", "--config", "gunicorn.conf.py", "sallimha.wsgi:application"]
