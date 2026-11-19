@@ -76,3 +76,35 @@ Newest last. Every line records something that actually happened, with evidence.
 - Backend suite after these changes: **715 passed, 0 failed**; Ruff clean; `tsc` clean; Knip clean.
 - An attempt to delete and regenerate the freshly created `.env` was refused by the permission classifier; the file
   was left as created and the settings were changed instead (relative paths resolve against the repository root).
+
+## 2026-11-19: batches B03 and B07 returned
+| batch | files | critical | high | medium | low | report |
+|---|---|---|---|---|---|---|
+| B03 migrations (code-reviewer; report saved by the coordinator from its reply) | 26 | 0 | 1 | 4 | 4 | B03-migrations.md |
+| B07 frontend pages (+ dev tools, bundle check) | 37 | 0 | 0 | 7 | 9 | B07-frontend-pages.md |
+- B07 confirmed: no dev tools in the production bundle, no unsafe HTML or open redirect, admin pages refused by the
+  server, no credential reaches the browser, only the three ADR-0011 roles, no collection code.
+- B03-01 is the same defect as B05-23 (audit TRUNCATE).
+
+## 2026-11-19: fixes committed (each red first; suite green after each)
+| commit | finding(s) | what |
+|---|---|---|
+| 6d1c84f | B06-01..04, 08, 10, 14 | settings fail closed; empty values mean the default; retired channel refused when deployed |
+| fd1b897 | B06-06 | dev tools out of the production bundle; `check-bundle` in CI and the image |
+| 006b9d4 | B06-05 | `bootstrap_site`; demo-data detection in `deploy_check`; `demo_data` command |
+| 40e00e8 | B06-13 = B05-13 | gunicorn access log without query strings or referrers |
+| 97b0cbc | B06-07 | `.env.example` rewritten; `init_local_env.py` |
+| 89539a1 | B02-16 (high) | releasing an unclaimed car refuses an active hold |
+| 880de2f | B01-02 | `place_hold` locks the ticket and refuses a car that has gone |
+| 2be7723 | B05-03 (high) | template variables in the documented order (jsonb reordered `guest.ticket`) |
+| b1c2add | B03-01 = B05-23 (high) | audit TRUNCATE refused on deployed connections; `?sslmode=` reaches the driver (new) |
+| bf58b6d | B05-04, B05-18 | worker steps isolated and reported as "failing"; SIGTERM honoured in the failure loop |
+| f364c7b | B05-01 (high), B05-05, B05-06 | outbox claims one message at a time; lease 60 s; 10 s budget; stop between messages |
+| 39462c8 | B05-02 (high) | dead customer messages: longer backoff, critical alert, audited `inbox_dead` replay |
+- **Ruling (B05-02):** replay is a server command for the technical owner, not a console screen — the alert tells the
+  supervisor to contact the customer and act for them at once; a console replay screen would add a new admin
+  surface. Cost if wrong: replays need someone with server access.
+- **Ruling (worker/outbox):** heartbeat stale threshold raised from 15 s to 60 s, justified by the new 10 s send
+  budget plus one in-flight send (guard test). Cost if wrong: a dead worker is noticed up to 45 s later.
+- Full backend suite after f364c7b: 738 passed, 0 failed; retired-flow suite 89 passed. Restore rehearsal: all PASS
+  (now also checks the TRUNCATE trigger).

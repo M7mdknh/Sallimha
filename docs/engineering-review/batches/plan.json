@@ -134,7 +134,6 @@
   "apps/web/src/pages/Report.tsx",
   "apps/web/src/pages/Settings.tsx",
   "apps/web/src/pages/SettingsTabs.tsx",
-  "apps/web/src/pages/Simulator.tsx",
   "apps/web/src/pages/Staff.tsx",
   "apps/web/src/pages/Team.tsx",
   "apps/web/src/router.ts",
@@ -143,7 +142,12 @@
   "apps/web/src/usePoll.ts",
   "apps/web/src/venueTime.ts",
   "apps/web/tsconfig.json",
-  "apps/web/vite.config.ts"
+  "apps/web/vite.config.ts",
+  "apps/web/src/dev/Simulator.tsx",
+  "apps/web/src/dev/api.ts",
+  "apps/web/src/dev/strings.ts",
+  "apps/web/src/dev/tools.d.ts",
+  "apps/web/scripts/check-production-bundle.mjs"
  ],
  "B08-frontend-components": [
   "apps/web/src/components/ActivityChart.tsx",
@@ -403,5 +407,16 @@
   "tests/e2e/roles.spec.ts",
   "tests/e2e/valet-app.spec.ts",
   "tests/e2e/zoom.spec.ts"
+ ],
+ "B12-review-additions": [
+  "services/api/ops/services/bootstrap.py",
+  "services/api/ops/management/commands/bootstrap_site.py",
+  "services/api/ops/services/demo_data.py",
+  "services/api/ops/management/commands/demo_data.py",
+  "services/api/gunicorn.conf.py",
+  "scripts/init_local_env.py",
+  "services/api/tests/ops/test_bootstrap.py",
+  "services/api/tests/ops/test_demo_data.py",
+  "services/api/tests/staging/test_gunicorn_config.py"
  ]
 }
