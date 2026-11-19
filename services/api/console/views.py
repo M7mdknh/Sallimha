@@ -23,6 +23,7 @@ from console.common import (
     domain_response,
     events_for,
     idempotent_post,
+    open_first,
     out,
     scoped_event,
     scoped_ticket,
@@ -108,7 +109,7 @@ def me(request):
 @permission_classes([IsConsoleStaff])
 def events(request):
     actor = actor_of(request)
-    rows = events_for(actor).select_related("venue").order_by("status", "-starts_at")
+    rows = open_first(events_for(actor).select_related("venue"))
     return out(s.EventSummary, [{"id": e.id, "name": e.name, "venue": e.venue.name, "status": e.status,
                                  "starts_at": e.starts_at, "time_zone": e.venue.timezone} for e in rows])
 

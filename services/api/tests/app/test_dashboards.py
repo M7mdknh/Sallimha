@@ -53,3 +53,16 @@ def test_no_activity_gives_an_empty_series_not_zeros(ops):
     board = login_as(ops.admin).get("/api/dashboard", {"event": ops.event.id}).json()
     assert board["activity"] == []
     assert board["event"]["period"]["start"] is not None
+
+
+def test_the_dashboard_opens_on_the_open_operation_even_after_a_later_closed_one(ops):
+    """B04-02: "CLOSED" sorts before "OPEN", so ordering by status showed a closed operation's numbers as if live."""
+    from ops.models import Event
+    from tests.factories import make_event
+
+    closed = make_event(venue=ops.event.venue, name="Earlier tonight (closed)")
+    Event.objects.filter(pk=closed.pk).update(status=Event.Status.CLOSED, starts_at=timezone.now(),
+                                              ends_at=timezone.now())
+    admin = login_as(ops.manager)
+    assert admin.get("/api/dashboard").json()["event"]["id"] == ops.event.id
+    assert [e["status"] for e in admin.get("/api/events/").json()][0] == "OPEN"

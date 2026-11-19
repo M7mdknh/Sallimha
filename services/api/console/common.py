@@ -72,6 +72,14 @@ def events_for(actor):
     return qs.filter(id__in=EventAssignment.objects.filter(staff=actor).values("event_id"))
 
 
+def open_first(events):
+    """Open operations first, then the most recent: ordering by the status text put "CLOSED" before "OPEN" (B04-02)."""
+    from django.db.models import Case, IntegerField, Value, When
+
+    return events.order_by(Case(When(status=Event.Status.OPEN, then=Value(0)), default=Value(1),
+                                output_field=IntegerField()), "-starts_at")
+
+
 def scoped_event(actor, event_id) -> Event:
     event = events_for(actor).filter(pk=event_id).first()
     if event is None:

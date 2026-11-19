@@ -204,7 +204,7 @@ class StaffTeam(Command):
 @permission_classes([IsConsoleStaff])
 @domain_response
 def dashboard(request):
-    from console.common import events_for
+    from console.common import events_for, open_first
 
     actor = actor_of(request)
     require(actor, Role.ADMIN)
@@ -212,7 +212,7 @@ def dashboard(request):
     if event_id and event_id.isdigit():
         event = scoped_event(actor, int(event_id))
     else:
-        event = events_for(actor).select_related("venue").order_by("status", "-starts_at").first()
+        event = open_first(events_for(actor).select_related("venue")).first()
         if event is None:
             raise Http404
     return out(s.Dashboard, reports.dashboard(actor, event, timezone.now()))
