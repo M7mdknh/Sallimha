@@ -8,7 +8,7 @@ from core.audit import audit
 from core.errors import DomainError
 from ops.models import OPEN_REQUEST_STATES, CarryoverCase, KeyOccupancy, Role, Ticket
 from ops.permissions import actor_label, require
-from ops.services import tokens
+from ops.services import holds, tokens
 from ops.services.alerts import raise_alert
 
 
@@ -64,6 +64,12 @@ def release_carryover(actor, case, method: str, note: str, now=None) -> Carryove
         case = CarryoverCase.objects.select_for_update(no_key=True).get(pk=case.pk)
         if case.status != CarryoverCase.Status.APPROVED:
             raise DomainError("invalid_state")
+        # Every release takes the car and key off the venue's board: an active hold is cleared first, with its own
+        # reason, never bypassed (B02-16). Checked under the ticket lock, which place_hold also takes.
+        if holds.handover_blocked(ticket):
+            raise DomainError("handover_blocked")
+        if ticket.id in holds.dispatch_blocked_ticket_ids(ticket.event):
+            raise DomainError("hold_active")
         KeyOccupancy.objects.filter(ticket=ticket, released_at__isnull=True).update(
             released_at=now, released_by=actor, release_reason="carryover_release")
         case.status = CarryoverCase.Status.RELEASED

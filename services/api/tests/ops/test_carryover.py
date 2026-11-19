@@ -54,6 +54,34 @@ def test_key_hook_reserved_across_events_until_explicit_release(ops):
     intake.complete_parking(v, other, 41)
 
 
+@pytest.mark.parametrize(("handover", "dispatch", "method", "code"), [
+    (True, False, "collected_verified", "handover_blocked"),
+    (True, False, "moved_to_storage", "handover_blocked"),
+    (False, True, "moved_to_storage", "hold_active"),
+    (False, True, "other", "hold_active"),
+])
+def test_a_safety_hold_blocks_releasing_an_unclaimed_car_until_it_is_cleared(ops, handover, dispatch, method, code):
+    """B02-16: a release takes the car and key off the venue's board, so it never bypasses an active hold; the admin
+    clears the hold first, with a reason (holds are never bypassed: SYSTEM_OVERVIEW §4)."""
+    from ops.services import holds
+
+    ticket = park(ops.valets[0], ops.event, hook=44)
+    case = carryover.approve_unclaimed(ops.manager, carryover.propose_unclaimed(ops.supervisor, ticket,
+                                                                               custodian="Security", plan="Hold"))
+    hold = holds.place_hold(ops.supervisor, ticket, "Identity dispute", blocks_dispatch=dispatch,
+                            blocks_handover=handover)
+    with pytest.raises(DomainError) as err:
+        carryover.release_carryover(ops.manager, case, method, "Owner showed ID")
+    assert err.value.code == code
+    case.refresh_from_db()
+    assert case.status == CarryoverCase.Status.APPROVED
+    assert KeyOccupancy.objects.filter(ticket=ticket, released_at__isnull=True).exists()  # the key stays reserved
+    holds.clear_hold(ops.supervisor, hold, "Identity confirmed with the police report")
+    carryover.release_carryover(ops.manager, case, method, "Owner showed ID")
+    case.refresh_from_db()
+    assert case.status == CarryoverCase.Status.RELEASED
+
+
 def test_event_close_refused_with_open_custody(ops):
     park(ops.valets[0], ops.event)
     with pytest.raises(DomainError) as err:
