@@ -26,7 +26,7 @@ def test_button_titles_fit_whatsapp_limit(key):
 
 
 def _payload(mode, buttons):
-    return OutboundPayload(outbox_id=1, to_phone="+966501234567", mode=mode, template="valet.offer", language="ar",
+    return OutboundPayload(outbox_id=1, to_phone="+966501234567", mode=mode, template="guest.parked", language="ar",
                            text="body", params={"ticket": "#024"}, buttons=buttons)
 
 
@@ -48,3 +48,66 @@ def test_cloud_template_request_carries_quick_reply_payloads():
 
 def test_cloud_plain_text_without_buttons():
     assert build_cloud_request(_payload("session", []))["type"] == "text"
+
+
+DOC = __import__("pathlib").Path(__file__).resolve().parents[4] / "docs" / "staging" / "whatsapp-onboarding.md"
+
+
+def _documented_variables() -> dict[str, tuple[str, ...]]:
+    """The template inventory the owner submits to Meta: `{{1}}, {{2}}…` are the variables in the order listed."""
+    rows = {}
+    for line in DOC.read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 4 and cells[0].startswith("`guest_"):
+            names = cells[2]
+            rows[cells[0].strip("`").replace("_", ".", 1)] = () if names == "—" else tuple(
+                n.strip() for n in names.split(","))
+    return rows
+
+
+def test_the_code_sends_template_variables_in_the_documented_order():
+    from messaging.catalogue import TEMPLATE_PARAMS
+
+    documented = _documented_variables()
+    assert documented, "the template inventory table was not found in the onboarding guide"
+    assert TEMPLATE_PARAMS == documented
+    for name, variables in TEMPLATE_PARAMS.items():
+        for language in ("ar", "en"):
+            assert _fields(MESSAGES[name][language]) == set(variables), (name, language)
+
+
+@pytest.mark.django_db
+def test_template_variables_keep_their_order_after_the_database_round_trip():
+    """B05-03: params are stored as jsonb, which returns keys shortest first ({"ticket", "venue"} comes back as venue,
+    ticket). The Cloud request must follow the template's declared order, not the stored key order."""
+    from django.utils import timezone
+
+    from messaging.models import MessageOutbox
+    from messaging.outbox import enqueue, render
+
+    enqueue("guest.ticket", to_phone="+966501234567", template="guest.ticket",
+            params={"ticket": "#012", "venue": "Main Hall"}, dedupe_key="order-test", language="ar")
+    row = MessageOutbox.objects.get(dedupe_key="order-test")
+    assert list(row.params) == ["venue", "ticket"]  # what PostgreSQL actually returns
+    payload = render(row, timezone.now())
+    assert payload.mode == "template"  # first message: no customer service window
+    body = build_cloud_request(payload)["template"]["components"][0]
+    assert [p["text"] for p in body["parameters"]] == ["#012", "Main Hall"]
+
+
+def test_a_template_without_a_declared_order_is_never_sent_with_guessed_variables():
+    from messaging.transport import PermanentSendError
+
+    with pytest.raises(PermanentSendError, match="no declared variable order"):
+        build_cloud_request(OutboundPayload(outbox_id=1, to_phone="+966501234567", mode="template",
+                                            template="valet.offer", language="ar", text="body",
+                                            params={"ticket": "#024"}, buttons=[]))
+
+
+def test_a_missing_template_variable_is_refused_not_sent_blank():
+    from messaging.transport import PermanentSendError
+
+    with pytest.raises(PermanentSendError, match="venue"):
+        build_cloud_request(OutboundPayload(outbox_id=1, to_phone="+966501234567", mode="template",
+                                            template="guest.ticket", language="ar", text="body",
+                                            params={"ticket": "#024"}, buttons=[]))

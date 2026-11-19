@@ -78,8 +78,16 @@ def build_cloud_request(payload: OutboundPayload, template_name: str | None = No
     """Cloud API request body (shapes per docs/11). Interactive replies: ≤3 buttons, titles ≤20 chars."""
     base = {"messaging_product": "whatsapp", "recipient_type": "individual", "to": payload.to_phone.lstrip("+")}
     if payload.mode == "template":
-        components = [{"type": "body", "parameters": [{"type": "text", "text": str(v)}
-                                                      for v in payload.params.values()]}]
+        from messaging.catalogue import TEMPLATE_PARAMS
+
+        order = TEMPLATE_PARAMS.get(payload.template)
+        if order is None:
+            raise PermanentSendError(f"{payload.template}: no declared variable order for an approved template")
+        missing = [name for name in order if name not in payload.params]
+        if missing:
+            raise PermanentSendError(f"{payload.template}: missing template variables {', '.join(missing)}")
+        components = [{"type": "body", "parameters": [{"type": "text", "text": str(payload.params[name])}
+                                                      for name in order]}] if order else []
         components += [
             {"type": "button", "sub_type": "quick_reply", "index": str(i),
              "parameters": [{"type": "payload", "payload": button_payload}]}

@@ -247,6 +247,20 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
 }
 
+# Approved WhatsApp templates and their variables in `{{1}}, {{2}}…` order: the inventory the owner submits to Meta
+# (docs/staging/whatsapp-onboarding.md, section C; a test keeps the two identical). The stored params are jsonb, which
+# does not keep key order, so the Cloud request is built from this list, never from the stored order (B05-03).
+TEMPLATE_PARAMS: dict[str, tuple[str, ...]] = {
+    "guest.ticket": ("ticket", "venue"),
+    "guest.parked": ("ticket",),
+    "guest.car_ready": ("ticket", "pickup_point"),
+    "guest.ready": ("code", "pickup_point"),
+    "guest.accepted": (),
+    "guest.delivered": (),
+    "guest.withdrawn": ("ticket",),
+    "guest.cancelled": ("ticket",),
+}
+
 BUTTONS: dict[str, dict[str, str]] = {
     "request_car": {"ar": "اطلب سيارتي", "en": "Request my car"},
     "rate_excellent": {"ar": "ممتازة", "en": "Excellent"},
