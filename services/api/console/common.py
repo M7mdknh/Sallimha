@@ -42,27 +42,41 @@ def session_staff(request):
     return staff
 
 
-class IsSignedInStaff(BasePermission):
+class _StaffPermission(BasePermission):
+    """Refusals carry a code the app acts on (B04-03): `not_signed_in` (DRF's own, no session), `session_ended` (a
+    session that is no longer valid: role change, deactivation, reset, admin without the second factor) and
+    `not_permitted` (a valid session without the role)."""
+
+    def allowed(self, staff) -> bool:
+        return True
+
+    def has_permission(self, request, view):
+        staff = session_staff(request)
+        if staff is None:
+            self.code = "session_ended"
+            return False
+        if not self.allowed(staff):
+            self.code = "not_permitted"
+            return False
+        return True
+
+
+class IsSignedInStaff(_StaffPermission):
     """Any role: only for what every signed-in person needs (who am I)."""
 
-    def has_permission(self, request, view):
-        return session_staff(request) is not None
 
-
-class IsConsoleStaff(BasePermission):
+class IsConsoleStaff(_StaffPermission):
     """Supervisors and admins. A valet account never passes: valets use the valet endpoints only (ADR-0011)."""
 
-    def has_permission(self, request, view):
-        staff = session_staff(request)
-        return staff is not None and ROLE_RANK[staff.role] >= ROLE_RANK[Role.SUPERVISOR]
+    def allowed(self, staff) -> bool:
+        return ROLE_RANK[staff.role] >= ROLE_RANK[Role.SUPERVISOR]
 
 
-class IsValet(BasePermission):
+class IsValet(_StaffPermission):
     """The valet app: valets only, so a console account cannot quietly take a valet's task."""
 
-    def has_permission(self, request, view):
-        staff = session_staff(request)
-        return staff is not None and staff.role == Role.VALET
+    def allowed(self, staff) -> bool:
+        return staff.role == Role.VALET
 
 
 def events_for(actor):
