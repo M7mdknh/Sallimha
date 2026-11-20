@@ -111,6 +111,9 @@ function VenueZones({ disabled }: { disabled: boolean }) {
 
 /** Where the parking map opens for each venue (ADR-0013): shown as "venue centre — not the car", never saved as a car's
  *  position. Decimal degrees, e.g. 24.7646 and 46.6402. */
+/** A typed coordinate: a finite number, never a blank field read as 0. */
+const isCoordinate = (v: string) => v.trim() !== "" && Number.isFinite(Number(v.trim()));
+
 function VenueCentres({ disabled }: { disabled: boolean }) {
   const { t } = useT();
   const venues = usePoll(api.venues, 60_000, []);
@@ -130,7 +133,7 @@ function VenueCentres({ disabled }: { disabled: boolean }) {
                 <li key={v.id} className="row">
                   <form className="inline-form" onSubmit={(e) => {
                     e.preventDefault();
-                    void run((key) => api.venueCentre(v.id, { lat: Number(value.lat), lng: Number(value.lng) }, key),
+                    void run((key) => api.venueCentre(v.id, { lat: Number(value.lat.trim()), lng: Number(value.lng.trim()) }, key),
                       () => void venues.refresh());
                   }}>
                     <span className="row-title">{v.name}</span>
@@ -138,7 +141,9 @@ function VenueCentres({ disabled }: { disabled: boolean }) {
                       <input dir="ltr" inputMode="decimal" value={value.lat} onChange={(e) => set({ lat: e.target.value })} /></label>
                     <label className="field"><span>{t("longitude")}</span>
                       <input dir="ltr" inputMode="decimal" value={value.lng} onChange={(e) => set({ lng: e.target.value })} /></label>
-                    <button type="submit" className="btn btn-secondary" data-mutation disabled={disabled || busy}>{t("save")}</button>
+                    {/* Both coordinates must be typed: Number("") is 0, which put a venue at (0, 0) (B07-07). */}
+                    <button type="submit" className="btn btn-secondary" data-mutation
+                      disabled={disabled || busy || !isCoordinate(value.lat) || !isCoordinate(value.lng)}>{t("save")}</button>
                   </form>
                 </li>
               );

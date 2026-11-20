@@ -20,8 +20,9 @@ function NumberGroup({ title, hint, prefix, values, extra, disabled, save, child
   const { run, busy, problem, done, setProblem } = useCommand();
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const parsed = Object.entries(draft).map(([k, v]) => [k, Number(v)] as const);
-    if (parsed.some(([, v]) => !Number.isInteger(v) || v < 0)) return setProblem(t("error_invalid_setting"));
+    // A cleared field is not 0: for retention 0 means "never delete", so a blank must be refused, not saved (B07-07).
+    if (Object.values(draft).some((v) => !/^\d+$/.test(v.trim()))) return setProblem(t("error_invalid_setting"));
+    const parsed = Object.entries(draft).map(([k, v]) => [k, Number(v.trim())] as const);
     const changed = Object.fromEntries(parsed.filter(([k, v]) => values[k] !== v));
     if (Object.keys(changed).length) await run((key) => save(changed, key));
   }

@@ -34,10 +34,31 @@ function cookie(name: string): string {
 }
 
 let csrfReady: Promise<void> | null = null;
+/** Gets the CSRF cookie once. A failure is not remembered (B07-05): the next command asks again, and it is reported
+ *  as the offline or unavailable state rather than a generic error. */
 function ensureCsrf(): Promise<void> {
   if (cookie("csrftoken")) return Promise.resolve();
-  csrfReady ??= fetch("/api/auth/csrf", { credentials: "same-origin" }).then(() => undefined);
+  csrfReady ??= fetch("/api/auth/csrf", { credentials: "same-origin" })
+    .then((response) => {
+      if (!cookie("csrftoken")) {
+        throw new ApiError(response.status, response.status >= 500 ? "service_unavailable" : "generic");
+      }
+    })
+    .catch((err) => {
+      csrfReady = null;
+      throw err instanceof ApiError ? err : new ApiError(0, "offline");
+    });
   return csrfReady;
+}
+
+/** Fired when a request is refused as not signed in or not allowed (401/403). The app then asks once who is signed
+ *  in, and returns to the sign-in page if the session has ended (B07-04, B08-01). */
+export const SESSION_CHECK_EVENT = "sallimha:session-check";
+
+function refused(status: number, url: string) {
+  if ((status === 401 || status === 403) && !url.startsWith("/api/auth/")) {
+    window.dispatchEvent(new Event(SESSION_CHECK_EVENT));
+  }
 }
 
 export async function call<T>(method: string, url: string, body?: unknown, idempotencyKey?: string): Promise<T> {
@@ -61,6 +82,7 @@ export async function call<T>(method: string, url: string, body?: unknown, idemp
   }
   const data = response.headers.get("content-type")?.includes("json") ? await response.json() : null;
   if (!response.ok) {
+    refused(response.status, url);
     throw new ApiError(response.status, data?.code ?? (response.status === 404 ? "not_found" : "generic"), data?.fields,
       data ?? {});
   }
@@ -78,7 +100,10 @@ async function callForm<T>(url: string, form: FormData, idempotencyKey: string):
     throw new ApiError(0, "offline");
   }
   const data = response.headers.get("content-type")?.includes("json") ? await response.json() : null;
-  if (!response.ok) throw new ApiError(response.status, data?.code ?? "generic", data?.fields);
+  if (!response.ok) {
+    refused(response.status, url);
+    throw new ApiError(response.status, data?.code ?? "generic", data?.fields);
+  }
   return data as T;
 }
 
