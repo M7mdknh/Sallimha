@@ -263,7 +263,7 @@ export function Live({ me, eventId, ticketId }: { me: Me; eventId: number; ticke
 
         <aside className="live-side">
           {ticketId ? (
-            <TicketPanel ticketId={ticketId} eventId={eventId} team={snapshot.team} disabled={disabled}
+            <TicketPanel key={ticketId} ticketId={ticketId} eventId={eventId} team={snapshot.team} disabled={disabled}
               onClose={() => navigate(`/events/${eventId}`)} onChanged={refresh} />
           ) : <p className="select-hint muted">{t("selectCar")}</p>}
         </aside>
