@@ -195,3 +195,16 @@ def test_the_development_values_in_the_source_are_refused_when_deployed(name):
     value = settings.DEV_ONLY_VALUES[name]
     result = _import_settings(SALLIMHA_ENV="staging", **{name: value})
     assert result.returncode != 0 and f"{name} is the development value" in result.stderr
+
+
+def test_the_demo_reset_refuses_a_database_that_is_not_on_this_machine(db):
+    """B12-08: `seed_demo --reset` empties every table; with a local .env it must never reach a remote database."""
+    from django.db import connection
+
+    host = connection.settings_dict["HOST"]
+    connection.settings_dict["HOST"] = "db.example.test"
+    try:
+        with pytest.raises(CommandError, match="this machine"):
+            call_command("seed_demo", "--reset")
+    finally:
+        connection.settings_dict["HOST"] = host

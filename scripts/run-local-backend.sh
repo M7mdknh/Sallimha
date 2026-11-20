@@ -4,6 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/../services/api"
 export SALLIMHA_ENV="${SALLIMHA_ENV:-local}" SIMULATOR_ENABLED=1 WHATSAPP_TRANSPORT=fake
+# The local Docker database unless the caller chose another; set here so a DATABASE_URL in .env never decides
+# which database `seed_demo --reset` empties (seed_demo also refuses a database not on this machine).
+export DATABASE_URL="${DATABASE_URL:-postgres://sallimha:sallimha-local-only@127.0.0.1:55432/sallimha}"
 # With SALLIMHA_ENV=local the API reads the git-ignored .env itself (sallimha/settings.py: never over a variable
 # set here, never under pytest). The Playwright suite runs with SALLIMHA_ENV=test, so it never reads .env and
 # never calls Google.

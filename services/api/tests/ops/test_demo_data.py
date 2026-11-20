@@ -90,3 +90,26 @@ def test_deploy_check_fails_while_demo_data_is_present(db):
     status, name, detail = Command()._demo_data()
     assert (status, name) == ("FAIL", "demo data")
     assert "1 organisation" in detail and "5 account" in detail and "manage.py demo_data" in detail
+
+
+def test_the_published_demo_second_factor_alone_is_enough_to_report_an_account(db):
+    call_command("seed_demo", stdout=io.StringIO())
+    admin = Staff.objects.get(user__username="admin")
+    admin.user.set_password(PASSWORD)
+    admin.user.save()
+    assert admin.id in demo_data.find_demo_records().accounts  # its password changed, its demo factor did not
+
+
+def test_disabling_ends_sessions_setup_codes_and_the_auth_account(db):
+    from ops.models import AccountSetup
+
+    call_command("seed_demo", stdout=io.StringIO())
+    valet = Staff.objects.get(user__username="+966550000101")
+    epoch = valet.session_epoch
+    admin = Staff.objects.get(user__username="admin")
+    staffdir.issue_setup_code(admin, valet)
+    demo_data.disable_demo_sign_ins("Tech Owner")
+    valet.refresh_from_db()
+    valet.user.refresh_from_db()
+    assert valet.session_epoch == epoch + 1 and not valet.user.is_active
+    assert not AccountSetup.objects.filter(staff=valet, used_at__isnull=True, revoked_at__isnull=True).exists()

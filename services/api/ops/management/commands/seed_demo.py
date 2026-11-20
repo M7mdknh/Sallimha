@@ -49,6 +49,12 @@ class Command(BaseCommand):
         if not settings.IS_DEV:
             raise CommandError("seed_demo is only allowed in local/test environments")
         if reset:
+            from django.db import connection
+
+            host = connection.settings_dict.get("HOST") or ""
+            if host not in {"", "localhost", "127.0.0.1", "::1"}:
+                # `--reset` empties every table. A local .env can point DATABASE_URL anywhere (B12-08).
+                raise CommandError(f"seed_demo --reset only empties a database on this machine, not {host!r}")
             call_command("flush", "--noinput", verbosity=0)
             from ops.services.vehicles import ensure_catalogue
 

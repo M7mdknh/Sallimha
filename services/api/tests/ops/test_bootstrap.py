@@ -81,8 +81,34 @@ def test_dry_run_checks_everything_and_writes_nothing(db):
     ({"zone": ["A::Zone A"]}, "zone"),
     ({"org": "  "}, "org"),
     ({"operator": " "}, "operator"),
+    ({"admin_username": "0551230001"}, "admin username"),  # a phone number in another form: sign-in could never match
+    ({"admin_username": "first admin"}, "admin username"),
 ])
 def test_refuses_invalid_input_before_writing_anything(db, options, message):
     with pytest.raises(CommandError, match=message):
         run(**options)
     assert nothing_created()
+
+
+def test_a_chosen_sign_in_name_works_with_the_controlled_procedure(db):
+    printed = run(admin_username="chief.admin")
+    assert "admin_access chief.admin --first-admin" in printed
+    out = io.StringIO()
+    call_command("admin_access", "Chief.Admin", first_admin=True, reason="first installation", operator="Tech Owner",
+                 allow_non_interactive=True, stdout=out)
+    assert "otpauth://" in out.getvalue()
+
+
+def test_a_sign_in_name_that_is_taken_is_refused_before_anything_is_written(db):
+    from django.contrib.auth import get_user_model
+
+    get_user_model().objects.create_user(username="chief")
+    with pytest.raises(CommandError, match="already taken"):
+        run(admin_username="Chief")
+    assert nothing_created()
+
+
+def test_a_dry_run_on_a_site_already_set_up_says_so(db):
+    run()
+    with pytest.raises(CommandError, match="already set up"):
+        run("--dry-run", org="Second Org", admin_phone="+966551230002")

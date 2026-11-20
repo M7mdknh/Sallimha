@@ -7,7 +7,8 @@ their own password is not demo data.
 
 Nothing is deleted. The audit trail is append-only and operational records protect each other, so removing a demo
 organisation would mean rewriting history; the clean path is a fresh database (PRODUCTION_SETUP.md). What can be done
-at once, and is reversible only by the controlled admin procedure, is to stop every demo sign-in."""
+at once is to stop every demo sign-in. That is final: a disabled demo account is never re-enabled (the controlled admin
+procedure refuses disabled accounts); real people get their own accounts."""
 
 from dataclasses import dataclass
 
@@ -20,7 +21,7 @@ from django.utils import timezone
 from core.audit import audit
 from core.crypto import decrypt_text
 from ops.management.commands.seed_demo import DEMO_ORG_NAME, DEMO_PASSWORDS, DEMO_TOTP_SECRETS
-from ops.models import Organization, Staff
+from ops.models import AccountSetup, Organization, Staff
 
 __all__ = ["DEMO_ORG_NAME", "DemoFindings", "disable_demo_sign_ins", "find_demo_records"]
 
@@ -51,20 +52,31 @@ def find_demo_records() -> DemoFindings:
     accounts = []
     users = get_user_model().objects.filter(username__in=list(DEMO_PASSWORDS))
     for staff in Staff.objects.filter(user__in=users).select_related("user"):
-        if check_password(DEMO_PASSWORDS[staff.user.username], staff.user.password) or _demo_factor(staff):
+        if _is_demo_account(staff):
             accounts.append(staff.id)
     return DemoFindings(orgs=orgs, accounts=sorted(accounts))
 
 
+def _is_demo_account(staff) -> bool:
+    password = DEMO_PASSWORDS.get(staff.user.username if staff.user_id else "")
+    return bool(password and check_password(password, staff.user.password)) or _demo_factor(staff)
+
+
 def disable_demo_sign_ins(operator: str, now=None) -> list[int]:
-    """Stops every demo sign-in found: no usable password, no second factor, deactivated, every session ended."""
+    """Stops every demo sign-in found: no usable password, auth account inactive, no second factor, pending setup
+    codes revoked, deactivated, every session ended. Each account is checked again under its lock."""
     now = now or timezone.now()
     disabled = []
     with transaction.atomic():
         for staff_id in find_demo_records().accounts:
             staff = Staff.objects.select_for_update(no_key=True, of=("self",)).select_related("user").get(pk=staff_id)
+            if not _is_demo_account(staff):
+                continue  # changed since it was found (a real password was set meanwhile): leave it alone
             staff.user.set_unusable_password()
-            staff.user.save(update_fields=["password"])
+            staff.user.is_active = False
+            staff.user.save(update_fields=["password", "is_active"])
+            AccountSetup.objects.filter(staff=staff, used_at__isnull=True, revoked_at__isnull=True).update(
+                revoked_at=now)
             Staff.objects.filter(pk=staff.pk).update(enabled=False, deactivated_at=staff.deactivated_at or now,
                                                      mfa_secret_enc="", mfa_enrolled_at=None,
                                                      session_epoch=F("session_epoch") + 1)

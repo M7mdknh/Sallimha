@@ -64,7 +64,7 @@ class Command(BaseCommand):
             self.stdout.write("Dry run passed. Run again without --dry-run to create it.")
             return
         except DomainError as err:
-            raise CommandError(_MESSAGES.get(err.code, f"refused: {err.code}")) from err
+            raise CommandError(_MESSAGES.get(err.code) or f"refused: {err.detail.get('detail', err.code)}") from err
         sign_in = admin.user.username
         self.stdout.write(
             "Created. The admin cannot sign in yet. Next, in an interactive terminal on the server, with the admin "
