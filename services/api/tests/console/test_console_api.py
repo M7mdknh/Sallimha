@@ -172,3 +172,11 @@ def test_invalid_input_is_400_with_field_errors(ops, as_supervisor):
     resp = post(as_supervisor, f"/api/tickets/{ticket.id}/cancel", {"guest_has_vehicle_and_keys": "maybe"})
     assert resp.status_code == 400 and resp.json()["code"] == "invalid_input"
     assert {"reason", "guest_has_vehicle_and_keys"} <= set(resp.json()["fields"])
+
+
+def test_ticket_search_with_a_superscript_digit_finds_nothing_instead_of_failing(world):
+    """B04-06: '²' passes str.isdigit() but int() refuses it, so the search returned HTTP 500."""
+    from tests.console.conftest import login_as
+
+    response = login_as(world.supervisor).get(f"/api/events/{world.event.id}/tickets", {"q": "²"})
+    assert response.status_code == 200 and response.json() == []

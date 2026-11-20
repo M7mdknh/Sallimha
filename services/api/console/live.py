@@ -268,7 +268,7 @@ def search(event, q: str) -> list[dict]:
     number = normalize_digits(q).lstrip("#")
     key = search_key(q)  # either script, any spacing (ADR-0013)
     by_plate = Q(plate_key__contains=key) | Q(vehicle_plate__icontains=q) if key else Q(vehicle_plate__icontains=q)
-    if number.isdigit() and len(number) <= 6:
+    if number.isdecimal() and len(number) <= 6:  # isdigit() also accepts '²', which int() refuses (B04-06)
         qs = qs.filter(Q(display_number=int(number)) | by_plate)
     else:
         qs = qs.filter(by_plate)
