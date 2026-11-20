@@ -73,8 +73,26 @@ class Command(BaseCommand):
                     b.phone_enc, b.phone_hash = phone_enc, new_hash
                     b.save(update_fields=["phone_enc", "phone_hash"])
                     if new_hash != old_hash:  # the guest's conversation (24 h window, step) follows the new hash
-                        Conversation.objects.filter(party_key=f"guest:{old_hash}").exclude(
-                            party_key=f"guest:{new_hash}").update(party_key=f"guest:{new_hash}")
+                        self._rekey_conversation(old_hash, new_hash)
+
+    @staticmethod
+    def _rekey_conversation(old_hash: str, new_hash: str) -> None:
+        """Renames `guest:<old>` to `guest:<new>`. If the guest already wrote in under the new key, the two are merged,
+        keeping the more recent one (its 24-hour window and step), because the key is unique (B05-10)."""
+        keys = [f"guest:{old_hash}", f"guest:{new_hash}"]
+        rows = {c.party_key: c for c in Conversation.objects.select_for_update().filter(party_key__in=keys)}
+        old, new = rows.get(keys[0]), rows.get(keys[1])
+        if old is None:
+            return
+        if new is None:
+            old.party_key = keys[1]
+            old.save(update_fields=["party_key"])
+            return
+        if (old.last_inbound_at or old.updated_at) > (new.last_inbound_at or new.updated_at):
+            new.step, new.ticket_id, new.data, new.last_inbound_at = (old.step, old.ticket_id, old.data,
+                                                                      old.last_inbound_at)
+            new.save(update_fields=["step", "ticket", "data", "last_inbound_at"])
+        old.delete()
 
     def _codes(self, counts, apply, verify):
         for batch in self._batches(CollectionCode.objects.exclude(delivery_enc="")):

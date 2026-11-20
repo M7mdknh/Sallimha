@@ -127,3 +127,22 @@ def test_secret_key_fallbacks_come_from_the_environment():
                             env=env, capture_output=True, text=True, check=False)
     assert result.stdout.strip() == "['old-one', 'older-one']", result.stderr
     assert CollectionCode is not None
+
+
+def test_rotation_merges_a_guest_conversation_that_already_exists_under_the_new_hash(old_keys, world):
+    """B05-10: a returning guest wrote in after the HASH_KEY change, so `guest:<new hash>` existed already; renaming
+    the old conversation hit the unique key and every rerun of --apply failed at the same row."""
+    from datetime import timedelta
+
+    for v in world.valets:
+        open_shift(world.event, v, world.supervisor)
+    ticket = park(world.valets[0], world.event, phone="+966501112277")
+    binding = ticket.bindings.get()
+    earlier, later = timezone.now() - timedelta(hours=3), timezone.now() - timedelta(minutes=5)
+    Conversation.objects.create(party_key=f"guest:{binding.phone_hash}", last_inbound_at=earlier)
+    _new_keys(old_keys)
+    new_hash = keyed_hash("+966501112277", "phone")
+    Conversation.objects.create(party_key=f"guest:{new_hash}", last_inbound_at=later)
+    call_command("rotate_keys", "--apply")
+    (conv,) = Conversation.objects.filter(party_key__startswith="guest:")
+    assert (conv.party_key, conv.last_inbound_at) == (f"guest:{new_hash}", later)  # the newer window is kept
