@@ -41,7 +41,7 @@
 | services/api/ops/management/commands/seed_demo.py | yes | — | Only the `DEMO_ORG_NAME` constant changed; it is kept in step with detection. |
 | .env.example | yes | B12-02, B12-04 | Complete: every name the code reads, checked by grep. Line 7 overstates the start-up guard; line 8 names a missing document. |
 | Dockerfile | yes | — | `check-bundle` gates the image; `--config` is used (gunicorn would also load `./gunicorn.conf.py` by default). |
-| scripts/run-local-backend.sh | yes | B12-08 | Now takes every `.env` value, including `DATABASE_URL`, before `seed_demo --reset`. |
+| scripts/run-local-backend.sh | yes | B12-08 | Run directly, it takes every `.env` value, including `DATABASE_URL`, before `seed_demo --reset`. `demo.sh` and Playwright set their own `DATABASE_URL`. |
 | apps/web/vite.config.ts | yes | — | The `define` flag is true only for `serve` or an explicit shell variable. A `.env` file cannot set it. |
 | apps/web/src/Console.tsx | yes | — | The lazy Simulator sits behind a compile-time constant, and the route falls back to OpsHome. |
 | apps/web/src/pages/SettingsTabs.tsx | yes | — | The tab is behind the flag and `me.simulator`. The static `dev/strings` import is tree-shaken (claimed in progress.md; not rebuilt here). |
@@ -123,7 +123,8 @@
      ("no staff account signs in as …"). Typing the E.164 number also finds nothing. Sign-in can never match.
   4. `bootstrap_site` now refuses because an organisation exists.
   5. No tool reaches the account. Recovery means editing the database by hand, or dropping and recreating it.
-     `flush` is now blocked on deployed connections by the audit TRUNCATE trigger (`b1c2add`).
+     `flush` is now refused on deployed connections by the audit TRUNCATE trigger
+     (core/migrations/0008_audit_no_truncate.py:13-22; settings set `allow_truncate` only when IS_DEV).
 - **Related input gaps:**
   - A name that an existing auth user already holds raises a raw `IntegrityError` traceback. The command catches only
     `DomainError` at `bootstrap_site.py:66`. The transaction rolls back, so nothing is left half-created.
@@ -206,11 +207,14 @@
   - **Graceful shutdown.** `test_shutdown_lets_requests_finish_and_the_server_logs_to_stdout` asserts
     `graceful_timeout >= timeout`. That holds for gunicorn's defaults too (both are 30), so it tests the file, not
     a behaviour (B12-10).
+- **Scenario:** a later refactor drops the second-factor check, or the advisory-lock line. CI stays green, and a
+  restored dump with a live demo second factor (or two simultaneous bootstrap runs) is no longer caught.
 - **Cost:** future regressions in demo-sign-in detection or bootstrap serialisation would ship unnoticed.
 - **Fix:** add the cases above. The lock test needs `transaction=True`.
+- **Test gap:** this finding is the test gap.
 - **Confidence:** 85.
 
-### B12-07: The local `.env` can select `SALLIMHA_ENV=local` itself, which reopens the silent fallback the settings comment says was removed (low, config; uncertain)
+### B12-07: The local `.env` can select `SALLIMHA_ENV=local` itself, which reopens the silent fallback the settings comment says was removed (low, config)
 - **Evidence:**
   - `settings.py:41-45` reads `REPO_ROOT/.env` in every environment (pytest excepted).
   - The file is applied when either the real environment or the file says `local`:
@@ -230,31 +234,37 @@
   - `deploy_check`'s `environment` line FAILs for `local` (deploy_check.py:35-36), so the release gate catches it.
   - ADR-0004 deploys the image.
 - **Cost:** low with the image; a public debug server otherwise.
+- **Deliberate:** the behaviour is intended. test_production_guards.py:110-116 pins it: a file that says `local` is
+  applied when the real environment is silent. So this is a trade-off to confirm, not an oversight.
 - **Fix (trade-off):** apply the file only when the real environment says `SALLIMHA_ENV=local`. The Makefile and
   run-local-backend.sh already export it, so developers lose nothing. Alternatively, keep the current behaviour and
   refuse when the file selects `local` while `TRUSTED_PROXY_COUNT` or hosts look deployed. Read with
   `encoding="utf-8-sig"` and treat `UnicodeDecodeError` like `OSError`.
-- **Test gap:** the loader test (test_production_guards.py:110-124) covers only a file that says `local`.
-- **Confidence:** 70 (uncertain: it depends on deployment practice).
+- **Test gap:** no test covers a non-UTF-8 `.env` or a BOM.
+- **Confidence:** 70. Uncertain: it depends on deployment practice.
 
-### B12-08: `make demo` now flushes whatever database `.env` names, and IS_DEV connections may truncate the audit table (low, developer safety; uncertain)
+### B12-08: `scripts/run-local-backend.sh`, run directly, flushes whatever database `.env` names, and IS_DEV connections may truncate the audit table (low, developer safety)
 - **Evidence:**
   - `scripts/run-local-backend.sh:6-11` runs `seed_demo --reset` (a full `flush`) as `SALLIMHA_ENV=local`.
-  - The settings loader (`settings.py:43-45`) now supplies `DATABASE_URL` from `.env`. The removed lines and comment
-    said that only the two Maps names were read.
-  - Since `b1c2add`, every IS_DEV connection sets `sallimha.allow_truncate=on` (`settings.py:188-190`), so the audit
-    TRUNCATE trigger does not protect a remote database reached from a local process.
+  - The settings loader (`settings.py:43-45`) now supplies `DATABASE_URL` from `.env` unless the shell already sets
+    it. The removed lines and comment said that only the two Maps names were read.
+  - `make demo` and `make demo-clean` are not affected. `scripts/demo.sh:11` exports a local `DATABASE_URL` first.
+    Playwright also passes its own (playwright.config.ts:27). The exposure is a direct run of the script, or any
+    caller that does not set `DATABASE_URL`.
+  - Since `b1c2add`, every IS_DEV connection sets `sallimha.allow_truncate=on` (`settings.py:188-190`). So the audit
+    TRUNCATE trigger (core/migrations/0008_audit_no_truncate.py:13-22) does not protect a remote database reached
+    from a local process.
   - `seed_demo` guards only on `IS_DEV` (`seed_demo.py:49-50`), never on the database host.
-- **Scenario:** a developer puts a shared or staging `DATABASE_URL` into `.env` to run a one-off command, then
-  runs `make demo`. Every table in that database is emptied, the audit trail included.
+- **Scenario:** a developer puts a shared or staging `DATABASE_URL` into `.env` to run a one-off command, then runs
+  `scripts/run-local-backend.sh` directly. Every table in that database is emptied, the audit trail included.
 - **Cost:** data loss on a non-local database. This needs a developer mistake, but the guard that would have caught
   it is switched off by the same environment flag.
 - **Fix:** have `seed_demo --reset` refuse unless the database host is loopback, or require an explicit
   `--i-know-this-is-not-local`. Optionally, set `allow_truncate` only for loopback hosts.
 - **Test gap:** none of the tests cover the reset target.
-- **Confidence:** 60 (uncertain: it depends on developer behaviour; the code path is certain).
+- **Confidence:** 50. Uncertain: it depends on developer behaviour; the code path is certain.
 
-### B12-09: The gunicorn error log can still carry a query string (low, logging; uncertain)
+### B12-09: The gunicorn error log can still carry a query string (low, logging)
 - **Evidence:**
   - `gunicorn.conf.py:10` `errorlog = "-"` bypasses Django's masking filter, as the access log does.
   - In gunicorn 23, `workers/base.py:262-263` logs `"Error handling request %s", req.uri`, the full URI with query,
@@ -267,7 +277,8 @@
   path is rare.
 - **Fix:** the same custom `logger_class` as B12-01 can override `exception()`/`error()` to strip `?…` from
   messages. Alternatively, document the residual risk next to B06-13.
-- **Confidence:** 60 (uncertain: how often this path occurs).
+- **Test gap:** test_gunicorn_config.py covers the access format only, not error-log messages.
+- **Confidence:** 60. Uncertain: how often this path occurs.
 
 ### B12-10: `graceful_timeout = 30` is gunicorn 23's default; the effective bound is the platform's stop grace period (low, ops)
 - **Evidence:**
@@ -278,8 +289,12 @@
 - **Scenario:** on a deploy, a request running longer than the platform's grace period is SIGKILLed despite the
   comment's "up to this long". Each command is one transaction (ATOMIC per service call), so nothing is
   half-applied. This was B06-12 "acceptable".
+- **Cost:** low. A cut-off request is rolled back. The cost is a misleading comment and progress entry ("sets
+  graceful_timeout") that suggests a behaviour change.
 - **Fix:** record the platform's stop or termination grace period (≥ 35 s) in the deployment runbook, or lower
   `graceful_timeout` to match it.
+- **Test gap:** `test_shutdown_lets_requests_finish_and_the_server_logs_to_stdout` passes with gunicorn's defaults
+  (B12-06). The platform's grace period cannot be tested in this repository.
 - **Confidence:** 80.
 
 ## 3. Verified correct
@@ -357,8 +372,9 @@
   - Playwright runs with `SALLIMHA_ENV=test` (playwright.config.ts:27), so it is unaffected.
   - Inline `# comments` after a value are not supported (full-line comments only). The example has none.
 - **`b1c2add`:** `?sslmode=require` (.env.example:40) now reaches psycopg. At `1cc9da2` the query string was
-  silently dropped; that was found here and fixed in `b1c2add` during the review. Unknown query keys fail at
-  connect, so `deploy_check`'s database line FAILs closed.
+  silently dropped; that was found here and fixed in `b1c2add` during the review. An unknown query key should be
+  refused by libpq at connect ("invalid connection option"), which would FAIL `deploy_check`'s database line. That
+  is libpq behaviour; it was not exercised here.
 - **Every name the code reads** is listed in .env.example, checked by grep. AWS_* (boto3), SALLIMHA_API_ORIGIN and
   VITE_SALLIMHA_DEV_TOOLS (Vite) are documented as such.
 
@@ -366,7 +382,8 @@
 - The access log no longer contains the query string, `RAW_URI`, the referrer or any request header.
 - `%(h)s` is `REMOTE_ADDR`, which is the proxy's address behind a proxy; `X-Forwarded-For` is not logged, so
   nothing leaks.
-- The user-agent cannot carry CR/LF: header values with them are rejected by the parser.
+- The user-agent cannot carry CR/LF: gunicorn rejects header values containing NUL, CR or LF
+  (`http/message.py:30,129-130`).
 - SIGTERM is graceful in gunicorn 23 (`arbiter.py:372-397`; sync workers finish the current request).
 - The image's working directory holds `gunicorn.conf.py`, and gunicorn's default `config` is `./gunicorn.conf.py`
   (`config.py:550-556`). So the image keeps the safe format even if `--config` were dropped from the `CMD`.

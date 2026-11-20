@@ -108,3 +108,38 @@ Newest last. Every line records something that actually happened, with evidence.
   budget plus one in-flight send (guard test). Cost if wrong: a dead worker is noticed up to 45 s later.
 - Full backend suite after f364c7b: 738 passed, 0 failed; retired-flow suite 89 passed. Restore rehearsal: all PASS
   (now also checks the TRUNCATE trigger).
+
+## 2026-11-19/20: batches B08, B10 and B12 returned (B08 and B10 were cut off by the usage limit and resumed)
+| batch | files | critical | high | medium | low | report |
+|---|---|---|---|---|---|---|
+| B08 frontend components and valet app | 24 | 0 | 1 | 5 | 10 | B08-frontend-components.md |
+| B10 browser tests | 13 | 0 | 2 | 10 | 11 | B10-e2e.md |
+| B12 this review's own additions (+ re-review of 9 changed files) | 9 (+9) | 0 | 0 | 3 | 7 | B12-review-additions.md |
+
+## 2026-11-20: fixes committed since the last entry (each red first unless stated)
+| commit | finding(s) | what |
+|---|---|---|
+| a9ba4c6 | B04-02 | dashboard and operations list put the open operation first |
+| 0293b84 | B12-01, B12-10 | access log keeps the path encoded (an encoded CR/LF forged a line); checked on a real gunicorn |
+| c02911b | B12-02 | development key values in the source refused when deployed |
+| 6547f5a | B12-03, 05, 06, 08 | sign-in name validated; demo disabling complete; remote `seed_demo --reset` refused |
+| 7412380 | new | heartbeat column has a database default, so a rolled-back worker can still beat |
+| 38bb669 | new | `/healthz` names the release; `scripts/smoke-deployed.sh` (local rehearsal: SMOKE PASS) |
+| 4732293, 4715347 | B03-02, B06-09 | `infra/postgres/roles.sql`; read-only role reads nothing (Security Guidance hook flagged the first version) |
+| 3d21a63 | B12-04, B06-11 | `docs/PRODUCTION_SETUP.md` |
+| 462659c | B02-04 | outage alert on every open operation |
+| a578f32 | B01-04 | accept on a task with no offer deadline → stale, not 500 |
+| 57721ed | B01-05 | clearing a hold closes its alert |
+| fd06f80 | B04-06 | search with '²' → empty, not 500 |
+| b6965c7 | B07-01, 02, 03, 04, 05, 07; B08-01, B08-02 (wording) | truthful states when the server or session fails |
+| a7a0bcd | B08-03 | next registration starts empty after a lost reply |
+- **Ruling (B12-07):** a `.env` that selects `local` when the real environment sets no `SALLIMHA_ENV` is not changed in
+  code: local tools rely on it. PRODUCTION_SETUP says to set `SALLIMHA_ENV` explicitly and never to place a `.env` on
+  a server, and `deploy_check` fails a local environment. Cost if wrong: a non-container host with a stray `.env` and no
+  `SALLIMHA_ENV` would start with development defaults.
+- **Ruling (B12-09):** gunicorn's own error log can include a full URI for an exception that escapes Django (Django
+  catches them all in practice). Recorded, not changed.
+- **Verified locally (not on a host):** `infra/postgres/roles.sql` on PostgreSQL 18 (owner migrates; web, worker and
+  `bootstrap_site` run as the app role; the app role is refused UPDATE, DELETE, TRUNCATE, DISABLE TRIGGER and DROP on
+  the audit table); `scripts/smoke-deployed.sh` against gunicorn + worker in staging mode (SMOKE PASS, and it fails a
+  wrong release or a missing WhatsApp sender).
