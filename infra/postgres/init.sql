@@ -1,3 +1,3 @@
--- Local development databases. The app role used in staging/production is
--- created by infra/postgres/roles.sql (see ADR-0003); locally the owner role is used.
+-- Local development databases. Staging and production use separate owner, app and read-only roles
+-- (infra/postgres/roles.sql, ADR-0003); locally the single development role is used.
 CREATE DATABASE sallimha_e2e OWNER sallimha;
