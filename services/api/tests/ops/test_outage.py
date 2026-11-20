@@ -395,3 +395,14 @@ def test_only_managers_declare_or_end_the_organisation_wide_outage_and_superviso
         outage.end_whatsapp_outage(ops.supervisor, ops.org, "not mine to end")
     assert err.value.code == "forbidden"
     outage.end_whatsapp_outage(ops.manager, ops.org, "manager ends it")
+
+
+def test_a_declared_whatsapp_outage_alerts_every_open_operation(ops):
+    """B02-04: one dedupe key was shared by every open event, so only the first got the critical alert."""
+    from ops.models import Alert
+    from tests.factories import make_event
+
+    second = make_event(venue=ops.event.venue, name="Second hall tonight")
+    outage.declare_whatsapp_outage(ops.manager, ops.org, "Meta status page shows an outage")
+    alerted = set(Alert.objects.filter(kind="whatsapp_outage").values_list("event_id", flat=True))
+    assert alerted == {ops.event.id, second.id}

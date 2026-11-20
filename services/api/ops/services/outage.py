@@ -90,7 +90,8 @@ def declare_whatsapp_outage(actor, org, reason: str, now=None) -> OutageWindow:
             window = OutageWindow.objects.create(org=org, kind=OutageWindow.Kind.WHATSAPP, started_at=now,
                                                  reason=reason.strip()[:200], declared_by=actor)
             for event in Event.objects.filter(org=org, status=Event.Status.OPEN):
-                raise_alert(event, "whatsapp_outage", severity="critical", dedupe_key=f"whatsapp_outage:{window.id}",
+                raise_alert(event, "whatsapp_outage", severity="critical",
+                            dedupe_key=f"whatsapp_outage:{window.id}:{event.id}",  # one per open event (B02-04)
                             detail={"declared_by": actor.id})
             _audit("outage.declared", actor, window.id, entity_type="outage", kind="WHATSAPP",
                    reason=window.reason)
