@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from core.audit import audit
 from core.errors import DomainError
-from ops.models import Role, SafetyHold, Ticket
+from ops.models import Alert, Role, SafetyHold, Ticket
 from ops.permissions import actor_label, require
 from ops.services.alerts import raise_alert
 
@@ -51,6 +51,9 @@ def clear_hold(actor, hold, reason: str) -> SafetyHold:
             hold.cleared_by = actor
             hold.clear_reason = reason.strip()[:200]
             hold.save(update_fields=["cleared_at", "cleared_by", "clear_reason"])
+            # Its critical alert is answered by the clearing (B01-05); the audit row keeps who and why.
+            Alert.objects.filter(dedupe_key=f"hold:{hold.id}", acknowledged_at__isnull=True).update(
+                acknowledged_at=hold.cleared_at, acknowledged_by=actor)
             audit("hold.clear", actor_id=actor.id, actor_label=actor_label(actor), channel="console",
                   entity_type="ticket", entity_id=hold.ticket_id, event_id=hold.event_id, summary={"hold_id": hold.id})
     return hold

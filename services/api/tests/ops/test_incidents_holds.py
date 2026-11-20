@@ -152,3 +152,14 @@ def test_a_hold_on_a_car_that_has_already_gone_is_refused(ops, gone):
     assert err.value.code == "invalid_state"
     assert not SafetyHold.objects.filter(ticket=ticket).exists()
     assert not Alert.objects.filter(kind="hold_active", ticket=ticket).exists()
+
+
+def test_clearing_a_hold_closes_its_critical_alert(ops):
+    """B01-05: the hold_active alert stayed open after the hold was cleared, so Operations kept showing it."""
+    from ops.models import Alert
+
+    ticket = park(ops.valets[0], ops.event)
+    hold = holds.place_hold(ops.supervisor, ticket, "Police interest", blocks_dispatch=True, blocks_handover=True)
+    holds.clear_hold(ops.supervisor, hold, "Police cleared the car")
+    alert = Alert.objects.get(kind="hold_active", ticket=ticket)
+    assert alert.acknowledged_at is not None and alert.acknowledged_by_id == ops.supervisor.id
