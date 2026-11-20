@@ -73,7 +73,6 @@
   "docs/adr/0014-valet-choice-corrections-handover.md",
   "docs/adr/0015-intake-fields-zones-car-catalogue.md",
   "docs/decisions-needed.md",
-  "docs/engineering-review/coverage.py",
   "docs/evidence/gate-2.md",
   "docs/evidence/gate-3.md",
   "docs/evidence/pre-staging-2026-11-17.md",
@@ -108,7 +107,8 @@
   "docs/superpowers/plans/2026-11-16-review-and-staging-prep.md",
   "docs/superpowers/plans/2026-11-18-pilot-usability.md",
   "docs/superpowers/plans/2026-11-18-valet-choice.md",
-  "docs/superpowers/plans/2026-11-19-intake-fields-zones-catalogue.md"
+  "docs/superpowers/plans/2026-11-19-intake-fields-zones-catalogue.md",
+  "docs/PRODUCTION_SETUP.md"
  ],
  "B07-frontend-pages": [
   "apps/web/index.html",
@@ -418,5 +418,16 @@
   "services/api/tests/ops/test_bootstrap.py",
   "services/api/tests/ops/test_demo_data.py",
   "services/api/tests/staging/test_gunicorn_config.py"
+ ],
+ "B13-review-additions-2": [
+  "infra/postgres/roles.sql",
+  "scripts/smoke-deployed.sh",
+  "services/api/core/migrations/0008_audit_no_truncate.py",
+  "services/api/core/migrations/0009_worker_heartbeat_failing_steps.py",
+  "services/api/core/migrations/0010_worker_heartbeat_failing_steps_db_default.py",
+  "services/api/messaging/management/__init__.py",
+  "services/api/messaging/management/commands/__init__.py",
+  "services/api/messaging/management/commands/inbox_dead.py",
+  "tests/e2e/resilience.spec.ts"
  ]
 }

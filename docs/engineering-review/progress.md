@@ -143,3 +143,23 @@ Newest last. Every line records something that actually happened, with evidence.
   `bootstrap_site` run as the app role; the app role is refused UPDATE, DELETE, TRUNCATE, DISABLE TRIGGER and DROP on
   the audit table); `scripts/smoke-deployed.sh` against gunicorn + worker in staging mode (SMOKE PASS, and it fails a
   wrong release or a missing WhatsApp sender).
+
+## 2026-11-20: stopped at the usage limit — resume here
+- **Committed since the last entry:** 5da6d45 panel key (B08-06), 1b83ce8 browser tests for a hold blocking handover
+  (B10-01) and keyboard-only use with visible focus (B10-02). Browser specs run in this session: resilience (7 pass),
+  corrections (1 pass), holds-keyboard (2 pass). The FULL Playwright suite has not been re-run since b6965c7.
+- **Paused reviewers (resume with SendMessage, same agents):** B09 backend tests (pr-test-analyzer) and B11 docs and
+  brand (general-purpose). Their reports are not written yet. B13 (files added during the review: roles.sql,
+  smoke-deployed.sh, core migrations 0008-0010, inbox_dead, resilience/holds-keyboard specs) has not been launched.
+- **Next fixes, in order:** B01-01 (alert `custody_ack_overdue` for a RESERVED retrieval task with an unacknowledged
+  RETRIEVAL_TRANSFER older than accepted_warning_s, deduped per transfer, in `dispatch.raise_alerts`; stop offering
+  `custody_transfer` in `console/live.py` while the current task is RESERVED), B02-03 (carryover propose/approve/
+  release refused while a live move holds the car), B04-03 (codes on DRF 401/403/428), B05-07/B02-02 (inbox payload
+  retention), B05-08..11, B03-03..08, B01-03/06/07, the remaining B07/B08/B10 mediums, then lows.
+- **Still to write:** `docs/engineering-review/findings.md` (prioritised list across batches with status) and
+  `docs/engineering-review/production-readiness.md` (verified / implemented-unverified / blocked).
+- **Final checks not yet run on the final tree:** full backend + retired-flow suites, ruff, tsc, build + check-bundle,
+  contract, `make deadcode`, Semgrep/CodeQL, full Playwright (desktop + mobile, valet journey on phone and tablet),
+  coverage reconciliation (169 files pending at the last count), re-review of files changed after their batch.
+- Uncommitted on purpose: the evidence screenshots rewritten by the browser runs (docs/evidence/screens), and the
+  owner's `.claude/` and `skills-lock.json`.
