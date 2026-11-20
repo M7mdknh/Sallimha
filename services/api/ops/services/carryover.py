@@ -6,10 +6,17 @@ from django.utils import timezone
 
 from core.audit import audit
 from core.errors import DomainError
-from ops.models import OPEN_REQUEST_STATES, CarryoverCase, KeyOccupancy, Role, Ticket
+from ops.models import LIVE_TASK_STATUSES, OPEN_REQUEST_STATES, CarryoverCase, KeyOccupancy, Role, Ticket
 from ops.permissions import actor_label, require
 from ops.services import holds, tokens
 from ops.services.alerts import raise_alert
+
+
+def _refuse_while_moving(ticket) -> None:
+    """A car offered for a move, or held by a valet moving it, has a custodian already: the carryover must wait until
+    the move ends (B02-03; custody is never handed over implicitly)."""
+    if ticket.tasks.filter(status__in=LIVE_TASK_STATUSES).exists():
+        raise DomainError("car_being_moved")
 
 
 def _audit(action, actor, ticket, **summary):
@@ -21,6 +28,7 @@ def propose_unclaimed(actor, ticket, *, custodian: str, plan: str) -> CarryoverC
     require(actor, Role.SUPERVISOR, ticket.event)
     if not custodian.strip() or not plan.strip():
         raise DomainError("custody_details_required")
+    _refuse_while_moving(ticket)
     if ticket.state != Ticket.State.PARKED or ticket.requests.filter(state__in=OPEN_REQUEST_STATES).exists():
         raise DomainError("invalid_state")
     try:
@@ -42,6 +50,7 @@ def approve_unclaimed(actor, case, now=None) -> CarryoverCase:
         if case.status != CarryoverCase.Status.PROPOSED or ticket.state != Ticket.State.PARKED or \
                 ticket.requests.filter(state__in=OPEN_REQUEST_STATES).exists():
             raise DomainError("invalid_state")  # rechecked under the ticket lock (no request may slip in)
+        _refuse_while_moving(ticket)
         case.status = CarryoverCase.Status.APPROVED
         case.approved_by = actor
         case.approved_at = now
@@ -64,6 +73,7 @@ def release_carryover(actor, case, method: str, note: str, now=None) -> Carryove
         case = CarryoverCase.objects.select_for_update(no_key=True).get(pk=case.pk)
         if case.status != CarryoverCase.Status.APPROVED:
             raise DomainError("invalid_state")
+        _refuse_while_moving(ticket)
         # Every release takes the car and key off the venue's board: an active hold is cleared first, with its own
         # reason, never bypassed (B02-16). Checked under the ticket lock, which place_hold also takes.
         if holds.handover_blocked(ticket):

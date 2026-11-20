@@ -152,7 +152,7 @@ def allowed_actions(ticket, req, binding, actor=None) -> list[str]:
     open_case = ticket.carryover_cases.exclude(status="RELEASED").first()
     move = ticket.tasks.filter(type="RELOCATION", status__in=["RESERVED", "OFFERED", "ACCEPTED"]).first()
     if ticket.state == Ticket.State.PARKED and req is None and open_case is None:
-        actions += ["assisted_request", "propose_unclaimed"] + ([] if move else ["relocate_start"])
+        actions += ["assisted_request"] + ([] if move else ["propose_unclaimed", "relocate_start"])
     if move is not None:
         # A move is recorded as done only after the valet accepted it (ADR-0007).
         actions += (["relocate_complete"] if move.status == "ACCEPTED" else []) + ["relocate_cancel"]

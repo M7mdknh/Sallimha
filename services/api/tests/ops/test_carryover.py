@@ -119,3 +119,24 @@ def test_open_carryover_case_blocks_new_requests_and_approval_rechecks(ops):
     with pytest.raises(DomainError) as err:
         carryover.approve_unclaimed(ops.manager, case)
     assert err.value.code == "invalid_state"
+
+
+def test_a_car_being_moved_cannot_be_proposed_approved_or_released_as_unclaimed(ops):
+    """B02-03: a carryover named a custodian while a valet held the car and key on an accepted move."""
+    from ops.services import relocation
+
+    ticket = park(ops.valets[0], ops.event, hook=46)
+    case = carryover.propose_unclaimed(ops.supervisor, ticket, custodian="Security", plan="Hold")
+    move = relocation.start_relocation(ops.supervisor, ticket, ops.valets[1], "To the storage zone")
+    assert relocation.accept_move(ops.valets[1], move.id) == "accepted"
+    with pytest.raises(DomainError) as err:
+        carryover.approve_unclaimed(ops.manager, case)
+    assert err.value.code == "car_being_moved"
+
+    other = park(ops.valets[2], ops.event, phone="+966501234568", hook=47)
+    second = relocation.start_relocation(ops.supervisor, other, ops.valets[2], "Blocking the exit")
+    with pytest.raises(DomainError) as err:
+        carryover.propose_unclaimed(ops.supervisor, other, custodian="Security", plan="Hold")
+    assert err.value.code == "car_being_moved"  # an offered move counts too: the car may be moving any moment
+    relocation.cancel_relocation(ops.supervisor, second, reason="Not needed", car_returned=True)
+    carryover.propose_unclaimed(ops.supervisor, other, custodian="Security", plan="Hold")
