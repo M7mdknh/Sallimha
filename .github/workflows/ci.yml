@@ -115,7 +115,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Build the deployable image (no push)
-        run: docker build -t sallimha:${{ github.sha }} .
+        run: docker build --build-arg SALLIMHA_RELEASE=${{ github.sha }} -t sallimha:${{ github.sha }} .
       - name: Django checks inside the image, including the deploy check under staging settings (placeholders only)
         run: |
           docker run --rm -e SALLIMHA_ENV=test sallimha:${{ github.sha }} python manage.py check

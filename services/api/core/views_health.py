@@ -11,8 +11,9 @@ from core.models import WorkerHeartbeat
 
 @require_GET
 def healthz(request):
-    """Liveness: the process is serving requests."""
-    return JsonResponse({"status": "ok"})
+    """Liveness: the process is serving requests, and which release it is (the image's git revision), so a smoke test
+    can prove it reached the exact released version."""
+    return JsonResponse({"status": "ok", "release": settings.RELEASE})
 
 
 def _db_status() -> str:

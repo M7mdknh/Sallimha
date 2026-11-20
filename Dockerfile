@@ -14,6 +14,10 @@ COPY brand/ /src/brand/
 RUN npm run build && npm run check-bundle
 
 FROM python:3.14-slim AS app
+# The git revision this image is built from (CI passes it); /healthz reports it so a smoke test can prove which release
+# answered.
+ARG SALLIMHA_RELEASE=unknown
+ENV SALLIMHA_RELEASE=$SALLIMHA_RELEASE
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/opt/venv PATH="/opt/venv/bin:$PATH" CONSOLE_DIST=/app/console

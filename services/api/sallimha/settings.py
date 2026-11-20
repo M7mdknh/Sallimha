@@ -332,6 +332,8 @@ if ENVIRONMENT == "production" and _MISSING_SENDER:
 # A pass sends for at most messaging.outbox.SEND_BUDGET_S plus one in-flight send, so a working worker beats well
 # inside this; below it, a slow provider made /readyz report a working worker as stale (B05-06).
 WORKER_HEARTBEAT_STALE_SECONDS = 60
+# The git revision the image was built from (Dockerfile build argument), shown by /healthz for the smoke test.
+RELEASE = _env("SALLIMHA_RELEASE", "unknown")[:64]
 # How long a message that keeps failing transiently (provider outage) stays queued before it becomes a dead letter.
 OUTBOX_TRANSIENT_RETRY_WINDOW_S = _whole("OUTBOX_TRANSIENT_RETRY_WINDOW_S", str(6 * 60 * 60))
 # Number of trusted reverse proxies appending X-Forwarded-For. Must be explicit outside local/test: a wrong
