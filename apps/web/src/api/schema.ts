@@ -2493,6 +2493,10 @@ export interface components {
             guest_contact: number;
             intake_photos: number;
             incident_evidence: number;
+            /** @description Received WhatsApp items whose number and text were removed */
+            guest_inbox: number;
+            /** @description Replies to senders without a ticket whose number was removed */
+            guest_replies: number;
         };
         /**
          * @description * `VALET` - VALET

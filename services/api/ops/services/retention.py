@@ -9,6 +9,7 @@ from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from core.audit import audit
+from core.crypto import encrypt_text
 from core.errors import DomainError
 from ops.models import CarryoverCase, GuestBinding, GuestMessage, Incident, Media, Role, SafetyHold, Ticket
 from ops.permissions import actor_label, require
@@ -16,6 +17,29 @@ from ops.services.config import retention_days
 from ops.services.media import delete_private
 
 CLOSED = [Ticket.State.DELIVERED, Ticket.State.CANCELLED]
+# Personal fields of a stored webhook item: the customer's number (as sender, or as the recipient of a status), their
+# WhatsApp user id and what they wrote. The rest (ids, kind, times) stays for the delivery record.
+INBOX_PERSONAL = ("from_phone", "from_user_id", "text", "recipient_phone")
+
+
+def _redact_contact_traces(cutoff) -> tuple[int, int]:
+    """Guest-contact retention beyond bindings (B05-07, B02-02): webhook items handled before the cutoff, and
+    finished replies to senders with no ticket. One installation serves one organisation (bootstrap_site), so these
+    unscoped tables follow its period. A redacted inbox row can no longer be replayed."""
+    from messaging.models import MessageOutbox, WebhookInbox
+
+    inbox = 0
+    rows = (WebhookInbox.objects.filter(status__in=[WebhookInbox.Status.PROCESSED, WebhookInbox.Status.DEAD],
+                                        received_at__lt=cutoff).exclude(payload__has_key="redacted"))
+    for row in rows.iterator():
+        payload = {**row.payload, **{key: None for key in INBOX_PERSONAL if key in row.payload}, "redacted": True}
+        WebhookInbox.objects.filter(pk=row.pk).update(payload=payload)
+        inbox += 1
+    # The outbox requires a recipient (staff, binding or a number), so the number becomes an encrypted empty value.
+    replies = (MessageOutbox.objects.filter(binding__isnull=True, staff__isnull=True, created_at__lt=cutoff)
+               .exclude(status__in=[MessageOutbox.Status.PENDING, MessageOutbox.Status.SENDING])
+               .exclude(to_phone_hash="").update(to_phone_enc=encrypt_text(""), to_phone_hash=""))
+    return inbox, replies
 
 
 def _protected_tickets():
@@ -64,8 +88,12 @@ def apply(actor, org, now=None) -> dict:
     if actor.org_id != org.id:
         raise DomainError("forbidden")
     with transaction.atomic():
-        _days, qs = _querysets(org, now)
-        result = {"guest_contact": 0, "intake_photos": 0, "incident_evidence": 0}
+        days, qs = _querysets(org, now)
+        result = {"guest_contact": 0, "intake_photos": 0, "incident_evidence": 0, "guest_inbox": 0,
+                  "guest_replies": 0}
+        if days["guest_contact"]:
+            result["guest_inbox"], result["guest_replies"] = _redact_contact_traces(
+                now - timedelta(days=days["guest_contact"]))
         if "guest_contact" in qs:
             GuestMessage.objects.filter(binding_id__in=list(qs["guest_contact"].values_list("id", flat=True))).delete()
             result["guest_contact"] = qs["guest_contact"].update(

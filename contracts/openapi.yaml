@@ -6881,8 +6881,16 @@ components:
           type: integer
         incident_evidence:
           type: integer
+        guest_inbox:
+          type: integer
+          description: Received WhatsApp items whose number and text were removed
+        guest_replies:
+          type: integer
+          description: Replies to senders without a ticket whose number was removed
       required:
       - guest_contact
+      - guest_inbox
+      - guest_replies
       - incident_evidence
       - intake_photos
     RoleEnum:

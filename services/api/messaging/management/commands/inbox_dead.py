@@ -36,6 +36,8 @@ class Command(BaseCommand):
             row = WebhookInbox.objects.select_for_update().filter(pk=replay).first()
             if row is None or row.status != WebhookInbox.Status.DEAD:
                 raise CommandError(f"inbox row {replay} is not a dead row")
+            if row.payload.get("redacted"):
+                raise CommandError(f"inbox row {replay} was redacted by data retention and cannot be replayed")
             row.status, row.attempts, row.next_attempt_at, row.last_error = (
                 WebhookInbox.Status.RECEIVED, 0, timezone.now(), "")
             row.save(update_fields=["status", "attempts", "next_attempt_at", "last_error"])

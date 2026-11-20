@@ -90,14 +90,16 @@ def test_retention_skips_held_evidence_and_audits(ops):
     with pytest.raises(DomainError):
         retention.apply(ops.supervisor, ops.org)
     result = retention.apply(ops.admin, ops.org)
-    assert result == {"guest_contact": 1, "intake_photos": 4, "incident_evidence": 0}
+    assert result == {"guest_contact": 1, "intake_photos": 4, "incident_evidence": 0, "guest_inbox": 0,
+                      "guest_replies": 0}
     assert GuestBinding.objects.get(ticket=old).phone_masked == "redacted"
     assert GuestBinding.objects.get(ticket=disputed).phone_masked != "redacted"
     assert GuestBinding.objects.get(ticket=recent).phone_masked != "redacted"
     assert Media.objects.filter(ticket=old, deleted_at__isnull=False).count() == 4
     assert Media.objects.filter(ticket=disputed, deleted_at__isnull=True).count() == 4
     entry = AuditEvent.objects.get(action="retention.apply")
-    assert entry.summary == {"guest_contact": 1, "intake_photos": 4, "incident_evidence": 0}
+    assert entry.summary == {"guest_contact": 1, "intake_photos": 4, "incident_evidence": 0, "guest_inbox": 0,
+                             "guest_replies": 0}
 
 
 def test_hold_protects_evidence_from_retention(ops):
@@ -141,3 +143,33 @@ def test_live_offer_count_unaffected_by_config_change(ops):
     dispatch.offer_request_to(ops.supervisor, ticket, ops.valets[0])
     config.update_timings(ops.admin, ops.org, {"hard_limit_s": 120})
     assert Task.objects.filter(status="OFFERED").count() == 1
+
+
+def test_guest_contact_retention_also_reaches_the_webhook_inbox_and_unbound_replies(ops):
+    """B05-07 / B02-02: the inbox kept customers' numbers and message text in clear, and replies to unbound senders kept
+    the number, after the guest-contact period had redacted everything else."""
+    from core.crypto import decrypt_text
+    from messaging import inbound, outbox
+    from messaging.models import WebhookInbox
+    from messaging.simulator import build_message_payload, post_inbound
+
+    config.update_retention(ops.admin, ops.org, {"guest_contact": 30})
+    post_inbound(build_message_payload(from_phone="+966501000009", text="my car please, plate ABC 1"))
+    inbound.process_inbox(timezone.now())
+    old_row = WebhookInbox.objects.get()
+    post_inbound(build_message_payload(from_phone="+966501000010", text="recent"))
+    WebhookInbox.objects.filter(pk=old_row.pk).update(received_at=timezone.now() - timedelta(days=60))
+    reply = outbox.enqueue("guest.help_unbound", to_phone="+966501000009", template="guest.thanks", params={},
+                           dedupe_key="unbound-reply", language="ar")
+    MessageOutbox.objects.filter(pk=reply.pk).update(status="SENT", created_at=timezone.now() - timedelta(days=60))
+
+    result = retention.apply(ops.admin, ops.org)
+    assert (result["guest_inbox"], result["guest_replies"]) == (1, 1)
+    old_row.refresh_from_db()
+    assert "966501000009" not in str(old_row.payload) and "plate ABC" not in str(old_row.payload)
+    assert old_row.payload["redacted"] is True and old_row.payload["event_key"]
+    recent = WebhookInbox.objects.exclude(pk=old_row.pk).get()
+    assert "966501000010" in str(recent.payload)  # inside the period: untouched
+    reply.refresh_from_db()
+    assert decrypt_text(reply.to_phone_enc) == "" and reply.to_phone_hash == ""
+    assert retention.apply(ops.admin, ops.org)["guest_inbox"] == 0  # done once

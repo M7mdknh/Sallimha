@@ -669,6 +669,8 @@ class RetentionResult(serializers.Serializer):
     guest_contact = serializers.IntegerField()
     intake_photos = serializers.IntegerField()
     incident_evidence = serializers.IntegerField()
+    guest_inbox = serializers.IntegerField(help_text="Received WhatsApp items whose number and text were removed")
+    guest_replies = serializers.IntegerField(help_text="Replies to senders without a ticket whose number was removed")
 
 
 class TemplateCopy(serializers.Serializer):
