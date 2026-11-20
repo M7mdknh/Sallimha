@@ -43,7 +43,8 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="flush the database first")
         parser.add_argument("--with-activity", action="store_true",
-                            help="also create a synthetic mid-event state (offers, an accepted retrieval, alerts)")
+                            help="also create a synthetic mid-event state (waiting requests, an accepted retrieval, "
+                                 "alerts)")
 
     def handle(self, *args, reset=False, with_activity=False, **options):
         if not settings.IS_DEV:

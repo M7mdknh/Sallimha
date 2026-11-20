@@ -26,8 +26,10 @@ or "delivery unknown".
 1. **Team** → the valet → **Device not working**, with the reason (battery, lost phone…). The team row shows
    "supervisor records for them".
 2. On that valet's ticket the primary action becomes the record you need, each asking how you confirmed it
-   (in person / radio): **Record the valet's acceptance** (the system still chose the valet — never pick someone
-   else), **Record car ready**, **Record custody received**, **Add intake photo**, **Record parked for the valet**.
+   (in person / radio). For a car to bring back nothing is offered automatically in the app (ADR-0014): first use
+   **Hand to a valet** and choose that valet, then **Record the valet's acceptance** within the offer's limit (60 s by
+   default; otherwise hand it again). The other records are **Record car ready**, **Record custody received**,
+   **Add intake photo** and **Record parked for the valet**.
 3. A new arrival for that valet: Team → **Register a car for a valet whose device is down**. The car is registered in
    their custody, not parked; add the photos on the ticket (or an intake exception with the reason), then record
    parked with zone, spot and hook.

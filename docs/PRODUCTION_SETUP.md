@@ -18,7 +18,7 @@ One image ([Dockerfile](../Dockerfile)), three process types ([infra/staging/REA
 
 | Process | Command | Database URL | Replicas |
 |---|---|---|---|
-| Release job, before each rollout | `python manage.py migrate --noinput && python manage.py deploy_check` | owner role | one-off |
+| Release job, before each rollout | `python manage.py migrate --noinput`; then `python manage.py deploy_check` once a worker is running (it fails while no worker heartbeat is fresh), before traffic is routed | owner role | one-off |
 | Web: API, webhook and the staff app on one origin | image default (`gunicorn --config gunicorn.conf.py …`) | app role | ≥ 1 (production ≥ 2) |
 | Worker | `python manage.py run_worker` | app role | ≥ 1, always running |
 
@@ -115,10 +115,12 @@ the staff app's `https://<host>/*` and to the Maps JavaScript API. It is a separ
 ## 8. First deployment
 1. Build the image with `--build-arg SALLIMHA_RELEASE=<git sha>` (CI does this).
 2. Database and roles (§4); bucket (§5); secrets in the secret store (§3).
-3. Release job: `migrate`, then `roles.sql` again, then `deploy_check`. Staging may use `--allow-blocked` while
-   WhatsApp is missing; **production never does**. `deploy_check` also fails while any demo data is present.
-4. Start web and worker.
-5. **First organisation and admin** (an interactive shell in a web container, with the admin present):
+3. Release job: `migrate`, then `roles.sql` again.
+4. Start the worker, and web without routing traffic to it yet.
+5. `deploy_check` (it fails until the worker's heartbeat is fresh). Staging may use `--allow-blocked` while WhatsApp
+   is missing; **production never does**. It also fails while any demo data is present. Route traffic only when it
+   passes.
+6. **First organisation and admin** (an interactive shell in a web container, with the admin present):
    ```
    python manage.py bootstrap_site --org "…" --venue "…" --hooks 300 --zone "A:المنطقة أ:Zone A" \
        --admin-name "…" --admin-phone +9665XXXXXXXX --operator "your name" --dry-run
@@ -129,10 +131,10 @@ the staff app's `https://<host>/*` and to the Maps JavaScript API. It is a separ
    `bootstrap_site` creates no credential and refuses once an organisation exists. `admin_access` prints a one-time
    setup code and the second-factor link, once, in the interactive terminal only
    ([runbooks/admin-access.md](runbooks/admin-access.md)).
-6. The admin signs in (setup code, own password, authenticator app), sets the venue's map centre, adds zones if
+7. The admin signs in (setup code, own password, authenticator app), sets the venue's map centre, adds zones if
    needed, adds supervisors and valets from **Team** (each gets a one-time setup code in person), and opens the first
    operation. The opening check lists anything missing (worker, WhatsApp, zones, key hooks).
-7. Smoke test (read-only) on the exact release:
+8. Smoke test (read-only) on the exact release:
    ```
    scripts/smoke-deployed.sh https://<host> --release <git sha> --whatsapp configured
    ```
@@ -159,7 +161,7 @@ from a fresh database instead.
   rely on bucket versioning). Rehearsed locally with `scripts/rehearse-restore.sh` (all PASS, including both audit
   triggers after restore). The provider-level restore must be rehearsed on staging before go-live: BLOCKED.
 - **Restore:** [runbooks/backup-restore.md](runbooks/backup-restore.md). Messages being sent at the restore point come
-  back as "Delivery unknown": handle them in Operations, never by bulk resend.
+  back as "Delivery unknown": handle them in **Settings → Advanced → Message delivery**, never by bulk resend.
 - **Rollback:** [runbooks/rollback.md](runbooks/rollback.md) and §9.4.
 - **Rotation:** [runbooks/secret-rotation.md](runbooks/secret-rotation.md) for every secret, including
   `FIELD_ENCRYPTION_KEY`/`HASH_KEY` (`rotate_keys`), the WhatsApp secrets and the database role passwords. Keep
@@ -187,7 +189,7 @@ Every item is **BLOCKED** until done and observed.
       customer templates approved in Arabic and English, test handsets; for production: business verification,
       production number, display name, payment method.
 - [ ] Google: billing approved with a ceiling, key restricted, Map ID (optional).
-- [ ] First organisation and admin (§8.5); admin second factor enrolled.
+- [ ] First organisation and admin (§8.6); admin second factor enrolled.
 - [ ] Real WhatsApp journey on the test handsets (onboarding A9); provider-level restore rehearsal; load test against
       the declared targets (docs/06); rollback rehearsal.
 - [ ] `scripts/smoke-deployed.sh` → `SMOKE PASS` on the exact production release.

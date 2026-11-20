@@ -4,12 +4,12 @@
 
 ## Signs
 - Opening check counts messages needing attention.
-- **Operations** lists rows marked **Not delivered** (permanent failure) or **Delivery unknown** (the request
+- **Settings → Advanced → Message delivery** (admins) lists rows marked **Not delivered** (permanent failure) or **Delivery unknown** (the request
   reached the provider but the answer was lost).
 
 ## Steps (admin)
-1. Open **Operations**. Each row shows the message type, ticket, recipient (staff name or "guest") and the
-   failure class.
+1. Open **Settings → Advanced → Message delivery**. Each row shows the message type, ticket, recipient ("guest")
+   and the failure class.
 2. **Not delivered:** fix the cause first (for example a template not approved, or a number that cannot
    receive WhatsApp). Only customers receive messages; staff work in the app. Then **Send again**. The same message row is re-queued once; a second replay does nothing.
 3. **Delivery unknown:** ask the recipient whether it arrived. Only if it did not, choose **Send again**, then
@@ -25,7 +25,7 @@ A customer's WhatsApp message (for example **Request my car**) is retried for ab
 processed, the row becomes dead and the event of every active ticket the sender holds gets a critical alert:
 "A customer's message could not be processed". Meta does not send it again.
 
-1. **Supervisor:** contact the customer and act for them (for example **Request for the customer** on the ticket).
+1. **Supervisor:** contact the customer and act for them (for example **Supervisor-assisted request** on the ticket).
 2. **Technical owner, on the server:** find the cause in the worker log (`inbox item <id> failed`), fix it, then:
    ```
    manage.py inbox_dead                                     # id, kind, time, attempts, error; no numbers or text

@@ -121,7 +121,8 @@ ASSISTED_FALLBACK. Message delivery (customer messages only) is tracked separate
   for help" for that operation's team. **Contact customer** opens the number (audited) for a call or WhatsApp from the
   supervisor's own phone; that conversation is outside Sallimha.
 - **Staff device not working:** a supervisor marks the valet (with a reason) and records what the valet reports in
-  person or by radio; the system still chooses the valet. Cleared when the device works again.
+  person or by radio. For a waiting request the supervisor first hands it to that valet (ADR-0014). Cleared when the
+  device works again.
 - **Customer WhatsApp outage (ADR-0010, ADR-0011):** staff keep working in the app; Operations and the valets' screens
   say customer messages are delayed; supervisors use assisted request and assisted handover. Supervisors report,
   admins declare and end. On recovery only messages that are still true are delivered.
@@ -158,5 +159,5 @@ outbox, plus a heartbeat Operations shows.
 |---|---|
 | Local demo | `make demo-clean` (empty operation) or `make demo` (mid-event); app at http://127.0.0.1:5180; accounts in README |
 | Tests | `make test` (backend, both channels); `make e2e` (Playwright: valet app, supervisor, admin; phone/tablet screenshots) |
-| Deployable image | `Dockerfile`: web (gunicorn), worker (`run_worker`), release job (`migrate` + `deploy_check`) |
+| Deployable image | `Dockerfile`: web (gunicorn), worker (`run_worker`), release job (`migrate`; `deploy_check` once the worker runs) |
 | Staging (proposed, not provisioned) | docs/staging/hosting-options.md, infra/staging/, docs/staging/whatsapp-onboarding.md |

@@ -439,8 +439,9 @@ def _apply_acceptance(ticket, req, task, staff, now, *, relayed_by=None, confirm
 
 
 def accept_relayed(actor, task, confirmed_via: str, now=None) -> None:
-    """WhatsApp outage (ADR-0008): a supervisor records that the valet the dispatcher chose accepted by radio or in
-    person. Only the current offer to that valet can be accepted; the supervisor never chooses the valet."""
+    """Outage relay (ADR-0008): a supervisor records that the valet a request was offered to accepted by radio or in
+    person. Only the current offer can be accepted. In the app nothing is offered automatically: the offer is the
+    supervisor's own hand-over (`offer_request_to`, ADR-0014); this only records the valet's answer to it."""
     from ops.services.holds import dispatch_blocked_ticket_ids
 
     now = now or timezone.now()

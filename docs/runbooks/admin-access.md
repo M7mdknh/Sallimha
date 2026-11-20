@@ -25,9 +25,11 @@ runbook: an admin gives them a setup code from the Team page.
 2. The approver meets the target, checks who they are and confirms to the technical owner.
 3. The technical owner runs, on the server (the container or VM shell *(provider)*):
    ```bash
-   uv run python manage.py admin_access <target sign-in> --requested-by <requester sign-in> \
+   python manage.py admin_access <target sign-in> --requested-by <requester sign-in> \
      --approved-by <approver sign-in> --reason "<why; how identity was checked>" --operator "<your name>"
    ```
+   In the container the application's environment is already on the PATH: do not prefix `uv run` (it would try to
+   install the development tools). Locally: `cd services/api && SALLIMHA_ENV=local uv run python manage.py …`.
    Run it in an interactive shell (SSH, or `docker exec -it` into the container), never as a one-off job, a
    scheduled task or a provider "run command" whose output is kept in logs: it refuses to print the secrets when its
    output is not an interactive terminal. Do not copy the output anywhere.
@@ -51,7 +53,7 @@ runbook: an admin gives them a setup code from the Team page.
 ## First admin of a new deployment
 Only when no other enabled admin exists in the organisation, and nobody else could approve:
 ```bash
-uv run python manage.py admin_access <sign-in> --first-admin --reason "new deployment" --operator "<your name>"
+python manage.py admin_access <sign-in> --first-admin --reason "new deployment" --operator "<your name>"
 ```
 It is refused as soon as another enabled admin exists. The organisation, venue, key board and the first admin's
 staff record and sign-in account come first, from `manage.py bootstrap_site` ([PRODUCTION_SETUP.md](../PRODUCTION_SETUP.md)

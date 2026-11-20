@@ -3,7 +3,7 @@
 **Owner:** on-call technical — _to be named_.
 
 ## Policy
-- Migrations run before new code takes traffic (`uv run python manage.py migrate --noinput`).
+- Migrations run before new code takes traffic (`python manage.py migrate --noinput`).
 - PostgreSQL runs each migration in a transaction: a failed migration leaves the schema as it was.
 - Migrations are additive first (expand), with removals in a later release (contract), so the previous release
   keeps working against a migrated schema.

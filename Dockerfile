@@ -1,7 +1,7 @@
 # One immutable image for every process (ADR-0004):
 #   web:     gunicorn sallimha.wsgi (default command) — API, webhook and the built console on one origin
 #   worker:  python manage.py run_worker
-#   release: python manage.py migrate --noinput && python manage.py deploy_check
+#   release: python manage.py migrate --noinput, then deploy_check once a worker is running (docs/PRODUCTION_SETUP.md)
 # No secrets are baked in; SALLIMHA_ENV and all keys come from the platform's secret store at run time.
 
 FROM node:24-slim AS console
