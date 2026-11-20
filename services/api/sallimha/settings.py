@@ -74,8 +74,15 @@ def _whole(name: str, default: str) -> int:
     return int(raw)
 
 
+DEV_ONLY_VALUES: dict[str, str] = {}  # the public development defaults below, by setting name
+
+
 def _secret(name: str, dev_default: str) -> str:
+    DEV_ONLY_VALUES[name] = dev_default
     value = os.environ.get(name, "")
+    if value and value == dev_default and not IS_DEV:
+        raise ImproperlyConfigured(f"{name} is the development value from the source code; set a real secret "
+                                   "(see .env.example for how to generate one)")
     if value:
         return value
     if IS_DEV:

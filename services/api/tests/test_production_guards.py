@@ -7,7 +7,7 @@ import sys
 import pytest
 from django.core.management import CommandError, call_command
 
-FERNET = "ZGV2LW9ubHktZmllbGQta2V5LTMyLWJ5dGVzLWxvbmc="  # a well-formed Fernet key (test only)
+FERNET = "dGVzdC1vbmx5LWZpZWxkLWtleS0zMi1ieXRlcy14eXo="  # a well-formed Fernet key, not the development one (test only)
 DEPLOYED = {"DJANGO_SECRET_KEY": "x" * 50, "FIELD_ENCRYPTION_KEY": FERNET, "HASH_KEY": "h" * 32,
             "WHATSAPP_APP_SECRET": "s", "DATABASE_URL": "postgres://u:p@127.0.0.1:5432/x", "TRUSTED_PROXY_COUNT": "1",
             "DJANGO_ALLOWED_HOSTS": "app.example.test", "DJANGO_CSRF_TRUSTED_ORIGINS": "https://app.example.test",
@@ -184,3 +184,14 @@ def test_database_url_options_such_as_sslmode_reach_the_driver():
                               DATABASE_URL="postgres://u:p@db.example.test:5432/x?sslmode=require")
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "require"
+
+
+@pytest.mark.parametrize("name", ["DJANGO_SECRET_KEY", "FIELD_ENCRYPTION_KEY", "HASH_KEY", "WHATSAPP_APP_SECRET"])
+def test_the_development_values_in_the_source_are_refused_when_deployed(name):
+    """B12-02: they are public (they are in the repository); some are long enough and well-formed enough to pass the
+    other checks."""
+    from django.conf import settings
+
+    value = settings.DEV_ONLY_VALUES[name]
+    result = _import_settings(SALLIMHA_ENV="staging", **{name: value})
+    assert result.returncode != 0 and f"{name} is the development value" in result.stderr
