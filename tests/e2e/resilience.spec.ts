@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { loginAs, mainNav, SUPERVISOR } from "./helpers";
+import { cameraPhoto, device, enterCar, loginAs, loginValet, mainNav, parkHere, PHONE, SUPERVISOR } from "./helpers";
 
 // Truthful states when the server or the session fails (B07-01, B07-03, B07-04, B07-05). Desktop project only: none
 // of this depends on the screen size.
@@ -69,4 +69,34 @@ test("a venue's map centre cannot be saved with a blank coordinate", async ({ pa
   await expect(save).toBeEnabled(); // the demo venue has a centre
   await row.getByLabel(/خط العرض|Latitude/).fill("");
   await expect(save).toBeDisabled(); // a blank field would have been sent as 0
+});
+
+test("after a lost reply on Send ticket, the next registration starts empty, not with that customer's number", async (
+  { browser }) => {
+  // B08-03: the draft was cleared only on a confirmed reply, so the next car could be sent to the previous customer.
+  const valet = await device(browser, PHONE);
+  const page = valet.page;
+  await loginValet(page, "fahad");
+  let lost = false;
+  await page.route("**/api/valet/intake", async (route) => {
+    if (lost || route.request().method() !== "POST") return route.continue();
+    lost = true;
+    await route.fetch(); // the server registers the car and sends the ticket...
+    await route.abort("connectionreset"); // ...but the reply never reaches the phone
+  });
+  await mainNav(page).getByRole("link", { name: /تسجيل سيارة|Register car/ }).click();
+  const flow = page.getByTestId("register");
+  await enterCar(flow, "0501239011", "LOST 1011 كامري");
+  await flow.getByRole("button", { name: /إرسال التذكرة|Send ticket/ }).click();
+  await expect(flow).toHaveAttribute("data-step", "photos", { timeout: 15_000 }); // the next poll shows it
+  for (let i = 1; i <= 4; i += 1) {
+    await flow.locator("input[type=file]").setInputFiles(await cameraPhoto(page, `lost-${i}`));
+    await expect(flow.locator(".photo-count")).toContainText(`${i}`);
+  }
+  await flow.getByRole("button", { name: /بدء الركن|Start parking/ }).click();
+  await parkHere(flow, { zone: "A", spot: "11", hook: "211" });
+  await page.getByTestId("parked-done").getByRole("button", { name: /تسجيل سيارة|Register car/ }).click();
+  await expect(flow.getByLabel(/^(رقم جوال العميل|Customer's mobile number)$/)).toHaveValue("");
+  await expect(flow.getByLabel(/اللوحة كما هي مكتوبة|Plate as written/)).toHaveCount(0); // plate type not chosen yet
+  await valet.context.close();
 });

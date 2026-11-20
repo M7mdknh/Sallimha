@@ -1,4 +1,4 @@
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { ApiError, api, newKey, type ValetTask, type ValetWork } from "../api/client";
 import { Icon } from "../components/Icon";
@@ -410,6 +410,13 @@ export function Register({ work, refresh }: { work: ValetWork; refresh: () => Pr
   const [correcting, setCorrecting] = useState(false);
   const { run, busy, problem } = useAction(refresh);
   const task = work.intake;
+  const registering = task?.ticket.number;
+  // Once the server shows this valet's registration, the answers typed for it are done with, even when the reply to
+  // Send ticket was lost: otherwise the next car would open with this customer's number (B08-03). Start over writes
+  // the car back afterwards, without the number.
+  useEffect(() => {
+    if (registering) clearDraft();
+  }, [registering]);
 
   if (parked) {
     return (
