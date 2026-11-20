@@ -3,7 +3,10 @@
 --   sallimha_owner     owns the schema; used ONLY by the release job (migrate, deploy_check)
 --   sallimha_app       the web and worker processes: read and write data, but the audit table is insert/select only
 --                      (no UPDATE, DELETE or TRUNCATE) and it owns nothing, so it cannot drop or disable a trigger
---   sallimha_readonly  reports and exports
+--   sallimha_readonly  for future reporting: it can connect but reads NOTHING until specific tables or views are
+--                      granted for an approved need. Never grant it django_session (session keys are enough to take
+--                      over a signed-in session), auth_user (password hashes), the setup-code, second-factor, login or
+--                      idempotency tables, or messaging tables (customer numbers).
 --
 -- Idempotent: safe to run again. Run it as a user allowed to create roles (the provider's admin user), connected to
 -- the Sallimha database, once BEFORE the first `migrate` (roles and default privileges) and once AFTER it (privileges
@@ -39,13 +42,14 @@ ALTER DEFAULT PRIVILEGES FOR ROLE sallimha_owner IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO sallimha_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE sallimha_owner IN SCHEMA public
     GRANT USAGE, SELECT ON SEQUENCES TO sallimha_app;
+-- (No default privileges for sallimha_readonly: a new table is never readable by it automatically.)
 ALTER DEFAULT PRIVILEGES FOR ROLE sallimha_owner IN SCHEMA public
-    GRANT SELECT ON TABLES TO sallimha_readonly;
+    REVOKE SELECT ON TABLES FROM sallimha_readonly;
 
 -- Tables that already exist (after the first migrate).
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO sallimha_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO sallimha_app;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO sallimha_readonly;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM sallimha_readonly;  -- undoes the blanket grant of an earlier version
 
 -- The audit trail is append-only for the application (the triggers in core migrations 0003 and 0008 also refuse it).
 DO $$
