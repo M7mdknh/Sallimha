@@ -156,3 +156,14 @@ def test_replaying_needs_the_operator_and_only_touches_dead_rows(world):
         call_command("inbox_dead", "--replay", str(row.id), stdout=io.StringIO())
     with pytest.raises(Exception, match="not a dead"):
         call_command("inbox_dead", "--replay", str(row.id), "--operator", "Tech", stdout=io.StringIO())
+
+
+@pytest.mark.django_db
+def test_the_previous_release_can_still_write_its_heartbeat_after_this_schema_change():
+    """Rollback keeps the newer schema (docs/runbooks/rollback.md). The previous worker inserts a heartbeat row
+    without `failing_steps` (a new worker id at each start), so the column needs a database default."""
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute("INSERT INTO core_workerheartbeat (worker_id, beat_at) VALUES ('previous-release', now())")
+    assert WorkerHeartbeat.objects.get(worker_id="previous-release").failing_steps == ""

@@ -4,7 +4,9 @@ from django.db import models
 class WorkerHeartbeat(models.Model):
     worker_id = models.CharField(max_length=64, unique=True)
     beat_at = models.DateTimeField()
-    failing_steps = models.CharField(max_length=200, blank=True, default="")  # steps that raised in the last pass
+    # Steps that raised in the last pass. A database default, so the previous release (which does not know this column)
+    # can still insert its heartbeat after a rollback.
+    failing_steps = models.CharField(max_length=200, blank=True, default="", db_default="")
 
 
 class AuditEvent(models.Model):
