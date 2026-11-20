@@ -6,8 +6,8 @@ Nothing here is deployed. These are the settings a staging host needs once the h
 ## One image, three process types
 | Process | Command | Replicas |
 |---|---|---|
-| Release job (before each rollout) | `python manage.py migrate --noinput && python manage.py deploy_check` | one-off |
-| Web (API, webhook, console on one origin) | image default: `gunicorn sallimha.wsgi:application --bind 0.0.0.0:8000` | ≥ 1 (production ≥ 2) |
+| Release job (before each rollout; owner database role) | `python manage.py migrate --noinput && python manage.py deploy_check` | one-off |
+| Web (API, webhook, console on one origin; app role) | image default: `gunicorn --config gunicorn.conf.py sallimha.wsgi:application` | ≥ 1 (production ≥ 2) |
 | Worker | `python manage.py run_worker` | ≥ 1, always running |
 
 Health: `/healthz` (process up) for liveness; `/readyz` (database + worker heartbeat) for readiness. Both are exempt

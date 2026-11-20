@@ -53,5 +53,6 @@ Only when no other enabled admin exists in the organisation, and nobody else cou
 ```bash
 uv run python manage.py admin_access <sign-in> --first-admin --reason "new deployment" --operator "<your name>"
 ```
-It is refused as soon as another enabled admin exists. Create the organisation, the first admin's staff record and
-their sign-in account with the staging bootstrap steps (docs/staging-inputs.md).
+It is refused as soon as another enabled admin exists. The organisation, venue, key board and the first admin's
+staff record and sign-in account come first, from `manage.py bootstrap_site` ([PRODUCTION_SETUP.md](../PRODUCTION_SETUP.md)
+§8), which creates no credential.

@@ -11,7 +11,7 @@ in this repository. Staging is **not deployed** from this branch; this list is w
 
 | Input | Used for | Notes |
 |---|---|---|
-| Hosting provider + region (KSA data residency preference) | ADR-0005 | Managed PostgreSQL 16+ (tested on 18.7), one web + one worker process |
+| Hosting provider + region (KSA data residency preference) | ADR-0005 | Managed PostgreSQL 18 (the tested version), one web + one worker process |
 | Staging hostname (e.g. `staging.<domain>`) | `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` | HTTPS only; console and webhook on the same host |
 | Reverse-proxy topology | `TRUSTED_PROXY_COUNT` | Exact count of proxies appending `X-Forwarded-For`; wrong value breaks login throttling |
 | Private S3-compatible bucket (no public access, encryption at rest, versioning) | `MEDIA_STORAGE=s3`, `MEDIA_S3_BUCKET`, `MEDIA_S3_REGION`, `MEDIA_S3_ENDPOINT_URL` (non-AWS) | Credentials via workload identity or `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` in the secret store |
@@ -44,7 +44,7 @@ in this repository. Staging is **not deployed** from this branch; this list is w
 
 | Step | Command |
 |---|---|
-| First admin | Create the organisation and the first admin's `Staff` row and sign-in account on the server (bootstrap steps to be written with the hosting choice), then `uv run python manage.py admin_access <sign-in> --first-admin --reason "…" --operator "…"` — setup code and second-factor link shown once on the server console |
+| First admin | `python manage.py bootstrap_site …` (organisation, venue, key board, zones, the first admin's record; no credential), then `python manage.py admin_access <sign-in> --first-admin --reason "…" --operator "…"` — setup code and second-factor link shown once on the server console ([PRODUCTION_SETUP.md](PRODUCTION_SETUP.md) §8) |
 | Every later admin (promotion, lockout, lost phone) | `uv run python manage.py admin_access …` with a requesting admin and a different approver — [runbooks/admin-access.md](runbooks/admin-access.md) (ADR-0012). Never from the app |
 
 ## Environment flags for staging
