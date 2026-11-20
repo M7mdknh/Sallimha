@@ -161,3 +161,28 @@ def test_unacknowledged_custody_transfer_can_still_be_resolved(ops):
                                                                    hook_number=45, reason="receiver unreachable")
     assert resolution.acknowledged_by == ops.supervisor
     assert not Task.objects.filter(ticket=ticket, status__in=["RESERVED", "OFFERED", "ACCEPTED"]).exists()
+
+
+def test_an_unacknowledged_custody_transfer_raises_an_alert_and_is_not_offered_again(ops):
+    """B01-01: while the receiver has not acknowledged, nothing alerted, and Operations kept offering a second transfer
+    that always failed (it needs an ACCEPTED task; the receiver's is RESERVED)."""
+    from datetime import timedelta
+
+    from console.live import allowed_actions
+
+    _ticket, req = parked_with_request(ops.valets[1], ops.event)
+    assert dispatch.take_request(ops.valets[0], req.id) == "taken"
+    task = Task.objects.get(request=req)
+    transfer = custody.transfer_custody(ops.supervisor, task, ops.valets[2], "Zone A 12", "with valet", "phone died")
+    ticket = Ticket.objects.get(pk=req.ticket_id)
+    req.refresh_from_db()
+
+    def actions():
+        return allowed_actions(ticket, req, ticket.bindings.filter(revoked_at__isnull=True).first(), ops.supervisor)
+
+    assert "custody_transfer" not in actions()
+    dispatch.raise_alerts(timezone.now() + timedelta(hours=1))
+    alert = Alert.objects.get(kind="custody_ack_overdue")
+    assert (alert.ticket_id, alert.detail) == (ticket.id, {"transfer_id": transfer.id})
+    custody.acknowledge_custody(ops.valets[2], transfer)
+    assert "custody_transfer" in actions()

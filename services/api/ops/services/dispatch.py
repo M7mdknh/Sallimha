@@ -523,4 +523,14 @@ def raise_alerts(now=None) -> int:
         for ticket in Ticket.objects.filter(event=event, state=Ticket.State.READY,
                                             ready_at__lte=now - timedelta(seconds=cfg["ready_warning_s"])):
             raised += bool(raise_alert(event, "ready_waiting", ticket=ticket, dedupe_key=f"ready_waiting:{ticket.id}"))
+        # A custody transfer the receiver has not acknowledged: the car waits with nobody bringing it (B01-01).
+        from ops.models import CustodyTransfer
+
+        for transfer in CustodyTransfer.objects.filter(
+                ticket__event=event, kind=CustodyTransfer.Kind.RETRIEVAL_TRANSFER, acknowledged_at__isnull=True,
+                task__status=Task.Status.RESERVED,
+                created_at__lte=now - timedelta(seconds=cfg["accepted_warning_s"])).select_related("ticket"):
+            raised += bool(raise_alert(event, "custody_ack_overdue", ticket=transfer.ticket, severity="critical",
+                                       dedupe_key=f"custody_ack_overdue:{transfer.id}",
+                                       detail={"transfer_id": transfer.id}))
     return raised

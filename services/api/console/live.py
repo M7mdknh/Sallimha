@@ -141,7 +141,11 @@ def allowed_actions(ticket, req, binding, actor=None) -> list[str]:
             not ticket.tasks.filter(status__in=LIVE_TASK_STATUSES).exists():  # not while the car is being moved
         actions.append("offer_to")  # hand a waiting request to a named valet (ADR-0014)
     if req is not None and req.state == "ACCEPTED":
-        actions += ["withdraw_with_custody", "custody_transfer"]
+        actions.append("withdraw_with_custody")
+        # A second transfer needs an accepted task; while the receiver has not acknowledged, theirs is RESERVED and
+        # the transfer would always be refused (B01-01). The custody_ack_overdue alert covers that wait.
+        if ticket.tasks.filter(type="RETRIEVAL", status="ACCEPTED").exists():
+            actions.append("custody_transfer")
     if ticket.state in (Ticket.State.RECEIVED, Ticket.State.PARKED, Ticket.State.RETRIEVING, Ticket.State.READY) \
             and binding is not None:
         actions.append("correct_phone")
