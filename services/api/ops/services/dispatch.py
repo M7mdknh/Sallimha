@@ -322,7 +322,10 @@ def expire_offers(now=None) -> int:
 
 def _offer_still_valid(task, token, staff, now) -> bool:
     """`token` is None for the staff app, where the signed-in valet and the task id identify the offer."""
-    deadline = min(d for d in (task.offer_deadline, task.hard_deadline) if d)
+    deadlines = [d for d in (task.offer_deadline, task.hard_deadline) if d]
+    if task.status != Task.Status.OFFERED or not deadlines:
+        return False  # not an open offer (a task taken from the list has no offer deadline): stale, never an error
+    deadline = min(deadlines)
     shift = shifts.open_shift_for(staff, task.event)
     return (task.status == Task.Status.OFFERED and task.assignee_id == staff.id
             and (token is None or task.generation == token.generation) and now <= deadline and staff.enabled

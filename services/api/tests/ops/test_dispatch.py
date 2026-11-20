@@ -222,3 +222,19 @@ def test_request_not_eligible_while_not_parked(ops):
     retrieval.request_retrieval(ticket.bindings.get(), ticket)
     assert dispatch.dispatch_event(ops.event.id) == []
     assert RetrievalRequest.objects.get(ticket=ticket).state == "WAITING_FOR_PARKING"
+
+
+def test_accepting_a_task_that_has_no_offer_deadline_is_stale_not_an_error(world):
+    """B01-04: a task taken from the open list has no offer deadline; once it is no longer ACCEPTED, a repeated
+    accept tap computed min() of nothing and returned HTTP 500."""
+    from ops.models import Task
+    from tests.factories import open_shift
+    from tests.ops.dispatch_helpers import parked_with_request
+
+    for v in world.valets:
+        open_shift(world.event, v, world.supervisor)
+    _ticket, req = parked_with_request(world.valets[1], world.event)
+    assert dispatch.take_request(world.valets[0], req.id) == "taken"
+    task = Task.objects.get(request=req)
+    Task.objects.filter(pk=task.pk).update(status=Task.Status.RELEASED)
+    assert dispatch.accept_offer(world.valets[0], task.id) == "stale"
