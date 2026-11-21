@@ -38,6 +38,7 @@ test("a valet registers, parks and delivers a car in the app; the customer is se
   // No collection code (ADR-0014): the valet compares the ticket with the customer's WhatsApp and hands over.
   const deliver = await taskStep(valet.page, "deliver");
   await expect(deliver.getByTestId("handover-check")).toContainText(ticket);
+  await expect(deliver.getByTestId("handover-check")).toContainText(`ABC ${n}234`); // ticket AND plate (ADR-0014)
   await customerReady(page, guestE164, ticket);
   await deliver.getByRole("button", { name: "تم التسليم" }).click();
   await taskStep(valet.page, "none");
