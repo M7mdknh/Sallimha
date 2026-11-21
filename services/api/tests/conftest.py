@@ -12,6 +12,19 @@ def pytest_configure(config):
 
 
 @pytest.fixture(autouse=True)
+def no_real_integrations(settings, tmp_path):
+    """Whatever the shell exports, a test never reaches real WhatsApp, a real bucket or Google (B09-04). A test that
+    needs another value sets it itself (the S3 tests use an emulator)."""
+    settings.WHATSAPP_TRANSPORT = "fake"
+    settings.WHATSAPP_ACCESS_TOKEN = ""
+    settings.MEDIA_STORAGE = "local"
+    settings.MEDIA_S3_BUCKET = ""
+    settings.MEDIA_ROOT_PRIVATE = tmp_path / "media"
+    settings.GOOGLE_MAPS_BROWSER_KEY = ""
+    settings.GOOGLE_MAPS_MAP_ID = ""
+
+
+@pytest.fixture(autouse=True)
 def staff_channel(request, settings):
     """Tests run as the pilot does — staff in the app (ADR-0011) — unless marked for the retired channel."""
     legacy = request.node.get_closest_marker("whatsapp_staff") or os.environ.get("SALLIMHA_TEST_ALL_LEGACY") == "1"
