@@ -163,3 +163,36 @@ Newest last. Every line records something that actually happened, with evidence.
   coverage reconciliation (169 files pending at the last count), re-review of files changed after their batch.
 - Uncommitted on purpose: the evidence screenshots rewritten by the browser runs (docs/evidence/screens), and the
   owner's `.claude/` and `skills-lock.json`.
+
+## 2026-11-21: resumed after the usage limit; batches B09 and B11 returned
+| batch | files | critical | high | medium | low | report |
+|---|---|---|---|---|---|---|
+| B09 backend tests | 81 | 0 | 3 | 12 | 14 | B09-backend-tests.md |
+| B11 docs and brand | 83 | 0 | 3 | 8 | 15 | B11-docs-brand.md |
+
+## 2026-11-21: fixes committed (red first unless stated)
+| commit | finding(s) | what |
+|---|---|---|
+| 3259b87 | B01-01 | unacknowledged custody transfer alerts; a doomed second transfer is not offered |
+| d0a4fd0 | B02-03 | no carryover while the car is being moved |
+| 26aeef0 | B04-03 | DRF refusals carry codes (not_signed_in, session_ended, not_permitted, csrf_failed) |
+| 8a0135f, 217c5c3 | B05-07, B02-02 | retention reaches the webhook inbox and unbound replies |
+| 4863605 | B05-11 | same-key retry while the first request runs replays its success (advisory lock) |
+| 5a240f3 | B05-10 | key rotation merges a conversation that exists under the new hash |
+| d8d9ad2, 1f1521f, c7ae49a | B11-01..24, 26 | docs an operator follows: release order, relay, container commands, replay screen, reference docs |
+| 1fcafce | B11-25 | template variables numbered in wording order |
+| 2787e2c | B05-08 | Cloud API refusals classed by Meta's error codes (reference read 21 Nov; confirm on staging) |
+| 5b85292, 6165f8c | B09-01..03, 06, 09..12, 15; B10-11 | app-mode tests incl. three real-concurrency races (stable 5/5) |
+| a528690 | B09-04 | tests cannot reach real WhatsApp, a bucket or Google |
+| 0905ef6 | B05-09 | correlation id per inbox item, outgoing message and worker step |
+| 42f93db | B07-06 (part) | outage reports never go to a closed operation |
+| 40042dc | B08-05 | unusable photos explained before upload; no blank photo; previews freed |
+| 3291b09 | B08-04 | alert sound works after a reload or with storage blocked (no automated test: autoplay) |
+| 6a81d56 | B03-07 | holds, incidents and alerts must belong to their ticket's event (ops 0014) |
+| 58b5e53, fd597a1 | B04-01 | each ticket command documents its own request and response |
+| 1b83ce8, 88408c3 | B10-01, 02, 06, 08 | browser: hold blocks handover; keyboard only; tablet journey with touch; plate at handover |
+| 6aeeedb | — | findings.md and production-readiness.md |
+- **Process slips, both corrected:** 8a0135f and 58b5e53 were committed while one test failed, because the run's exit
+  status was piped through `tail` or echoed rather than checked. The next commits (217c5c3, fd597a1) restored green
+  suites. Since then every commit is made only inside `if [ $rc -eq 0 ]`.
+- **Mutation check:** removing the hold check from `assisted_handover` makes the new app-mode test fail.

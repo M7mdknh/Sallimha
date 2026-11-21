@@ -422,12 +422,20 @@
  "B13-review-additions-2": [
   "infra/postgres/roles.sql",
   "scripts/smoke-deployed.sh",
+  "services/api/console/exceptions.py",
   "services/api/core/migrations/0008_audit_no_truncate.py",
   "services/api/core/migrations/0009_worker_heartbeat_failing_steps.py",
   "services/api/core/migrations/0010_worker_heartbeat_failing_steps_db_default.py",
   "services/api/messaging/management/__init__.py",
   "services/api/messaging/management/commands/__init__.py",
   "services/api/messaging/management/commands/inbox_dead.py",
-  "tests/e2e/resilience.spec.ts"
+  "services/api/ops/migrations/0014_same_event_holds_incidents_alerts.py",
+  "services/api/tests/app/test_protected_paths.py",
+  "services/api/tests/console/test_error_codes.py",
+  "services/api/tests/messaging/test_transport_errors.py",
+  "services/api/tests/test_isolation.py",
+  "tests/e2e/holds-keyboard.spec.ts",
+  "tests/e2e/resilience.spec.ts",
+  "tests/e2e/tablet.spec.ts"
  ]
 }
