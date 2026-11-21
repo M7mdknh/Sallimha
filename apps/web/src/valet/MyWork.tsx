@@ -109,7 +109,9 @@ export function MyWork({ work, refresh, serverNow }: { work: ValetWork; refresh:
       {work.task ? <TaskCard task={work.task} work={work} refresh={refresh} serverNow={serverNow} /> : null}
       {work.intake ? <TaskCard task={work.intake} work={work} refresh={refresh} serverNow={serverNow} /> : null}
       {/* A customer already waiting comes before registering a new car (ADR-0014). */}
-      {work.shift && waiting ? <WaitingCars work={work} refresh={refresh} /> : null}
+      {/* One key in both places: when a lost tap empties the list it moves below, keeping its "another valet took
+          it" message instead of being remounted without it. */}
+      {work.shift && waiting ? <WaitingCars key="waiting" work={work} refresh={refresh} /> : null}
       {work.task || work.intake ? null : (
         <section className="card task-card is-idle" data-testid="task-card" data-step="none">
           <h2>{t("noTask")}</h2>
@@ -120,7 +122,7 @@ export function MyWork({ work, refresh, serverNow }: { work: ValetWork; refresh:
           </button>
         </section>
       )}
-      {work.shift && !waiting ? <WaitingCars work={work} refresh={refresh} /> : null}
+      {work.shift && !waiting ? <WaitingCars key="waiting" work={work} refresh={refresh} /> : null}
       {work.shift ? <Availability work={work} refresh={refresh} /> : null}
       {work.recent.length ? (
         <section className="card" aria-labelledby="recent-h">
