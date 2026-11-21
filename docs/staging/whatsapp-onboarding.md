@@ -41,15 +41,15 @@ work in the web app (ADR-0011), so no staff templates are needed. A customer's f
 |---|---|---|---|
 | `guest_ticket` | Guest (always outside a window: first message) | ticket, venue | Request my car |
 | `guest_parked` | Guest | ticket | — |
-| `guest_car_ready` | Guest | ticket, pickup_point | — (ADR-0014: the staff app's ready message, no code) |
-| `guest_ready` | Guest | code, pickup_point | — (retired valet WhatsApp flow only; not needed for the app pilot) |
+| `guest_car_ready` | Guest | pickup_point, ticket | — (ADR-0014: the staff app's ready message, no code) |
+| `guest_ready` | Guest | pickup_point, code | — (retired valet WhatsApp flow only; not needed for the app pilot) |
 | `guest_accepted` | Guest | — | — |
 | `guest_delivered` | Guest | — | Excellent / Okay / Poor |
 | `guest_withdrawn` | Guest | ticket | — |
 | `guest_cancelled` | Guest | ticket | — |
 
 Staging checks for templates: variable order or names must match what the app sends (the request builder sends
-body parameters in the order listed); a button tap on a template must open the 24-hour window (docs/11 item 5).
+body parameters in the order listed, which is the order the variables appear in the copy); a button tap on a template must open the 24-hour window (docs/11 item 5).
 
 ## Sources (read 2026-11-16)
 - [Cloud API get started](https://developers.facebook.com/docs/whatsapp/cloud-api/get-started) — app creation, test

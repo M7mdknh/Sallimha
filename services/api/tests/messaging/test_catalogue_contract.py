@@ -111,3 +111,14 @@ def test_a_missing_template_variable_is_refused_not_sent_blank():
         build_cloud_request(OutboundPayload(outbox_id=1, to_phone="+966501234567", mode="template",
                                             template="guest.ticket", language="ar", text="body",
                                             params={"ticket": "#024"}, buttons=[]))
+
+
+def test_template_variables_are_numbered_in_the_order_they_appear_in_the_copy():
+    """{{1}} is the first variable a reader meets, in both languages (B11-25)."""
+    from messaging.catalogue import TEMPLATE_PARAMS
+
+    for name, variables in TEMPLATE_PARAMS.items():
+        for language in ("ar", "en"):
+            text = MESSAGES[name][language]
+            in_copy = sorted(variables, key=lambda v: text.index("{" + v + "}"))
+            assert tuple(in_copy) == variables, (name, language)
