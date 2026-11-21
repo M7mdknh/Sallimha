@@ -1,8 +1,14 @@
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import {
   cameraPhoto, customerRequests, customerSays, customerThread, device, enterCar, loginAs, loginValet, mainNav, openTicket, PHONE, registerAndPark, takeFromList, taskStep, VALETS,
 } from "./helpers";
+
+const API_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../services/api");
 
 // Supervisor and admin work around the staff app (ADR-0011). Customer messages are SIMULATED.
 
@@ -10,6 +16,16 @@ import {
 function riyadh(minutes: number) {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit",
     hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(Date.now() + minutes * 60_000)).replace(" ", "T");
+}
+
+/** Messages for a car (by plate) still queued or being sent, read from the test database (SIMULATED transport). */
+function queuedMessages(plate: string): number {
+  const databaseUrl = process.env.E2E_DATABASE_URL ?? "postgres://sallimha:sallimha-local-only@127.0.0.1:55432/sallimha_e2e";
+  const code = "from messaging.models import MessageOutbox as M; print(M.objects.filter(" +
+    `ticket__vehicle_plate__startswith='${plate}', status__in=['PENDING', 'SENDING']).count())`;
+  const out = execFileSync("uv", ["run", "python", "manage.py", "shell", "-c", code],
+    { cwd: API_DIR, env: { ...process.env, SALLIMHA_ENV: "test", DATABASE_URL: databaseUrl } }).toString().trim();
+  return Number(out.split("\n").at(-1)); // Django's shell first reports its automatic imports
 }
 
 /** Runs a ticket action (primary, or under More actions) and waits for its form to close. */
@@ -151,8 +167,11 @@ test("customer WhatsApp down: staff keep working in the app; nothing stale is se
   await customerThread(page, "+966501230991", 240_000);
   const log = page.getByRole("log");
   await expect(log.getByRole("button", { name: "ممتازة" })).toBeVisible(); // the thank-you and rating still arrive
-  await expect(log).not.toContainText(/\b\d{6}\b/); // the code for a car already handed over is never sent
-  await expect(log).not.toContainText(/تم ركن مركبتك|جارٍ إحضار مركبتك/); // nor any status that is no longer true
+  // B10-05: older messages back off longer, so wait until none of this car's messages is still queued, then check that
+  // nothing that is no longer true went out (they end as obsolete instead).
+  await expect.poll(() => queuedMessages("OUT 9100"), { timeout: 360_000, intervals: [5_000] }).toBe(0);
+  await customerThread(page, "+966501230991"); // re-read the conversation now that nothing is queued
+  await expect(log).not.toContainText(/مركبتك جاهزة|أهلاً بك في سلّمها|تم ركن مركبتك|جارٍ إحضار مركبتك/);
 });
 
 test("whole-system outage: an admin records the window and reconciles an offline intake and handover", async (

@@ -33,13 +33,18 @@ test("English switches the console to LTR", async ({ page }) => {
 
 test("a lost connection shows the stale banner and disables actions until it returns", async ({ page }) => {
   await loginAs(page, "supervisor");
-  await page.route("**/api/events/*/live", (route) => route.abort());
+  await page.goto("/outages"); // the supervisor's Report form is always there, so there is an action to disable
+  const actions = page.locator("main button[data-mutation]");
+  await expect(actions.first()).toBeEnabled();
+  await page.route("**/api/outages", (route) => route.abort());
   await expect(page.getByRole("status").filter({ hasText: /غير محدّثة/ })).toBeVisible({ timeout: 20_000 });
-  for (const button of await page.locator("main button[data-mutation]").all()) {
+  await expect(actions).not.toHaveCount(0); // B10-04: the check below must not run over zero buttons
+  for (const button of await actions.all()) {
     await expect(button).toBeDisabled();
   }
-  await page.unroute("**/api/events/*/live");
+  await page.unroute("**/api/outages");
   await expect(page.getByRole("status").filter({ hasText: /غير محدّثة/ })).toBeHidden({ timeout: 20_000 });
+  await expect(actions.first()).toBeEnabled();
 });
 
 test("signed-out requests are refused", async ({ page }) => {
