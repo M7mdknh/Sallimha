@@ -100,3 +100,22 @@ test("after a lost reply on Send ticket, the next registration starts empty, not
   await expect(flow.getByLabel(/اللوحة كما هي مكتوبة|Plate as written/)).toHaveCount(0); // plate type not chosen yet
   await valet.context.close();
 });
+
+test("a photo format the server refuses is explained to the valet before it is sent", async ({ browser }) => {
+  // B08-05: an undecodable photo (HEIF on some phones) was sent as is, refused, and shown as "could not be completed".
+  const valet = await device(browser, PHONE);
+  const page = valet.page;
+  await loginValet(page, "majed");
+  await mainNav(page).getByRole("link", { name: /تسجيل سيارة|Register car/ }).click();
+  const flow = page.getByTestId("register");
+  await enterCar(flow, "0501239031", "HEIF 3031 كامري");
+  await flow.getByRole("button", { name: /إرسال التذكرة|Send ticket/ }).click();
+  await expect(flow).toHaveAttribute("data-step", "photos");
+  let uploads = 0;
+  page.on("request", (r) => { if (r.url().includes("/photo")) uploads += 1; });
+  await flow.locator("input[type=file]").setInputFiles({ name: "car.heic", mimeType: "image/heic",
+    buffer: Buffer.from("not a picture the browser can decode") });
+  await expect(flow.getByRole("alert")).toContainText(/صيغة الصورة غير مدعومة|photo format is not supported/);
+  expect(uploads).toBe(0);
+  await valet.context.close();
+});

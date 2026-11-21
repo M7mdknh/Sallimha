@@ -331,6 +331,7 @@ function PhotosStage({ task, refresh }: { task: ValetTask; refresh: () => Promis
     try {
       await api.valet.photo(task.ticket.id, await preparePhoto(u.file), u.key);
       setUploads((all) => all.map((x) => (x.id === u.id ? { ...x, status: "done" } : x)));
+      URL.revokeObjectURL(u.url); // the stored photo is shown from the server's count; free the preview (B08-05)
       setProblem("");
       await refresh();
     } catch (err) {
