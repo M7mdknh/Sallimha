@@ -7,6 +7,7 @@ from datetime import timedelta
 from django.db import connection, transaction
 from django.utils import timezone
 
+from core.context import correlated
 from messaging.models import WebhookInbox
 from messaging.parse import Inbound, inbound_from_row
 from messaging.status import apply_status
@@ -86,7 +87,8 @@ def process_inbox(now=None, limit: int = 100) -> int:
             .order_by("id")[:limit]
         )
         for row in rows:
-            _process(row, now)
+            with correlated():
+                _process(row, now)
         return len(rows)
     finally:
         with connection.cursor() as cursor:

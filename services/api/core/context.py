@@ -1,3 +1,4 @@
+import contextlib
 import contextvars
 import uuid
 
@@ -10,6 +11,17 @@ def current_correlation_id() -> str:
         value = uuid.uuid4().hex
         correlation_id.set(value)
     return value
+
+
+@contextlib.contextmanager
+def correlated():
+    """A fresh correlation id for one unit of background work (an inbox item, an outgoing message, a worker step),
+    so its audit rows can be told apart from every other's (B05-09). Requests get theirs from the middleware."""
+    token = correlation_id.set(uuid.uuid4().hex)
+    try:
+        yield
+    finally:
+        correlation_id.reset(token)
 
 
 def staff_channel() -> str:

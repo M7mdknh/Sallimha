@@ -167,3 +167,23 @@ def test_the_previous_release_can_still_write_its_heartbeat_after_this_schema_ch
     with connection.cursor() as cursor:
         cursor.execute("INSERT INTO core_workerheartbeat (worker_id, beat_at) VALUES ('previous-release', now())")
     assert WorkerHeartbeat.objects.get(worker_id="previous-release").failing_steps == ""
+
+
+def test_each_inbox_item_and_worker_step_has_its_own_correlation_id(world, monkeypatch):
+    """B05-09: every audit row the worker wrote shared one id for the life of the process, so an investigation
+    linked unrelated actions and could not tie a row to the message that caused it."""
+    from core.audit import audit
+    from core.models import AuditEvent
+    from messaging import inbound
+
+    monkeypatch.setattr(inbound, "handle_message", lambda inb: audit("test.inbound", actor_id=None,
+                                                                     actor_label="guest", channel="whatsapp"))
+    for text in ("one", "two"):
+        post_inbound(build_message_payload(from_phone="+966501234567", text=text))
+    inbound.process_inbox(timezone.now())
+    monkeypatch.setattr(worker, "_steps", [(50, "auditing", lambda now: audit("test.step", actor_id=None,
+                                                                             actor_label="worker", channel="worker"))])
+    worker.run_once(worker_id="corr")
+    worker.run_once(worker_id="corr")
+    ids = list(AuditEvent.objects.filter(action__startswith="test.").values_list("correlation_id", flat=True))
+    assert len(ids) == 4 and len(set(ids)) == 4 and all(ids)

@@ -8,6 +8,7 @@ from django.conf import settings
 from django.db import connection, transaction
 from django.utils import timezone
 
+from core.context import correlated
 from core.crypto import decrypt_text, encrypt_text, keyed_hash
 from core.worker import STOP
 from messaging import hooks
@@ -184,7 +185,8 @@ def send_due(now=None, limit: int = 20) -> int:
         row = _claim_one(now)
         if row is None:
             break
-        sent += _send_one(row, transport, now)
+        with correlated():
+            sent += _send_one(row, transport, now)
         if time.monotonic() - started >= SEND_BUDGET_S:
             break
     return sent

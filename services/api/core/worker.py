@@ -7,6 +7,7 @@ from collections.abc import Callable
 from django.db import transaction
 from django.utils import timezone
 
+from core.context import correlated
 from core.models import WorkerHeartbeat
 
 log = logging.getLogger(__name__)
@@ -36,7 +37,8 @@ def run_once(now=None, worker_id: str = "default") -> dict:
     stats, failing = {}, []
     for _order, name, fn in _steps:
         try:
-            stats[name] = fn(now)
+            with correlated():
+                stats[name] = fn(now)
         except Exception:  # noqa: BLE001 - isolate the step; it is reported below and retried next pass
             log.exception("worker step %s failed", name)
             stats[name] = "error"
