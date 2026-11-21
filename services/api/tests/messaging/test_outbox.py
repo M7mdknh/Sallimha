@@ -230,3 +230,57 @@ def test_a_lease_outlasts_the_longest_send_and_a_pass_stays_well_inside_the_hear
 
     assert outbox.LEASE.total_seconds() >= transport.SEND_TIMEOUT_S * 3
     assert outbox.SEND_BUDGET_S + transport.SEND_TIMEOUT_S <= settings.WORKER_HEARTBEAT_STALE_SECONDS / 2
+
+
+# --- the same guarantees for customer messages, in the staff app (B09-05; AT-25, 26, 27, 28) ---------------------
+
+def _guest(world, key="g1"):
+    from tests.factories import open_shift
+    from tests.ops.intake_helpers import park
+
+    open_shift(world.event, world.valets[0], world.supervisor)
+    ticket = park(world.valets[0], world.event, phone="+966501234567")
+    outbox.send_due(timezone.now())  # the registration's own messages go first, so a simulated failure is ours
+    return outbox.enqueue("guest.parked", binding=ticket.bindings.get(), ticket=ticket, template="guest.parked",
+                          params={"ticket": "#1"}, dedupe_key=f"guest-{key}")
+
+
+def test_a_customer_message_committed_before_a_restart_is_sent(world):
+    """AT-25: the row survives; a fresh pass sends it."""
+    row = _guest(world)
+    outbox.send_due(timezone.now())
+    row.refresh_from_db()
+    assert row.status == MessageOutbox.Status.SENT and row.provider_message_id
+
+
+def test_a_customer_message_with_an_unknown_outcome_is_never_resent(world):
+    """AT-26: the provider may have it; never claim delivery and never resend on our own."""
+    row = _guest(world, "unknown")
+    SimulatorControl.set_next("unknown")
+    outbox.send_due(timezone.now())
+    row.refresh_from_db()
+    assert row.status == MessageOutbox.Status.DELIVERY_UNKNOWN
+    assert outbox.send_due(timezone.now() + timedelta(hours=1)) == 0
+    row.refresh_from_db()
+    assert row.status == MessageOutbox.Status.DELIVERY_UNKNOWN
+
+
+def test_customer_message_statuses_out_of_order_never_regress(world):
+    """AT-27: read, then a late delivered and sent, stays read; every event is kept."""
+    row = _guest(world, "order")
+    outbox.send_due(timezone.now())
+    row.refresh_from_db()
+    for status, at in (("read", 200), ("delivered", 150), ("sent", 100)):
+        apply_status(row.provider_message_id, status, at)
+    row.refresh_from_db()
+    assert row.status == MessageOutbox.Status.READ and row.status_events.count() == 3
+
+
+def test_a_customer_message_failing_permanently_is_dead_and_replayed_once(world):
+    """AT-28: a permanent failure dead-letters; an operator's replay queues it once."""
+    row = _guest(world, "dead")
+    SimulatorControl.set_next("permanent")
+    outbox.send_due(timezone.now())
+    row.refresh_from_db()
+    assert row.status == MessageOutbox.Status.DEAD
+    assert outbox.replay(row.id) is True and outbox.replay(row.id) is False
