@@ -65,7 +65,10 @@ def report_whatsapp_outage(actor, event, reason: str, now=None) -> None:
     require(actor, Role.SUPERVISOR, event)
     if not reason.strip():
         raise DomainError("reason_required")
-    from ops.models import Alert
+    from ops.models import Alert, Event
+
+    if event.status != Event.Status.OPEN:
+        raise DomainError("event_closed")  # a tab still remembering a closed operation (B07-06)
 
     reports = Alert.objects.filter(event=event, kind="whatsapp_outage_reported")
     if not reports.filter(acknowledged_at__isnull=True).exists():  # one open alert per event; a new one after ack

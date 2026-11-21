@@ -406,3 +406,15 @@ def test_a_declared_whatsapp_outage_alerts_every_open_operation(ops):
     outage.declare_whatsapp_outage(ops.manager, ops.org, "Meta status page shows an outage")
     alerted = set(Alert.objects.filter(kind="whatsapp_outage").values_list("event_id", flat=True))
     assert alerted == {ops.event.id, second.id}
+
+
+def test_an_outage_report_on_a_closed_operation_is_refused(ops):
+    """B07-06: a report from a tab still remembering yesterday's operation raised its critical alert there."""
+    from ops.models import Alert, Event
+
+    Event.objects.filter(pk=ops.event.pk).update(status=Event.Status.CLOSED)
+    ops.event.refresh_from_db()
+    with pytest.raises(DomainError) as err:
+        outage.report_whatsapp_outage(ops.supervisor, ops.event, "Customers say nothing arrives")
+    assert err.value.code == "event_closed"
+    assert not Alert.objects.filter(kind="whatsapp_outage_reported").exists()
