@@ -85,3 +85,26 @@ def test_task_must_share_ticket_event(world):
 def test_staff_phone_unique_per_org(world):
     with pytest.raises(IntegrityError), transaction.atomic():
         make_staff(world.org, phone=world.valets[0].phone_e164)
+
+
+@pytest.mark.parametrize("model", ["SafetyHold", "Incident", "Alert"])
+def test_holds_incidents_and_alerts_belong_to_their_tickets_event(world, model):
+    """B03-07 (ADR-0003 #10): a row that names a ticket must name the ticket's event too, or event-scoped lists (and
+    a handover check scoped by event) could miss it."""
+    from django.db import IntegrityError, transaction
+
+    from ops import models as m
+    from tests.factories import make_event, open_shift
+    from tests.ops.intake_helpers import park
+
+    open_shift(world.event, world.valets[0], world.supervisor)
+    ticket = park(world.valets[0], world.event)
+    other = make_event(venue=world.event.venue, name="Another night")
+    fields = {"SafetyHold": {"reason": "x", "blocks_dispatch": True, "blocks_handover": True,
+                             "created_by": world.supervisor},
+              "Incident": {"category": "damage", "description": "x", "created_by": world.supervisor},
+              "Alert": {"kind": "test", "dedupe_key": f"mismatch-{model}"}}[model]
+    with pytest.raises(IntegrityError), transaction.atomic():
+        getattr(m, model).objects.create(event=other, ticket=ticket, **fields)
+    getattr(m, model).objects.create(event=world.event, ticket=ticket,
+                                     **{**fields, **({"dedupe_key": f"ok-{model}"} if model == "Alert" else {})})
