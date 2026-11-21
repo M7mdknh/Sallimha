@@ -52,12 +52,12 @@ Events and separate shift activation; one active shift/person; ~~WhatsApp valet 
 | Scope | One organization, multiple venues/events; no public SaaS billing/onboarding |
 | Staff surface | ~~Preserve WhatsApp; web registration app is not a V1 prerequisite~~ — superseded: staff web app approved 17 Nov 2026 (ADR-0011) |
 | Offer timeout | 30 s instead of old guide's 90 s; pilot-configurable |
-| Dispatch | Oldest eligible request; original-valet affinity then longest-idle fallback |
-| Phone correction | Supervisor verification after a ticket has already been sent |
-| Vehicle identity | Require plate/usable identifier or reasoned exception; old shortcut allowed no description |
+| Dispatch | Staff app: open list, oldest first, first take wins; a supervisor hands over requests nobody took (ADR-0014). Retired flow: affinity then longest-idle |
+| Phone correction | Registering valet before Start parking; supervisor after (ADR-0014) |
+| Vehicle identity | Plate always entered; make and model from the catalogue or typed (ADR-0015) |
 | Unclaimed | Admin (formerly manager) approves custody before close; stronger than original supervisor guide |
-| Handover code | Six digits; limited attempts; keyed verifier; created at ready |
-| Busy definition | Intake and offered/accepted retrieval through handover consume capacity |
+| Handover code | Retired flow only; the staff app compares ticket number and plate with the customer's WhatsApp ticket (ADR-0014) |
+| Busy definition | Per valet one car to bring back or move plus one registration; offers count (ADR-0014) |
 | Audit | Application-append-only with operational controls; no absolute immutability claim |
 | Recovery/load goals | Pilot targets in architecture document, not demonstrated SLAs |
 | Offer window in the app | 30 s from the app's explicit acknowledgement, capped by the 60 s hard limit from reservation (ADR-0012) |

@@ -1,6 +1,6 @@
 # 01 — Final operating approach
 
-> **Superseded in part by [ADR-0011](adr/0011-staff-app-and-three-roles.md) (user mandate, 17 Nov 2026):** customers use WhatsApp; valets and supervisors use the staff web app on phones and tablets; the roles are Valet, Supervisor and Admin. Everything below about valets acting in WhatsApp, or about managers and super admins, reads accordingly; the operating process itself (intake, parking, request, automatic dispatch, verified handover, custody, holds, incidents) is unchanged.
+> **Superseded in part by [ADR-0011](adr/0011-staff-app-and-three-roles.md) (user mandate, 17 Nov 2026):** customers use WhatsApp; valets and supervisors use the staff web app on phones and tablets; the roles are Valet, Supervisor and Admin. Everything below about valets acting in WhatsApp, or about managers and super admins, reads accordingly; the operating process (intake, parking, request, custody, holds, incidents) is unchanged except where ADR-0013 (no receipt question), ADR-0014 (an open list instead of automatic dispatch; no collection code; one job plus one registration per valet) and ADR-0015 (no floor; a plate is always entered) amend it.
 
 ## Status and intent
 The business workflow below consolidates the five original operating guides, the user's sketch, their clarifications, and the process enhancements they approved. Detailed controls marked **Proposed default** are implementation choices for review, not claims about the old system.
@@ -14,12 +14,12 @@ The service is organized around a venue/event and its active shifts. A venue may
 ## Approved changes from the documented baseline
 | Area | Final intent |
 |---|---|
-| Guest identification | Ask for the guest's phone during registration; verify entered number and receipt |
+| Guest identification | Ask for the guest's phone during registration; read the formatted number back before sending (ADR-0013: no receipt question) |
 | Guest ticket | Send WhatsApp ticket immediately after registration; QR is not required |
 | Location | Record parking location as well as key-hook number |
 | Retrieval | ~~Automatically offer the task to the original parking valet~~ — **ADR-0014:** waiting requests appear on one open list; any free valet takes one, the first tap wins; the parker's car is marked, not prioritised |
 | Unanswered offer | A request nobody takes turns late and raises the supervisor's issue; the supervisor may hand it to a named valet (an offer with the configurable limit; on lapse it returns to the list) |
-| Fully busy team | Queue fairly and dispatch when capacity becomes available |
+| Fully busy team | Queue fairly; every free valet sees the open list (ADR-0014) |
 | Availability | Derived from tasks, shifts and break/unavailable state |
 | Handover | **ADR-0014:** no collection code in the staff app; the valet compares the ticket number and plate with the guest's WhatsApp ticket; audited supervisor fallback kept |
 | Supervision | Monitor routine work and intervene on exceptions |
@@ -39,7 +39,7 @@ Normalize Arabic/Persian digits, preserve country code, validate format and show
 
 Proposed default: collect a plate identifier, optional make/color description and four intake photos. Require useful vehicle identification before ordinary intake completion; provide a reasoned supervisor exception for unusual cases rather than invented values. This tightens the old optional-description shortcut and is a proposed safety control.
 
-The WhatsApp ticket is dispatched immediately after phone confirmation, without waiting for parking. ~~At the counter, the receiving valet explicitly confirms in the intake conversation that the intended guest has the correct event/ticket on their phone (approved 15 Nov 2026).~~ **Superseded 18 Nov 2026 ([ADR-0013](adr/0013-pilot-usability-intake-location-dashboards.md)):** there is no receipt question; the ticket message's status comes from the provider (queued, sent, delivered, read, failed, unknown), a failure raises one supervisor issue with correct-number and resend, and the number is read back from the formatted preview beside Send ticket. Only that staff confirmation sets the contact to CONFIRMED_IN_PERSON; provider delivery or read status alone never does. Store both messaging delivery status and staff-confirmed guest receipt separately. A “not received” answer or no answer leaves the visible contact exception and the correction path; intake continues.
+The WhatsApp ticket is dispatched immediately after phone confirmation, without waiting for parking. ~~At the counter, the receiving valet explicitly confirms in the intake conversation that the intended guest has the correct event/ticket on their phone (approved 15 Nov 2026).~~ **Superseded 18 Nov 2026 ([ADR-0013](adr/0013-pilot-usability-intake-location-dashboards.md)):** there is no receipt question; the ticket message's status comes from the provider (queued, sent, delivered, read, failed, unknown), a failure raises one supervisor issue with correct-number and resend, and the number is read back from the formatted preview beside Send ticket. (Retired check:) Only that staff confirmation sets the contact to CONFIRMED_IN_PERSON; provider delivery or read status alone never does. Store both messaging delivery status and staff-confirmed guest receipt separately. A “not received” answer or no answer leaves the visible contact exception and the correction path; intake continues.
 
 Take front/right/rear/left photos before moving the car. Each photo records ticket, uploader and server receipt time. Store original media privately. A timestamp establishes receipt time, not cryptographic proof that the vehicle had not moved; staff workflow and training are also necessary.
 
@@ -50,7 +50,7 @@ After intake photos, the valet records “بدء الركن” (parking started)
 
 The valet parks, records a configured zone/row/space or venue-appropriate location, hangs the key on its numbered hook, and confirms “تم الركن”. Only then is the parking task complete and the valet available again.
 
-The system remembers the actual parking valet as `parked_by`, separately from `registered_by`. The happy path uses the same person. If intake or parking is handed to another valet, record an explicit custody transfer so retrieval priority points to the person who actually parked.
+The system remembers the actual parking valet as `parked_by`, separately from `registered_by`. The happy path uses the same person. If intake or parking is handed to another valet, record an explicit custody transfer so the "you parked it" mark points to the person who actually parked.
 
 Parking location and key-hook number are different fields. Key stations and their hooks belong to the venue, not to an event (approved 15 Nov 2026). A hook holds at most one unreleased key across all events; its occupancy survives event closure and stays reserved for an unclaimed vehicle until it is explicitly released with an audited reason. Space-occupancy constraints depend on the venue layout; do not assume tandem parking is impossible.
 

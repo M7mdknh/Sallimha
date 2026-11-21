@@ -52,15 +52,15 @@ Withdrawal (approved 15 Nov 2026) is an exceptional supervisor action with a rea
 Preserve the withdrawal event and allow a later new request after withdrawal; the “one open request” constraint applies only to open states.
 
 ### Staff availability
-Derived available = enabled staff + active event shift + available preference + no current live task/reservation. LIVE task statuses: RESERVED/OFFERED/ACCEPTED. A valet is busy during parking and from retrieval offer through physical handover. Break/unavailable requests are separate from task completion.
+Derived available (for a car to bring back or move) = enabled staff + active event shift + available preference + no live retrieval or relocation task (offers count). LIVE task statuses: RESERVED/OFFERED/ACCEPTED. A registration does not make a valet busy for a car to bring back, and vice versa (ADR-0014). Break/unavailable requests are separate from task completion.
 
-Intake reservation and retrieval reservation must contend on the same staff capacity constraint. A web dashboard or WhatsApp button cannot override a busy assignment without an explicit transfer.
+In the staff app intake and retrieval/relocation use separate per-valet constraints, one of each (ADR-0014); the retired WhatsApp flow kept one shared capacity. A web dashboard or WhatsApp button cannot override a busy assignment without an explicit transfer.
 
 ### Contact and message state
 Contact: UNCONFIRMED / CONFIRMED_IN_PERSON / CORRECTION_REQUIRED / ASSISTED_FALLBACK. CONFIRMED_IN_PERSON is set only by an explicit staff confirmation that the intended guest received the ticket. Since [ADR-0013](adr/0013-pilot-usability-intake-location-dashboards.md) no transition asks for it: UNCONFIRMED is the normal state, and a supervisor records CONFIRMED_IN_PERSON only after a phone correction. The staff app shows the ticket message's provider status instead; a failed or dead customer message raises `guest_message_failed` (one per ticket and binding).
 
 ### Vehicle identification and parking place (ADR-0013)
-Plate kind SAUDI (three letters, one to four digits, stored as entered), OTHER (as typed) or NONE (description and reason required); `plate_key` is an internal search key, never displayed. Place: zone and spot (required), floor and a short description, and an optional confirmed pin (latitude, longitude, source `gps` or `pin`, accuracy for gps, device-reported capture time, server time recorded). The pin is whole or absent (database constraint) and is set or cleared with every write of zone and spot.
+Plate kind SAUDI (three letters, one to four digits, stored as entered), OTHER (as typed); NONE is refused for new entries (`plate_required`, ADR-0015) and remains only on older tickets; `plate_key` is an internal search key, never displayed. Place: zone and spot (required), a short description (no floor since ADR-0015; older places still show it), and an optional confirmed pin (latitude, longitude, source `gps` or `pin`, accuracy for gps, device-reported capture time, server time recorded). The pin is whole or absent (database constraint) and is set or cleared with every write of zone and spot.
 Message: PENDING / SENDING / SENT / DELIVERED / READ / FAILED / DELIVERY_UNKNOWN.
 These do not substitute for the vehicle state. Provider “delivered” is not proof that the intended car owner controls the phone. Read receipts are optional; do not block operations awaiting READ.
 
@@ -73,7 +73,7 @@ Safety hold: active reason, affected actions, author, clearance author/time. A h
 - READY requires current accepted assignee. DELIVERED requires READY, identity verification, no active handover hold and actual delivery confirmation.
 - A late “ready” from a superseded assignee fails cleanly; do not mutate or duplicate the audit event.
 - `parked_by` is the valet who completes parking, not necessarily the registering employee.
-- CANCELLED requires: ticket RECEIVED, `parking_started_at` empty, supervisor+ actor (or the intake valet before the ticket was sent), a reason and an explicit confirmation that the guest has the vehicle and keys. After parking starts the vehicle leaves only by DELIVERED or UNCLAIMED.
+- CANCELLED requires: ticket RECEIVED, `parking_started_at` empty, supervisor+ actor (or the registering valet before Start parking, even after the ticket was sent — ADR-0014 Start over), a reason and an explicit confirmation that the guest has the vehicle and keys. After parking starts the vehicle leaves only by DELIVERED or UNCLAIMED.
 - Key occupancy is released only by verified delivery, an audited relocation of the key, or an explicit audited carryover release.
 - State correction is a new authorized compensating action; never rewrite old history silently.
 - Relocation is explicit with old/new location, mover and time. Proposed rule: supervisor initiates a relocation task; new retrieval waits until its custody is released.

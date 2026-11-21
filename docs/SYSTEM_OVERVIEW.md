@@ -1,7 +1,7 @@
 # Sallimha — system overview
 
 How the built system fits together: who uses what, every screen, the main flows and the backend behind them.
-Reflects branch `build/phase-0-2` after ADR-0011 (staff web app, customer-only WhatsApp, three roles; November 2026).
+Reflects the code after ADR-0011 to ADR-0015 (staff web app, customer-only WhatsApp, three roles, open list, no collection code; November 2026).
 Detailed rules live in docs/01–07 and the ADRs referenced below; where they still describe valets working in
 WhatsApp or five roles, ADR-0011 takes precedence.
 
@@ -10,7 +10,7 @@ WhatsApp or five roles, ADR-0011 takes precedence.
 |---|---|---|
 | **Customer** | WhatsApp only: receives a ticket, taps "Request my car", gets status updates and a "car ready" message naming the ticket, rates the service, can write for help | An app, an account, a QR code |
 | **Valet** | The staff app on a phone: My work (current task) and Register car | WhatsApp for work; any supervisor or admin screen |
-| **Supervisor** | The staff app on a phone or tablet: Operations and Team | Routine dispatch (the system chooses who retrieves a car); admin screens |
+| **Supervisor** | The staff app on a phone or tablet: Operations and Team | Routine dispatch (valets take waiting requests from the open list; a supervisor only hands over a request nobody took); admin screens |
 | **Admin** | Everything a supervisor has, plus Dashboard and Settings; second factor required | — |
 
 ```mermaid
@@ -20,7 +20,7 @@ flowchart TB
   V[Staff app on phones and tablets<br/>valets, supervisors, admins] -->|HTTPS| API
   API --> DB[(PostgreSQL<br/>incl. message outbox)]
   API --> B[(Private photo storage)]
-  DB <--> W[Worker process<br/>dispatch, timers, alerts]
+  DB <--> W[Worker process<br/>timers, alerts, messages]
   W -->|sends queued customer messages| WA
 ```
 Locally, a **simulator** stands in for the customer's phone (all results labelled SIMULATED). Nothing is sent to
@@ -33,7 +33,7 @@ Navigation is by role; the server re-checks every permission, so an out-of-role 
 | Screen | What it does |
 |---|---|
 | **My work** `/work` | Up to two cards driven by the server's next step (ADR-0014): the car to bring back or move (bring the car, car ready, delivered after comparing the ticket number and plate with the customer's WhatsApp ticket — no code; a supervisor's offer or move with a countdown; custody acknowledgement) and the car being registered (continue registration). **Cars waiting**: the open list of every waiting request, longest wait first, *late* in words, the valet's own parked cars marked; **I'll bring it** takes one, the first tap wins. Availability (available / break), the operation's name, recent work. Connection indicator; a banner if the connection is lost or customer messages are delayed |
-| **Register car** `/register` | Valet | Three stages (ADR-0013): 1 customer number (country selector, Saudi Arabia default; server-validated) and the car (Saudi plate as entered or other plate as written; make, model and colour from searchable lists, a missing car typed — ADR-0015) — the number as it will be read sits beside **Send ticket**, and a still-active duplicate plate is flagged first; 2 four camera photos, the ticket message's real status, then **Start parking**; 3 zone (admins add zones in Settings), spot, a short description, an optional confirmed pin (browser location with accuracy, or placed on the map when configured) and the key hook, then **Parked**. No receipt question |
+| **Register car** `/register` | Three stages (ADR-0013): 1 customer number (country selector, Saudi Arabia default; server-validated) and the car (Saudi plate as entered or other plate as written; make, model and colour from searchable lists, a missing car typed — ADR-0015) — the number as it will be read sits beside **Send ticket**, and a still-active duplicate plate is flagged first; 2 four camera photos, the ticket message's real status, then **Start parking**; 3 zone (admins add zones in Settings), spot, a short description, an optional confirmed pin (browser location with accuracy, or placed on the map when configured) and the key hook, then **Parked**. No receipt question |
 
 ### Supervisor and admin
 | Screen (route) | Who | What it is for |
@@ -52,10 +52,10 @@ Navigation is by role; the server re-checks every permission, so an out-of-role 
 | Situation | Actions |
 |---|---|
 | Car being received | Cancel (before parking; customer has car and keys), intake exception (photos/vehicle), intake transfer |
-| Contact problems | Correct the customer's number (revokes the old link and code); resend the ticket after a failed or unknown message (ADR-0013); confirm receipt only after a correction; Contact customer |
+| Contact problems | Correct the customer's number (revokes the old link); resend the ticket after a failed or unknown message (ADR-0013); confirm receipt only after a correction; Contact customer |
 | Parked, no request | Assisted request, relocate (offer to a valet), propose unclaimed |
 | Retrieval in progress | Withdraw; after acceptance: withdraw with custody resolution, custody transfer |
-| Ready at the stand | Assisted handover (customer without phone or code) |
+| Ready at the stand | Assisted handover (customer without their phone or ticket message) |
 | Any active ticket | Safety hold / clear hold, open incident |
 | Move in progress | Record the new location (after the valet accepted), cancel move |
 | Carryover | Approve unclaimed, release key and car (admin) |
@@ -99,9 +99,9 @@ stateDiagram-v2
   [*] --> RECEIVED: valet registers
   RECEIVED --> CANCELLED: before parking, customer has car and keys
   RECEIVED --> PARKED: location + key hook
-  PARKED --> RETRIEVING: valet accepts offer
+  PARKED --> RETRIEVING: valet takes it from the open list (or accepts a supervisor's hand-over)
   RETRIEVING --> READY: car at the stand
-  READY --> DELIVERED: code verified + handover (or supervisor-assisted)
+  READY --> DELIVERED: ticket and plate compared + handover (or supervisor-assisted)
   RETRIEVING --> PARKED: withdrawn with custody resolution
   PARKED --> UNCLAIMED: admin approves carryover
   UNCLAIMED --> DELIVERED: key and car released to the owner
@@ -152,7 +152,8 @@ outbox, plus a heartbeat Operations shows.
 - Photos live in private storage (local disk in the demo, a private S3-compatible bucket on staging) and are
   streamed only through an authorised view.
 - Sessions, CSRF, idempotency keys on every command, second factor for admins, sign-in throttling, scope checks on
-  every object (valets reach only their own live task and its ticket).
+  every object (valets reach their own shift, jobs and tickets, plus their operation's open list: plate, description,
+  place, key hook and wait, never the customer's number).
 
 ## 7. Running it
 | Where | How |
