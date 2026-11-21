@@ -3,7 +3,7 @@
 const KEY = "sallimha.sound";
 let context: AudioContext | null = null;
 
-export function soundEnabled(): boolean {
+function stored(): boolean {
   try {
     return window.localStorage.getItem(KEY) === "1";
   } catch {
@@ -11,22 +11,43 @@ export function soundEnabled(): boolean {
   }
 }
 
+// The choice lives here; storage only keeps it across reloads, so blocked storage never silences a sound the
+// toggle shows as on (B08-04).
+let enabled = stored();
+
+export function soundEnabled(): boolean {
+  return enabled;
+}
+
+/** Browsers start audio only from a tap: after a reload the context is created or resumed on the next tap, so a
+ *  sound left on keeps working (B08-04). */
+function unlock() {
+  if (!enabled) return;
+  try {
+    context ??= new AudioContext();
+    if (context.state !== "running") void context.resume();
+  } catch {
+    // no audio on this device
+  }
+}
+window.addEventListener("pointerdown", unlock, { passive: true });
+window.addEventListener("keydown", unlock);
+
 export function setSound(on: boolean) {
+  enabled = on;
   try {
     window.localStorage.setItem(KEY, on ? "1" : "0");
   } catch {
     // storage unavailable: the choice lasts until the page closes
   }
-  if (on) {
-    context ??= new AudioContext();
-    void context.resume();
-  }
+  unlock();
 }
 
 export function chime() {
-  if (!soundEnabled()) return;
+  if (!enabled) return;
   try {
     context ??= new AudioContext();
+    if (context.state !== "running") void context.resume(); // may wait for the next tap (see unlock)
     const now = context.currentTime;
     for (const [i, freq] of [880, 1175].entries()) {
       const osc = context.createOscillator();
