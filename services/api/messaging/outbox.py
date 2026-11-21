@@ -16,6 +16,7 @@ from messaging.models import Conversation, MessageOutbox
 from messaging.transport import (
     OutboundPayload,
     PermanentSendError,
+    SessionWindowClosed,
     TransientSendError,
     UnknownSendOutcome,
     get_transport,
@@ -208,6 +209,14 @@ def _send_one(row: MessageOutbox, transport, now) -> int:
         return 0
     try:
         result = transport.send(payload)
+    except SessionWindowClosed as exc:
+        if payload.mode == "template":
+            _finish(row.id, now, status=MessageOutbox.Status.DEAD, failure_class="permanent", last_error=str(exc)[:200])
+            return 0
+        # Our record of the 24-hour window was wrong: close it, so the next attempt (now) goes out as a template.
+        Conversation.objects.filter(party_key=party_key(staff=row.staff, binding=row.binding,
+                                                        phone_hash=row.to_phone_hash)).update(last_inbound_at=None)
+        _finish(row.id, now, status=MessageOutbox.Status.PENDING, next_attempt_at=now, last_error=str(exc)[:200])
     except TransientSendError as exc:
         # Provider unavailable: keep the message queued (capped backoff) for the retry window rather than a fixed
         # number of attempts, so an outage of minutes or hours does not drop it (ADR-0010).

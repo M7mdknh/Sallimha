@@ -35,6 +35,10 @@ class TransientSendError(Exception):
     pass
 
 
+class SessionWindowClosed(TransientSendError):
+    """Meta refused a free-form message because the customer's 24-hour window has closed (Graph code 131047)."""
+
+
 SEND_TIMEOUT_S = 10  # one Cloud API call; the outbox lease and send budget are sized from it
 
 
@@ -75,6 +79,39 @@ class FakeTransport:
         if media is None:
             raise PermanentSendError("unknown simulated media")
         return bytes(media.content), media.content_type
+
+
+# Graph error codes (Meta's Cloud API error-code reference, read 2026-11-21; to be confirmed on staging):
+# temporary or "retry later" (throttling, overload, unknown); token or permission problems an operator must fix;
+# 131047: more than 24 hours since the customer last wrote, so a template must be sent instead.
+GRAPH_TRANSIENT = {2, 4, 80007, 130429, 131000, 131016, 131056}
+GRAPH_CONFIGURATION = {0, 3, 10, 190, *range(200, 300)}
+GRAPH_WINDOW_CLOSED = 131047
+
+
+def _graph_codes(exc: urllib.error.HTTPError) -> tuple[int | None, int | None]:
+    """The Graph `error.code` and `error_subcode` from a refusal (bounded read); never the message text, which can
+    contain the customer's number."""
+    try:
+        error = json.loads(exc.read(4096) or b"{}").get("error") or {}
+        return error.get("code"), error.get("error_subcode")
+    except Exception:  # noqa: BLE001 - an unreadable body is classed by its HTTP status alone
+        return None, None
+
+
+def classify_refusal(exc: urllib.error.HTTPError) -> Exception:
+    """Every 4xx used to be permanent, so an expired token or a throttling response killed every queued message
+    (B05-08). Token and permission problems now keep messages queued for the retry window while an operator fixes the
+    configuration (Operations shows WhatsApp as failing)."""
+    code, subcode = _graph_codes(exc)
+    label = f"http {exc.code}" + (f" code {code}" if code is not None else "") + (f"/{subcode}" if subcode else "")
+    if code == GRAPH_WINDOW_CLOSED:
+        return SessionWindowClosed(label)
+    if exc.code == 429 or exc.code >= 500 or code in GRAPH_TRANSIENT:
+        return TransientSendError(label)
+    if code in GRAPH_CONFIGURATION or exc.code in (401, 403):
+        return TransientSendError(f"{label} (token or permission: fix the WhatsApp configuration)")
+    return PermanentSendError(label)
 
 
 def build_cloud_request(payload: OutboundPayload, template_name: str | None = None) -> dict:
@@ -122,9 +159,7 @@ class CloudApiTransport:
         try:
             response = urllib.request.urlopen(request, timeout=SEND_TIMEOUT_S)  # noqa: S310
         except urllib.error.HTTPError as exc:
-            if exc.code == 429 or exc.code >= 500:
-                raise TransientSendError(f"http {exc.code}") from exc
-            raise PermanentSendError(f"http {exc.code}") from exc
+            raise classify_refusal(exc) from exc
         except TimeoutError as exc:
             raise UnknownSendOutcome("timeout after request") from exc
         except urllib.error.URLError as exc:
