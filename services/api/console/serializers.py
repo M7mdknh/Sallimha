@@ -11,6 +11,8 @@ TICKET_STATES = ["RECEIVED", "PARKED", "RETRIEVING", "READY", "DELIVERED", "CANC
 REQUEST_STATES = ["WAITING_FOR_PARKING", "QUEUED", "OFFERED", "ACCEPTED", "COMPLETED", "WITHDRAWN"]
 CONTACT_STATES = ["UNCONFIRMED", "CONFIRMED_IN_PERSON", "CORRECTION_REQUIRED", "ASSISTED_FALLBACK"]
 LANGUAGES = ["ar", "en"]
+HANDOVER_METHODS = ["in_person_check", "known_guest", "other"]
+RELEASE_METHODS = ["collected_verified", "moved_to_storage", "other"]
 EVENT_STATUSES = ["OPEN", "CLOSED"]
 TEAM_STATUSES = ["available", "busy", "unavailable"]
 INCIDENT_STATUSES = ["OPEN", "IN_REVIEW", "RESOLVED"]
@@ -440,7 +442,7 @@ class ClearHoldRequest(ReasonRequest):
 
 
 class AssistedHandoverRequest(ReasonRequest):
-    method = serializers.ChoiceField(choices=["in_person_check", "known_guest", "other"])
+    method = serializers.ChoiceField(choices=HANDOVER_METHODS)
 
 
 class RelocateStartRequest(ReasonRequest):
@@ -470,7 +472,7 @@ class ProposeUnclaimedRequest(serializers.Serializer):
 
 
 class ReleaseCarryoverRequest(serializers.Serializer):
-    method = serializers.ChoiceField(choices=["collected_verified", "moved_to_storage", "other"])
+    method = serializers.ChoiceField(choices=RELEASE_METHODS)
     note = serializers.CharField(max_length=2000)
 
 
@@ -755,7 +757,7 @@ class ReconcileHandoverRequest(ReasonRequest):
     occurred_at_local = serializers.CharField(max_length=32, help_text="When the handover actually happened")
     delivered_by_id = serializers.IntegerField()
     verified_by_id = serializers.IntegerField()
-    method = serializers.ChoiceField(choices=["in_person_check", "known_guest", "other"])
+    method = serializers.ChoiceField(choices=HANDOVER_METHODS)
     evidence = serializers.CharField(max_length=2000)
 
 

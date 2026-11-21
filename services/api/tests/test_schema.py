@@ -31,3 +31,21 @@ def test_every_console_route_documents_request_and_response():
             assert "200" in op["responses"], f"{method.upper()} {path} has no 200 response"
             if method == "post" and not path.endswith(BODYLESS_COMMANDS):
                 assert "requestBody" in op, f"POST {path} has no request body schema"
+
+
+def test_each_ticket_command_documents_its_own_request_and_response():
+    """B04-01: one shared function carried the schema, so every ticket command was documented with the last
+    decorated class's request and response."""
+    from drf_spectacular.generators import SchemaGenerator
+
+    paths = SchemaGenerator().get_schema(request=None, public=True)["paths"]
+
+    def body(path):
+        op = paths[path]["post"]
+        ref = op["requestBody"]["content"]["application/json"]["schema"]["$ref"]
+        return ref.rsplit("/", 1)[-1], op["responses"]["200"]["content"]["application/json"]["schema"]["$ref"].rsplit(
+            "/", 1)[-1]
+
+    assert body("/api/tickets/{ticket_id}/cancel")[0] == "CancelRequestRequest"
+    assert body("/api/tickets/{ticket_id}/assisted-handover")[0] == "AssistedHandoverRequestRequest"
+    assert body("/api/tickets/{ticket_id}/withdraw-with-custody")[1] == "TransferResponse"

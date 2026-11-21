@@ -1732,6 +1732,10 @@ export interface components {
             on: boolean;
             reason?: string;
         };
+        AssistedHandoverRequestRequest: {
+            reason: string;
+            method: components["schemas"]["HandoverMethodEnum"];
+        };
         AttentionItem: {
             id: number;
             kind: string;
@@ -1756,6 +1760,10 @@ export interface components {
         };
         /** @enum {unknown} */
         BlankEnum: "";
+        CancelRequestRequest: {
+            reason: string;
+            guest_has_vehicle_and_keys: boolean;
+        };
         CarryoverRow: {
             id: number;
             ticket: string;
@@ -1806,6 +1814,10 @@ export interface components {
          * @enum {string}
          */
         CategoryEnum: "missing_vehicle" | "key_issue" | "damage" | "identity_dispute" | "notification_failure" | "operational_delay" | "complaint";
+        ClearHoldRequestRequest: {
+            reason: string;
+            hold_id: number;
+        };
         /**
          * @description * `` -
          *     * `white` - white
@@ -1841,6 +1853,9 @@ export interface components {
             };
             retention_preview: components["schemas"]["RetentionPreview"];
         };
+        ConfirmReceiptRequestRequest: {
+            received: boolean;
+        };
         /**
          * @description * `in_person` - in_person
          *     * `radio` - radio
@@ -1859,6 +1874,19 @@ export interface components {
          * @enum {string}
          */
         ContactStateEnum: "UNCONFIRMED" | "CONFIRMED_IN_PERSON" | "CORRECTION_REQUIRED" | "ASSISTED_FALLBACK";
+        ContactStateResponse: {
+            id: number;
+            contact_state: components["schemas"]["ContactStateEnum"];
+        };
+        CorrectPhoneRequestRequest: {
+            reason: string;
+            phone: string;
+            /**
+             * @description Country the number is read in when it has no + (ISO 3166-1 alpha-2)
+             * @default SA
+             */
+            guest_region: string;
+        };
         CorrectPhoneResponse: {
             masked: string;
             revision: number;
@@ -1881,6 +1909,12 @@ export interface components {
         };
         CsrfResponse: {
             csrfToken: string;
+        };
+        CustodyTransferRequestRequest: {
+            reason: string;
+            to_staff_id: number;
+            vehicle_location: string;
+            key_location: string;
         };
         /**
          * @description * `ok` - ok
@@ -2021,6 +2055,16 @@ export interface components {
             /** @description The venue's IANA time zone; console times are shown in it */
             time_zone: string;
         };
+        /**
+         * @description * `photos` - photos
+         *     * `vehicle` - vehicle
+         * @enum {string}
+         */
+        ExceptIntakeRequestKindEnum: "photos" | "vehicle";
+        ExceptIntakeRequestRequest: {
+            reason: string;
+            kind: components["schemas"]["ExceptIntakeRequestKindEnum"];
+        };
         GuestMessageOut: {
             text: string;
             /** Format: date-time */
@@ -2033,6 +2077,13 @@ export interface components {
             queued_at: string;
             error: string;
         };
+        /**
+         * @description * `in_person_check` - in_person_check
+         *     * `known_guest` - known_guest
+         *     * `other` - other
+         * @enum {string}
+         */
+        HandoverMethodEnum: "in_person_check" | "known_guest" | "other";
         Health: {
             worker: components["schemas"]["WorkerEnum"];
             whatsapp: components["schemas"]["WhatsAppStatusEnum"];
@@ -2142,6 +2193,10 @@ export interface components {
             /** @default false */
             confirm_duplicate: boolean;
         };
+        IntakeTransferRequestRequest: {
+            reason: string;
+            to_staff_id: number;
+        };
         /**
          * @description * `ar` - ar
          *     * `en` - en
@@ -2248,13 +2303,6 @@ export interface components {
          */
         MessageStatusEnum: "queued" | "sent" | "delivered" | "read" | "failed" | "unknown" | "not_sent";
         /**
-         * @description * `in_person_check` - in_person_check
-         *     * `known_guest` - known_guest
-         *     * `other` - other
-         * @enum {string}
-         */
-        MethodEnum: "in_person_check" | "known_guest" | "other";
-        /**
          * @description * `permanent` - permanent
          *     * `unknown` - unknown
          *     * `transient` - transient
@@ -2284,8 +2332,16 @@ export interface components {
              */
             deadline: string;
         };
+        OfferToRequestRequest: {
+            /** @description The valet the waiting request is handed to (ADR-0014) */
+            valet_id: number;
+        };
         OkResponse: {
             ok: boolean;
+        };
+        OpenIncidentRequestRequest: {
+            category: components["schemas"]["CategoryEnum"];
+            description: string;
         };
         OpeningCheck: {
             ok: boolean;
@@ -2398,6 +2454,11 @@ export interface components {
             note: string;
             pin: components["schemas"]["PlacePin"] | null;
         };
+        PlaceHoldRequestRequest: {
+            reason: string;
+            blocks_dispatch: boolean;
+            blocks_handover: boolean;
+        };
         PlacePin: {
             /** Format: double */
             lat: number;
@@ -2416,6 +2477,10 @@ export interface components {
          * @enum {string}
          */
         PlateKindEnum: "SAUDI" | "OTHER" | "NONE";
+        ProposeUnclaimedRequestRequest: {
+            custodian: string;
+            plan: string;
+        };
         /**
          * @description * `mistake` - mistake
          *     * `customer_left` - customer_left
@@ -2431,7 +2496,7 @@ export interface components {
             occurred_at_local: string;
             delivered_by_id: number;
             verified_by_id: number;
-            method: components["schemas"]["MethodEnum"];
+            method: components["schemas"]["HandoverMethodEnum"];
             evidence: string;
         };
         ReconcileIntakeRequestRequest: {
@@ -2452,6 +2517,14 @@ export interface components {
             parked_at_local: string;
             evidence: string;
         };
+        RelayParkedRequestRequest: {
+            /** @description The responsible valet: must be the one holding the intake */
+            valet_id: number;
+            zone_code: string;
+            detail?: string;
+            hook_number: number;
+            confirmed_via: components["schemas"]["ConfirmedViaEnum"];
+        };
         RelayPhotoRequestRequest: {
             /**
              * Format: binary
@@ -2459,6 +2532,41 @@ export interface components {
              */
             photo: string;
             confirmed_via: components["schemas"]["ConfirmedViaEnum"];
+        };
+        RelayRequestRequest: {
+            confirmed_via: components["schemas"]["ConfirmedViaEnum"];
+        };
+        ReleaseCarryoverRequestRequest: {
+            method: components["schemas"]["ReleaseMethodEnum"];
+            note: string;
+        };
+        /**
+         * @description * `collected_verified` - collected_verified
+         *     * `moved_to_storage` - moved_to_storage
+         *     * `other` - other
+         * @enum {string}
+         */
+        ReleaseMethodEnum: "collected_verified" | "moved_to_storage" | "other";
+        RelocateCancelRequestRequest: {
+            reason: string;
+            /** @description Required true once a valet accepted: car and key are back at the recorded location and hook */
+            car_returned: boolean;
+        };
+        RelocateCompleteRequestRequest: {
+            zone_code: string;
+            detail?: string;
+            hook_number: number;
+            /**
+             * @description How the supervisor confirmed the completed move
+             *
+             *     * `in_person` - in_person
+             *     * `radio` - radio
+             */
+            confirmed_via: components["schemas"]["ConfirmedViaEnum"];
+        };
+        RelocateStartRequestRequest: {
+            reason: string;
+            to_staff_id: number;
         };
         /**
          * @description * `WAITING_FOR_PARKING` - WAITING_FOR_PARKING
@@ -2470,6 +2578,10 @@ export interface components {
          * @enum {string}
          */
         RequestStateEnum: "WAITING_FOR_PARKING" | "QUEUED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "WITHDRAWN";
+        RequestStateResponse: {
+            request_id: number;
+            state: components["schemas"]["RequestStateEnum"];
+        };
         ResolveRequestRequest: {
             outcome: string;
         };
@@ -2762,6 +2874,10 @@ export interface components {
             timings: {
                 [key: string]: number;
             };
+        };
+        TransferResponse: {
+            transfer_id: number;
+            state?: string;
         };
         /**
          * @description * `INTAKE` - INTAKE
@@ -3064,6 +3180,12 @@ export interface components {
          * @enum {string}
          */
         WhatsAppStatusEnum: "simulated" | "configured" | "not_configured" | "degraded";
+        WithdrawWithCustodyRequestRequest: {
+            reason: string;
+            zone_code: string;
+            detail?: string;
+            hook_number: number;
+        };
         /**
          * @description * `ok` - ok
          *     * `failing` - failing
@@ -5704,13 +5826,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -5775,9 +5891,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["AssistedHandoverRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AssistedHandoverRequestRequest"];
+                "multipart/form-data": components["schemas"]["AssistedHandoverRequestRequest"];
             };
         };
         responses: {
@@ -5786,7 +5902,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IdResponse"];
+                    "application/json": components["schemas"]["TicketStateResponse"];
                 };
             };
             400: {
@@ -5844,9 +5960,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["ReasonRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReasonRequestRequest"];
+                "multipart/form-data": components["schemas"]["ReasonRequestRequest"];
             };
         };
         responses: {
@@ -5855,7 +5971,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IdResponse"];
+                    "application/json": components["schemas"]["RequestStateResponse"];
                 };
             };
             400: {
@@ -5913,9 +6029,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["CancelRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CancelRequestRequest"];
+                "multipart/form-data": components["schemas"]["CancelRequestRequest"];
             };
         };
         responses: {
@@ -5924,7 +6040,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IdResponse"];
+                    "application/json": components["schemas"]["TicketStateResponse"];
                 };
             };
             400: {
@@ -5982,9 +6098,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["ClearHoldRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClearHoldRequestRequest"];
+                "multipart/form-data": components["schemas"]["ClearHoldRequestRequest"];
             };
         };
         responses: {
@@ -6051,9 +6167,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["ConfirmReceiptRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ConfirmReceiptRequestRequest"];
+                "multipart/form-data": components["schemas"]["ConfirmReceiptRequestRequest"];
             };
         };
         responses: {
@@ -6062,7 +6178,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IdResponse"];
+                    "application/json": components["schemas"]["ContactStateResponse"];
                 };
             };
             400: {
@@ -6180,9 +6296,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["CorrectPhoneRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CorrectPhoneRequestRequest"];
+                "multipart/form-data": components["schemas"]["CorrectPhoneRequestRequest"];
             };
         };
         responses: {
@@ -6191,7 +6307,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IdResponse"];
+                    "application/json": components["schemas"]["CorrectPhoneResponse"];
                 };
             };
             400: {
@@ -6249,9 +6365,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["CustodyTransferRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CustodyTransferRequestRequest"];
+                "multipart/form-data": components["schemas"]["CustodyTransferRequestRequest"];
             };
         };
         responses: {
@@ -6260,7 +6376,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IdResponse"];
+                    "application/json": components["schemas"]["TransferResponse"];
                 };
             };
             400: {
@@ -6318,9 +6434,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["ExceptIntakeRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ExceptIntakeRequestRequest"];
+                "multipart/form-data": components["schemas"]["ExceptIntakeRequestRequest"];
             };
         };
         responses: {
@@ -6387,9 +6503,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["IntakeTransferRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["IntakeTransferRequestRequest"];
+                "multipart/form-data": components["schemas"]["IntakeTransferRequestRequest"];
             };
         };
         responses: {
@@ -6398,7 +6514,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IdResponse"];
+                    "application/json": components["schemas"]["TransferResponse"];
                 };
             };
             400: {
@@ -6456,9 +6572,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["OfferToRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OfferToRequestRequest"];
+                "multipart/form-data": components["schemas"]["OfferToRequestRequest"];
             };
         };
         responses: {
@@ -6525,9 +6641,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["OpenIncidentRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OpenIncidentRequestRequest"];
+                "multipart/form-data": components["schemas"]["OpenIncidentRequestRequest"];
             };
         };
         responses: {
@@ -6594,9 +6710,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["PlaceHoldRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlaceHoldRequestRequest"];
+                "multipart/form-data": components["schemas"]["PlaceHoldRequestRequest"];
             };
         };
         responses: {
@@ -6663,9 +6779,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["ProposeUnclaimedRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ProposeUnclaimedRequestRequest"];
+                "multipart/form-data": components["schemas"]["ProposeUnclaimedRequestRequest"];
             };
         };
         responses: {
@@ -6801,9 +6917,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["RelayRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RelayRequestRequest"];
+                "multipart/form-data": components["schemas"]["RelayRequestRequest"];
             };
         };
         responses: {
@@ -6812,7 +6928,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IdResponse"];
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             400: {
@@ -6870,9 +6986,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["RelayRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RelayRequestRequest"];
+                "multipart/form-data": components["schemas"]["RelayRequestRequest"];
             };
         };
         responses: {
@@ -6881,7 +6997,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IdResponse"];
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             400: {
@@ -7006,9 +7122,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["RelayParkedRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RelayParkedRequestRequest"];
+                "multipart/form-data": components["schemas"]["RelayParkedRequestRequest"];
             };
         };
         responses: {
@@ -7017,7 +7133,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IdResponse"];
+                    "application/json": components["schemas"]["TicketStateResponse"];
                 };
             };
             400: {
@@ -7075,9 +7191,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["RelayRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RelayRequestRequest"];
+                "multipart/form-data": components["schemas"]["RelayRequestRequest"];
             };
         };
         responses: {
@@ -7086,7 +7202,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IdResponse"];
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             400: {
@@ -7144,9 +7260,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["ReleaseCarryoverRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReleaseCarryoverRequestRequest"];
+                "multipart/form-data": components["schemas"]["ReleaseCarryoverRequestRequest"];
             };
         };
         responses: {
@@ -7213,9 +7329,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["RelocateCancelRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RelocateCancelRequestRequest"];
+                "multipart/form-data": components["schemas"]["RelocateCancelRequestRequest"];
             };
         };
         responses: {
@@ -7282,9 +7398,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["RelocateCompleteRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RelocateCompleteRequestRequest"];
+                "multipart/form-data": components["schemas"]["RelocateCompleteRequestRequest"];
             };
         };
         responses: {
@@ -7293,7 +7409,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IdResponse"];
+                    "application/json": components["schemas"]["TicketStateResponse"];
                 };
             };
             400: {
@@ -7351,9 +7467,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["RelocateStartRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RelocateStartRequestRequest"];
+                "multipart/form-data": components["schemas"]["RelocateStartRequestRequest"];
             };
         };
         responses: {
@@ -7418,13 +7534,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -7489,9 +7599,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["ReasonRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReasonRequestRequest"];
+                "multipart/form-data": components["schemas"]["ReasonRequestRequest"];
             };
         };
         responses: {
@@ -7500,7 +7610,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IdResponse"];
+                    "application/json": components["schemas"]["RequestStateResponse"];
                 };
             };
             400: {
@@ -7558,9 +7668,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReconcileHandoverRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReconcileHandoverRequestRequest"];
+                "application/json": components["schemas"]["WithdrawWithCustodyRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["WithdrawWithCustodyRequestRequest"];
+                "multipart/form-data": components["schemas"]["WithdrawWithCustodyRequestRequest"];
             };
         };
         responses: {
@@ -7569,7 +7679,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IdResponse"];
+                    "application/json": components["schemas"]["TransferResponse"];
                 };
             };
             400: {

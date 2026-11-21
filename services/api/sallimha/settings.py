@@ -293,6 +293,8 @@ SPECTACULAR_SETTINGS = {
         "MessageStatusEnum": "console.serializers.MESSAGE_STATUSES",
         "PinSourceEnum": "console.serializers.PIN_SOURCES",
         "LanguageEnum": "console.serializers.LANGUAGES",
+        "HandoverMethodEnum": "console.serializers.HANDOVER_METHODS",
+        "ReleaseMethodEnum": "console.serializers.RELEASE_METHODS",
     },
 }
 

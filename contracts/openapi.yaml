@@ -2262,18 +2262,6 @@ paths:
         required: true
       tags:
       - tickets
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
-        required: true
       security:
       - sessionCookie: []
       responses:
@@ -2330,13 +2318,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/AssistedHandoverRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/AssistedHandoverRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/AssistedHandoverRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -2345,7 +2333,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IdResponse'
+                $ref: '#/components/schemas/TicketStateResponse'
           description: ''
         '400':
           content:
@@ -2394,13 +2382,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ReasonRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ReasonRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ReasonRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -2409,7 +2397,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IdResponse'
+                $ref: '#/components/schemas/RequestStateResponse'
           description: ''
         '400':
           content:
@@ -2458,13 +2446,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/CancelRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/CancelRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/CancelRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -2473,7 +2461,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IdResponse'
+                $ref: '#/components/schemas/TicketStateResponse'
           description: ''
         '400':
           content:
@@ -2522,13 +2510,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ClearHoldRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ClearHoldRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ClearHoldRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -2586,13 +2574,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ConfirmReceiptRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ConfirmReceiptRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ConfirmReceiptRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -2601,7 +2589,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IdResponse'
+                $ref: '#/components/schemas/ContactStateResponse'
           description: ''
         '400':
           content:
@@ -2699,13 +2687,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/CorrectPhoneRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/CorrectPhoneRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/CorrectPhoneRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -2714,7 +2702,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IdResponse'
+                $ref: '#/components/schemas/CorrectPhoneResponse'
           description: ''
         '400':
           content:
@@ -2763,13 +2751,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/CustodyTransferRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/CustodyTransferRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/CustodyTransferRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -2778,7 +2766,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IdResponse'
+                $ref: '#/components/schemas/TransferResponse'
           description: ''
         '400':
           content:
@@ -2827,13 +2815,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ExceptIntakeRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ExceptIntakeRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ExceptIntakeRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -2891,13 +2879,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/IntakeTransferRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/IntakeTransferRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/IntakeTransferRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -2906,7 +2894,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IdResponse'
+                $ref: '#/components/schemas/TransferResponse'
           description: ''
         '400':
           content:
@@ -2957,13 +2945,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/OfferToRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/OfferToRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/OfferToRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -3021,13 +3009,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/OpenIncidentRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/OpenIncidentRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/OpenIncidentRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -3085,13 +3073,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/PlaceHoldRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/PlaceHoldRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/PlaceHoldRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -3149,13 +3137,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ProposeUnclaimedRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ProposeUnclaimedRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ProposeUnclaimedRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -3277,13 +3265,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelayRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelayRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelayRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -3292,7 +3280,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IdResponse'
+                $ref: '#/components/schemas/OkResponse'
           description: ''
         '400':
           content:
@@ -3341,13 +3329,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelayRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelayRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelayRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -3356,7 +3344,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IdResponse'
+                $ref: '#/components/schemas/OkResponse'
           description: ''
         '400':
           content:
@@ -3466,13 +3454,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelayParkedRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelayParkedRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelayParkedRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -3481,7 +3469,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IdResponse'
+                $ref: '#/components/schemas/TicketStateResponse'
           description: ''
         '400':
           content:
@@ -3530,13 +3518,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelayRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelayRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelayRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -3545,7 +3533,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IdResponse'
+                $ref: '#/components/schemas/OkResponse'
           description: ''
         '400':
           content:
@@ -3594,13 +3582,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ReleaseCarryoverRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ReleaseCarryoverRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ReleaseCarryoverRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -3658,13 +3646,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelocateCancelRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelocateCancelRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelocateCancelRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -3722,13 +3710,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelocateCompleteRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelocateCompleteRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelocateCompleteRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -3737,7 +3725,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IdResponse'
+                $ref: '#/components/schemas/TicketStateResponse'
           description: ''
         '400':
           content:
@@ -3786,13 +3774,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelocateStartRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelocateStartRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/RelocateStartRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -3848,18 +3836,6 @@ paths:
         required: true
       tags:
       - tickets
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
-        required: true
       security:
       - sessionCookie: []
       responses:
@@ -3916,13 +3892,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ReasonRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ReasonRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/ReasonRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -3931,7 +3907,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IdResponse'
+                $ref: '#/components/schemas/RequestStateResponse'
           description: ''
         '400':
           content:
@@ -3980,13 +3956,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/WithdrawWithCustodyRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/WithdrawWithCustodyRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReconcileHandoverRequestRequest'
+              $ref: '#/components/schemas/WithdrawWithCustodyRequestRequest'
         required: true
       security:
       - sessionCookie: []
@@ -3995,7 +3971,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/IdResponse'
+                $ref: '#/components/schemas/TransferResponse'
           description: ''
         '400':
           content:
@@ -5203,6 +5179,18 @@ components:
           maxLength: 200
       required:
       - 'on'
+    AssistedHandoverRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        method:
+          $ref: '#/components/schemas/HandoverMethodEnum'
+      required:
+      - method
+      - reason
     AttentionItem:
       type: object
       properties:
@@ -5255,6 +5243,18 @@ components:
     BlankEnum:
       enum:
       - ''
+    CancelRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        guest_has_vehicle_and_keys:
+          type: boolean
+      required:
+      - guest_has_vehicle_and_keys
+      - reason
     CarryoverRow:
       type: object
       properties:
@@ -5370,6 +5370,18 @@ components:
         * `notification_failure` - notification_failure
         * `operational_delay` - operational_delay
         * `complaint` - complaint
+    ClearHoldRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        hold_id:
+          type: integer
+      required:
+      - hold_id
+      - reason
     ColourEnum:
       enum:
       - white
@@ -5421,6 +5433,13 @@ components:
       - template_overrides
       - timings
       - version
+    ConfirmReceiptRequestRequest:
+      type: object
+      properties:
+        received:
+          type: boolean
+      required:
+      - received
     ConfirmedViaEnum:
       enum:
       - in_person
@@ -5450,6 +5469,37 @@ components:
         * `CONFIRMED_IN_PERSON` - CONFIRMED_IN_PERSON
         * `CORRECTION_REQUIRED` - CORRECTION_REQUIRED
         * `ASSISTED_FALLBACK` - ASSISTED_FALLBACK
+    ContactStateResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        contact_state:
+          $ref: '#/components/schemas/ContactStateEnum'
+      required:
+      - contact_state
+      - id
+    CorrectPhoneRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        phone:
+          type: string
+          minLength: 1
+          maxLength: 40
+        guest_region:
+          type: string
+          minLength: 1
+          default: SA
+          description: Country the number is read in when it has no + (ISO 3166-1
+            alpha-2)
+          maxLength: 2
+      required:
+      - phone
+      - reason
     CorrectPhoneResponse:
       type: object
       properties:
@@ -5512,6 +5562,28 @@ components:
           type: string
       required:
       - csrfToken
+    CustodyTransferRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        to_staff_id:
+          type: integer
+        vehicle_location:
+          type: string
+          minLength: 1
+          maxLength: 160
+        key_location:
+          type: string
+          minLength: 1
+          maxLength: 160
+      required:
+      - key_location
+      - reason
+      - to_staff_id
+      - vehicle_location
     CustomerMessagesEnum:
       enum:
       - ok
@@ -5828,6 +5900,26 @@ components:
       - status
       - time_zone
       - venue
+    ExceptIntakeRequestKindEnum:
+      enum:
+      - photos
+      - vehicle
+      type: string
+      description: |-
+        * `photos` - photos
+        * `vehicle` - vehicle
+    ExceptIntakeRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          $ref: '#/components/schemas/ExceptIntakeRequestKindEnum'
+      required:
+      - kind
+      - reason
     GuestMessageOut:
       type: object
       properties:
@@ -5854,6 +5946,16 @@ components:
       - error
       - queued_at
       - status
+    HandoverMethodEnum:
+      enum:
+      - in_person_check
+      - known_guest
+      - other
+      type: string
+      description: |-
+        * `in_person_check` - in_person_check
+        * `known_guest` - known_guest
+        * `other` - other
     Health:
       type: object
       properties:
@@ -6112,6 +6214,18 @@ components:
       - plate_kind
       - reason
       - valet_id
+    IntakeTransferRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        to_staff_id:
+          type: integer
+      required:
+      - reason
+      - to_staff_id
     LanguageEnum:
       enum:
       - ar
@@ -6354,16 +6468,6 @@ components:
         * `failed` - failed
         * `unknown` - unknown
         * `not_sent` - not_sent
-    MethodEnum:
-      enum:
-      - in_person_check
-      - known_guest
-      - other
-      type: string
-      description: |-
-        * `in_person_check` - in_person_check
-        * `known_guest` - known_guest
-        * `other` - other
     ModeEnum:
       enum:
       - permanent
@@ -6416,6 +6520,14 @@ components:
       required:
       - deadline
       - outcome
+    OfferToRequestRequest:
+      type: object
+      properties:
+        valet_id:
+          type: integer
+          description: The valet the waiting request is handed to (ADR-0014)
+      required:
+      - valet_id
     OkResponse:
       type: object
       properties:
@@ -6423,6 +6535,18 @@ components:
           type: boolean
       required:
       - ok
+    OpenIncidentRequestRequest:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - category
+      - description
     OpeningCheck:
       type: object
       properties:
@@ -6658,6 +6782,21 @@ components:
       - pin
       - spot
       - zone
+    PlaceHoldRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        blocks_dispatch:
+          type: boolean
+        blocks_handover:
+          type: boolean
+      required:
+      - blocks_dispatch
+      - blocks_handover
+      - reason
     PlacePin:
       type: object
       properties:
@@ -6692,6 +6831,20 @@ components:
         * `SAUDI` - SAUDI
         * `OTHER` - OTHER
         * `NONE` - NONE
+    ProposeUnclaimedRequestRequest:
+      type: object
+      properties:
+        custodian:
+          type: string
+          minLength: 1
+          maxLength: 160
+        plan:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - custodian
+      - plan
     ReasonEnum:
       enum:
       - mistake
@@ -6726,7 +6879,7 @@ components:
         verified_by_id:
           type: integer
         method:
-          $ref: '#/components/schemas/MethodEnum'
+          $ref: '#/components/schemas/HandoverMethodEnum'
         evidence:
           type: string
           minLength: 1
@@ -6797,6 +6950,29 @@ components:
       - received_at_local
       - valet_id
       - zone_code
+    RelayParkedRequestRequest:
+      type: object
+      properties:
+        valet_id:
+          type: integer
+          description: 'The responsible valet: must be the one holding the intake'
+        zone_code:
+          type: string
+          minLength: 1
+          maxLength: 20
+        detail:
+          type: string
+          maxLength: 80
+        hook_number:
+          type: integer
+          minimum: 1
+        confirmed_via:
+          $ref: '#/components/schemas/ConfirmedViaEnum'
+      required:
+      - confirmed_via
+      - hook_number
+      - valet_id
+      - zone_code
     RelayPhotoRequestRequest:
       type: object
       properties:
@@ -6809,6 +6985,86 @@ components:
       required:
       - confirmed_via
       - photo
+    RelayRequestRequest:
+      type: object
+      properties:
+        confirmed_via:
+          $ref: '#/components/schemas/ConfirmedViaEnum'
+      required:
+      - confirmed_via
+    ReleaseCarryoverRequestRequest:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/ReleaseMethodEnum'
+        note:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - method
+      - note
+    ReleaseMethodEnum:
+      enum:
+      - collected_verified
+      - moved_to_storage
+      - other
+      type: string
+      description: |-
+        * `collected_verified` - collected_verified
+        * `moved_to_storage` - moved_to_storage
+        * `other` - other
+    RelocateCancelRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        car_returned:
+          type: boolean
+          description: 'Required true once a valet accepted: car and key are back
+            at the recorded location and hook'
+      required:
+      - car_returned
+      - reason
+    RelocateCompleteRequestRequest:
+      type: object
+      properties:
+        zone_code:
+          type: string
+          minLength: 1
+          maxLength: 20
+        detail:
+          type: string
+          maxLength: 80
+        hook_number:
+          type: integer
+          minimum: 1
+        confirmed_via:
+          allOf:
+          - $ref: '#/components/schemas/ConfirmedViaEnum'
+          description: |-
+            How the supervisor confirmed the completed move
+
+            * `in_person` - in_person
+            * `radio` - radio
+      required:
+      - confirmed_via
+      - hook_number
+      - zone_code
+    RelocateStartRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        to_staff_id:
+          type: integer
+      required:
+      - reason
+      - to_staff_id
     RequestStateEnum:
       enum:
       - WAITING_FOR_PARKING
@@ -6825,6 +7081,16 @@ components:
         * `ACCEPTED` - ACCEPTED
         * `COMPLETED` - COMPLETED
         * `WITHDRAWN` - WITHDRAWN
+    RequestStateResponse:
+      type: object
+      properties:
+        request_id:
+          type: integer
+        state:
+          $ref: '#/components/schemas/RequestStateEnum'
+      required:
+      - request_id
+      - state
     ResolveRequestRequest:
       type: object
       properties:
@@ -7564,6 +7830,15 @@ components:
       required:
       - timings
       - version
+    TransferResponse:
+      type: object
+      properties:
+        transfer_id:
+          type: integer
+        state:
+          type: string
+      required:
+      - transfer_id
     TypeEnum:
       enum:
       - INTAKE
@@ -8223,6 +8498,27 @@ components:
         * `configured` - configured
         * `not_configured` - not_configured
         * `degraded` - degraded
+    WithdrawWithCustodyRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        zone_code:
+          type: string
+          minLength: 1
+          maxLength: 20
+        detail:
+          type: string
+          maxLength: 80
+        hook_number:
+          type: integer
+          minimum: 1
+      required:
+      - hook_number
+      - reason
+      - zone_code
     WorkerEnum:
       enum:
       - ok

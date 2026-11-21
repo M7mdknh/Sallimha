@@ -244,7 +244,11 @@ def ticket_command(request_serializer, response_serializer):
     def decorate(cls):
         cls.request_serializer = request_serializer
         cls.response_serializer = response_serializer
-        cls.post = command_schema(request_serializer, response_serializer)(TicketCommand.post)
+
+        def post(self, request, ticket_id):  # one function per command, so each carries its own schema (B04-01)
+            return TicketCommand.post(self, request, ticket_id)
+
+        cls.post = command_schema(request_serializer, response_serializer)(post)
         return cls
 
     return decorate
