@@ -75,3 +75,85 @@ def test_an_accepted_job_is_never_released_or_reassigned_automatically(ops):
     assert (task.status, task.assignee_id) == (Task.Status.ACCEPTED, ops.valets[0].id)
     assert Task.objects.filter(ticket=ticket, status__in=["RESERVED", "OFFERED", "ACCEPTED"]).count() == 1
     assert Alert.objects.filter(kind="accepted_overdue", ticket=ticket).exists()
+
+
+def test_an_incident_alone_does_not_block_the_handover(ops):
+    """AT-22 in the app (B09-12): only an explicit safety hold blocks; opening an incident does not."""
+    from ops.services import incidents
+
+    ticket, _req, task = taken(ops)
+    assert handover.mark_ready_by(ops.valets[0], task.id) == "ready"
+    incidents.open_incident(ops.supervisor, ops.event, "damage", "Scratch on the rear bumper", ticket=ticket)
+    assert handover.deliver(ops.valets[0], task.id) == "delivered"
+
+
+def test_withdrawing_a_handed_request_cancels_the_offer(ops):
+    """AT-54 in the app (B09-11): a request handed to a named valet can be withdrawn before they accept."""
+    from ops.services import retrieval
+
+    ticket, req = parked_with_request(ops.valets[1], ops.event)
+    offer = dispatch.offer_request_to(ops.supervisor, ticket, ops.valets[2])
+    retrieval.withdraw_request(ops.supervisor, req, "Customer decided to stay")
+    req.refresh_from_db()
+    offer.refresh_from_db()
+    assert req.state == RetrievalRequest.State.WITHDRAWN and offer.status not in ("RESERVED", "OFFERED", "ACCEPTED")
+    assert dispatch.accept_offer(ops.valets[2], offer.id) == "stale"
+
+
+def test_repeated_taps_and_an_early_delivered_change_nothing(ops):
+    """B09-09: Ready and Delivered twice, Delivered before Ready; the key hook is released exactly once."""
+    ticket, _req, task = taken(ops)
+    assert handover.deliver(ops.valets[0], task.id) != "delivered"  # not ready yet
+    assert handover.mark_ready_by(ops.valets[0], task.id) == "ready"
+    assert handover.mark_ready_by(ops.valets[0], task.id) == "duplicate"
+    assert handover.deliver(ops.valets[0], task.id) == "delivered"
+    assert handover.deliver(ops.valets[0], task.id) == "duplicate"
+    ticket.refresh_from_db()
+    assert ticket.state == Ticket.State.DELIVERED
+    assert not KeyOccupancy.objects.filter(ticket=ticket, released_at__isnull=True).exists()
+
+
+def test_a_number_corrected_while_waiting_does_not_stop_the_car_being_taken(ops):
+    """B09-10: the correction revokes the old binding; the waiting request still goes through to delivery."""
+    from ops.services import retrieval
+
+    ticket, req = parked_with_request(ops.valets[1], ops.event)
+    retrieval.correct_guest_phone(ops.supervisor, ticket, "+966501234599", "Customer gave a wrong digit")
+    assert dispatch.take_request(ops.valets[0], req.id) == "taken"
+    task = Task.objects.get(request=req)
+    assert handover.mark_ready_by(ops.valets[0], task.id) == "ready"
+    assert handover.deliver(ops.valets[0], task.id) == "delivered"
+
+
+def test_a_full_flow_writes_no_phone_number_code_or_token_to_the_logs(ops, caplog):
+    """AT-49 (B09-15, B10-11): everything logged during a registration-to-delivery flow, as the configured handler
+    writes it, holds no customer number, action token or secret."""
+    import io
+    import logging
+
+    from core.logging import MaskingFilter
+    from messaging import inbound, outbox
+    from messaging.simulator import build_message_payload, post_inbound
+
+    root = logging.getLogger()
+    handler = next(h for h in root.handlers if any(isinstance(f, MaskingFilter) for f in h.filters))
+    stream, previous = io.StringIO(), handler.stream
+    handler.setStream(stream)
+    previous_level = root.level
+    root.setLevel(logging.DEBUG)
+    try:
+        ticket, req = parked_with_request(ops.valets[1], ops.event)
+        post_inbound(build_message_payload(from_phone="+966501234567", text="where is my car? 0501234567"))
+        inbound.process_inbox(timezone.now())
+        assert dispatch.take_request(ops.valets[0], req.id) == "taken"
+        task = Task.objects.get(request=req)
+        handover.mark_ready_by(ops.valets[0], task.id)
+        handover.deliver(ops.valets[0], task.id)
+        outbox.send_due(timezone.now())
+        logging.getLogger("sallimha.test").warning("probe +966501234567 token=v1:abcdefghijklmnopqrstu")
+    finally:
+        handler.setStream(previous)
+        root.setLevel(previous_level)
+    written = stream.getvalue()
+    assert "probe" in written  # the handler did write
+    assert "501234567" not in written and "v1:abcdefghijklmnop" not in written

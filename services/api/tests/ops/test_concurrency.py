@@ -172,3 +172,51 @@ def test_a_registration_hand_over_racing_an_automatic_offer_leaves_the_valet_one
                             lambda: intake.transfer_intake(sup, pending, a, "called away"))
     assert Task.objects.filter(assignee=a, status__in=LIVE_TASK_STATUSES).count() == 1
     assert (errors[1] is None) != bool(results[0])  # exactly one of them reached a
+
+
+def test_a_supervisors_hand_over_racing_a_valets_take_leaves_one_live_task():
+    """B09-06 (app): handing a request to A while B takes it from the list: one of them gets it, never both."""
+    event, sup, valets = _world()
+    a, b, c = valets
+    ticket, req = parked_with_request(c, event)
+    results, errors = _race(lambda: dispatch.offer_request_to(sup, ticket, a),
+                            lambda: dispatch.take_request(b, req.id))
+    assert Task.objects.filter(ticket=ticket, status__in=LIVE_TASK_STATUSES).count() == 1
+    assert (results[1] == "taken") != (errors[0] is None)  # exactly one succeeded
+
+
+def test_accepting_a_handed_offer_racing_its_lapse_has_one_outcome():
+    """B09-06 (app): the valet's accept at the last moment versus the worker's expiry: accepted or lapsed, not both."""
+    event, sup, valets = _world()
+    a, _b, c = valets
+    ticket, _req = parked_with_request(c, event)
+    offer = dispatch.offer_request_to(sup, ticket, a)
+    deadline = Task.objects.get(pk=offer.pk).hard_deadline
+    results, errors = _race(lambda: dispatch.accept_offer(a, offer.id, now=deadline - timedelta(milliseconds=1)),
+                            lambda: dispatch.expire_offers(now=deadline + timedelta(milliseconds=1)))
+    assert errors == [None, None]
+    offer.refresh_from_db()
+    assert (results[0] == "accepted") == (offer.status == "ACCEPTED")
+    assert (results[1] == 1) == (offer.status != "ACCEPTED")
+
+
+def test_a_delivery_racing_a_new_handover_hold_never_both_succeed():
+    """B09-06 (app): either the car was delivered and the hold is refused, or the hold stands and delivery waits."""
+    from ops.models import SafetyHold, Ticket
+    from ops.services import handover, holds
+
+    event, sup, valets = _world()
+    a, _b, c = valets
+    ticket, req = parked_with_request(c, event)
+    assert dispatch.take_request(a, req.id) == "taken"
+    task = Task.objects.get(request=req)
+    assert handover.mark_ready_by(a, task.id) == "ready"
+    results, errors = _race(lambda: handover.deliver(a, task.id),
+                            lambda: holds.place_hold(sup, ticket, "Police interest", blocks_dispatch=False,
+                                                     blocks_handover=True))
+    ticket.refresh_from_db()
+    delivered = ticket.state == Ticket.State.DELIVERED
+    held = SafetyHold.objects.filter(ticket=ticket).exists()
+    assert delivered != held
+    assert (results[0] == "delivered") == delivered
+    assert (errors[1] is None) == held
