@@ -12,6 +12,6 @@
 ## Steps (admin)
 1. **Settings → Data retention:** set the periods the owner chose and save. The change is audited.
 2. Each field shows how many items are eligible now.
-3. **Apply retention now** → confirm. Phone numbers are redacted; photos are deleted from private storage.
+3. **Apply retention now** → confirm. Phone numbers are redacted, including the numbers and text kept in processed WhatsApp webhook items and in replies to unknown senders; photos are deleted from private storage.
    The result shows how many items were removed; the action is audited without copying the deleted data.
 4. Backups keep deleted data until they expire *(provider backup window)*. After a restore, apply retention again.

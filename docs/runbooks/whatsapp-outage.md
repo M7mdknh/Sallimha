@@ -6,18 +6,18 @@ Since ADR-0011 staff work in the web app and only customers use WhatsApp. Three 
 
 ## 1. Customer WhatsApp down (the staff app works)
 **Signs:** Operations shows "customer messages are not getting through"; valets' screens say customer messages are
-delayed; customers say they have no ticket or code; Settings → Advanced → Message delivery fills with "not delivered"
+delayed; customers say they have no ticket message; Settings → Advanced → Message delivery fills with "not delivered"
 or "delivery unknown".
 
-1. Staff **keep working in the app** as usual: registering, parking, accepting offers, car ready all work.
+1. Staff **keep working in the app** as usual: registering, parking, taking cars from the open list, car ready and delivery all work.
 2. The supervisor uses Operations → **Outages → Report** (admins get a critical alert) and tells the team by radio.
 3. An **admin** checks the provider status page and Message delivery, then **Declare** with the reason. Everyone sees
    the banner. Only an admin ends it.
 4. A customer at the stand without their ticket: open the car (search by plate) → **Assisted request**.
-5. A ready car whose customer has no code: **Assisted handover**, recording how you verified the customer.
+5. A ready car whose customer cannot show the WhatsApp ticket: **Assisted handover**, recording how you verified the customer.
 6. **Contact customer** opens the number for a call from your phone if needed (audited; the call is outside Sallimha).
 7. When messages flow again an admin **Ends** the outage. Queued messages go out by themselves; anything no longer true
-   (an expired offer, a code for a car already handed over, a ticket for a delivered car) is never sent (ADR-0010).
+   (an expired offer, a ticket or status message for a car already handed over, a ticket for a delivered car) is never sent (ADR-0010).
    In Message delivery replay what still matters; for "delivery unknown", check with the customer first.
 
 ## 2. One valet's device not working

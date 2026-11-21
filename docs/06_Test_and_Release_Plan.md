@@ -47,7 +47,7 @@ Tests must verify observable behavior, invariants and failure recovery, not mirr
 |---|---|---|
 | AT-35 | ~~Valet confirms or denies that the guest received the ticket~~ — **retired 18 Nov 2026 (ADR-0013)**, replaced by AT-73/AT-74 | CONFIRMED_IN_PERSON only by explicit staff confirmation; provider DELIVERED/READ alone never confirms |
 | AT-36 | Photo outside intake with 0/1/many open incidents; invalid type or size | Explicit incident selection; never “latest incident”; invalid files rejected |
-| AT-37 | Intake started by A, parked by B | Custody transfer recorded; `parked_by` = B; retrieval affinity follows B |
+| AT-37 | Intake started by A, parked by B | Custody transfer recorded; `parked_by` = B; retrieval affinity follows B (retired flow; app: the "you parked it" mark) |
 | AT-38 | Every guest message, both languages | Queued never claims retrieval; no ETA; language preserved; identifiers isolated LTR |
 | AT-39 | Offer content (valet app task card) | Ticket, vehicle, location, hook, expiry; never collection code or guest phone |
 | AT-40 | Timing change while offers are live | Audited; live offers keep original deadlines |
@@ -76,7 +76,7 @@ Tests must verify observable behavior, invariants and failure recovery, not mirr
 | ID | Scenario | Required outcome |
 |---|---|---|
 | AT-61 | Intake to verified delivery entirely in the valet app | Every staff step in the app; no message queued to staff and no staff action token issued; customer messages unchanged |
-| AT-62 | Offer on the valet's screen: polling, refresh, a second tab, a late or lost acknowledgement | Reading My work changes nothing; the first explicit acknowledgement starts the window once; repeats return the same deadline; never past the hard limit; an unacknowledged offer lapses at the hard limit and is reassigned with cooldown and the original request time |
+| AT-62 | Offer on the valet's screen: polling, refresh, a second tab, a late or lost acknowledgement | Reading My work changes nothing; the first explicit acknowledgement starts the window once; repeats return the same deadline; never past the hard limit; an unacknowledged offer lapses at the hard limit and lapses at the hard limit and returns to the open list (app) or is reassigned with cooldown (retired flow) and the original request time |
 | AT-63 | Valet's connection drops and returns | Connection lost shown at once; state unchanged; nothing shown as done before the server confirms; the app resumes from the server's step; idempotency key kept until confirmed |
 | AT-64 | A valet's device stops working | Supervisor marks it; records acceptance, ready, custody, photos and parking for that valet only, naming how it was confirmed; refused for other valets and for a customer outage alone |
 | AT-65 | Customer WhatsApp down while the staff app works | Staff keep working in the app; assisted request and handover; after recovery only messages still true are sent; stale ones end OBSOLETE |

@@ -76,7 +76,7 @@ No Arabic tracking. Do not shrink operational copy below 14 px to fit. Keep phon
 ## Console hierarchy
 Supervisor home starts with attention: unaccepted/expired tasks, oldest queued request, failed guest contact, critical delays and safety incidents. Then show state counts, live requests and team availability. Scope the screen visibly to one event. No executive charts above urgent work.
 
-Manager adds event setup, team directory, reports and incident closure. Admin adds timing/template/retention settings and restricted exports. Super admin controls integrations. Permission-specific navigation must agree with server authorization.
+Admin adds the dashboard, event setup, team directory, reports, incident closure, timing/template/retention settings, restricted exports and the WhatsApp status (three roles since ADR-0011). Permission-specific navigation must agree with server authorization.
 
 Each live request row includes ticket, vehicle identifier, elapsed wait, stage, assignee, location/key reference as authorized, and the relevant action. Show timestamp of last refresh and stale banner on connection loss. Full guest phone is revealed only for an authorized operational need and audited when appropriate.
 

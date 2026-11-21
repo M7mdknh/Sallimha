@@ -2,7 +2,12 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
-## 2026-11-19 — Engineering review of the unpushed work (local, uncommitted)
+## 2026-11-19 to 21 — Engineering review of the whole repository and production readiness
+Branch `review/engineering-2026-11-19` (local; nothing pushed or deployed; CI NOT RUN until pushed). Ledger,
+findings and fixes: [engineering-review/progress.md](engineering-review/progress.md); production setup:
+[PRODUCTION_SETUP.md](PRODUCTION_SETUP.md).
+
+## 2026-11-19 — Engineering review of the unpushed work (committed as `6914146`)
 Record: [evidence/review-2026-11-19.md](evidence/review-2026-11-19.md) and
 [evidence/security-findings-2026-11-19.md](evidence/security-findings-2026-11-19.md).
 - **Tools:** Knip 6.46.1 and Vulture 2.16 added (`make deadcode`).

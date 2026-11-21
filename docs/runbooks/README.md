@@ -1,7 +1,7 @@
 # Operational runbooks (drafts, Gate 3)
 
 Drafts for the 13 situations in docs/05 ("Operational runbooks required before launch"). They describe the
-system as built on `build/phase-0-2`. **Owners are not yet named**: the business owner and the on-call
+system as built on `review/engineering-2026-11-19`. **Owners are not yet named**: the business owner and the on-call
 technical owner for each runbook must be named before production (Gate 4/5). Steps that depend on the
 hosting provider are marked *(provider)* and are completed once hosting is chosen.
 

@@ -4,10 +4,11 @@ Valet operations for a small team. Customers use WhatsApp only (ticket, request 
 rating, help). Valets and supervisors use a bilingual (Arabic RTL / English LTR) web app on phones and tablets;
 admins also use it for the dashboard, team and settings (ADR-0011).
 
-**Status (branch `build/phase-0-2`):** built and tested locally. Nothing is deployed. All WhatsApp behaviour runs
+**Status (21 Nov 2026, branch `review/engineering-2026-11-19`):** built and tested locally. Nothing is deployed. All WhatsApp behaviour runs
 through a **simulated** transport and a development simulator; no real WhatsApp account has been connected.
 Evidence: [docs/evidence/](docs/evidence/). Staging inputs: [docs/staging-inputs.md](docs/staging-inputs.md).
 Pages, roles and flows at a glance: [docs/SYSTEM_OVERVIEW.md](docs/SYSTEM_OVERVIEW.md).
+Production setup and the external checklist: [docs/PRODUCTION_SETUP.md](docs/PRODUCTION_SETUP.md).
 
 ## Local demo
 
@@ -21,7 +22,7 @@ make demo-clean
 ```
 This starts PostgreSQL in Docker, installs dependencies, migrates, seeds **synthetic** data (one open operation,
 three valets on shift), runs the API and the worker, builds the app and serves it at **http://127.0.0.1:5180**.
-`make demo` instead opens mid-event (cars parked, a retrieval offered, alerts). Stop with Ctrl+C, then `make stop`
+`make demo` instead opens mid-event (cars parked, one request waiting on the open list, one being brought back, alerts). Stop with Ctrl+C, then `make stop`
 to stop PostgreSQL. Each start reseeds the demo database.
 
 ### Accounts (synthetic, local-only)
@@ -96,7 +97,7 @@ Problems (one per ticket). Open the car: **تصحيح رقم الضيف** (Corre
 **Customer WhatsApp down:** in the simulator press **محاكاة انقطاع واتساب**. Staff keep working in the app; Operations
 and the valets' screens say customer messages are not arriving. Use **طلب إحضار بمساعدة المشرف** for a customer at
 the stand and **تسليم بمساعدة المشرف** to hand over without a code. When it ends, queued messages that are still true
-are delivered; nothing stale (an expired offer, a code for a car already handed over) is sent. Admins declare and end
+are delivered; nothing stale (an expired offer, a ticket message for a car already handed over) is sent. Admins declare and end
 the outage in Operations → **الأعطال** (Outages); supervisors report it.
 
 ### Walkthrough: admin
@@ -141,7 +142,7 @@ Prepared 15 November 2026, Asia/Riyadh. A self-contained specification for Claud
 ### Start here
 1. Extract this folder into the root of the Sallimha repository. Keep its relative paths. If files already exist, merge deliberately instead of overwriting them.
 2. Read `Sallimha_Final_Approach.pdf` for the operating model and `Sallimha_Brand_Identity.pdf` for the proposed visual identity.
-3. Start a fresh Claude Code session from the repository root. Paste `Claude_Kickoff.md`.
+3. Start a fresh Claude Code session from the repository root. (`Claude_Kickoff.md` was pasted into the first session and is not in the repository.)
 4. Claude must first verify the supplied files, inspect any actual application code, and record remaining deployment inputs. It should not ask for the source PDFs.
 
 ### What is authoritative
@@ -159,7 +160,6 @@ The user-approved process is specified in `docs/01_Final_Approach.md`. The other
 | `docs/07_Decisions_and_Sources.md` | Approved versus proposed choices, sources and open inputs |
 | `DESIGN.md` | Brand and UI specification |
 | `brand/` | Vector identity assets, design tokens and licensed fonts |
-| `Claude_Kickoff.md` | Ready-to-paste starting prompt |
 
 ### Scope
 This pack specifies the product. (When written, it was not an implemented or deployed application; see Status above for what is now built.) No source repository was audited here. The user-provided Claude readiness report described an empty clone. No hosting provider, production domain, WhatsApp account, legal retention schedule, or operating capacity has been verified.

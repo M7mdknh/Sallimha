@@ -11,7 +11,7 @@ in this repository. Staging is **not deployed** from this branch; this list is w
 
 | Input | Used for | Notes |
 |---|---|---|
-| Hosting provider + region (KSA data residency preference) | ADR-0005 | Managed PostgreSQL 18 (the tested version), one web + one worker process |
+| Hosting provider + region (KSA data residency preference) | ADR-0004 | Managed PostgreSQL 18 (the tested version), one web + one worker process |
 | Staging hostname (e.g. `staging.<domain>`) | `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` | HTTPS only; console and webhook on the same host |
 | Reverse-proxy topology | `TRUSTED_PROXY_COUNT` | Exact count of proxies appending `X-Forwarded-For`; wrong value breaks login throttling |
 | Private S3-compatible bucket (no public access, encryption at rest, versioning) | `MEDIA_STORAGE=s3`, `MEDIA_S3_BUCKET`, `MEDIA_S3_REGION`, `MEDIA_S3_ENDPOINT_URL` (non-AWS) | Credentials via workload identity or `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` in the secret store |
@@ -25,7 +25,7 @@ in this repository. Staging is **not deployed** from this branch; this list is w
 | `DJANGO_SECRET_KEY` | ≥ 50 random characters |
 | `FIELD_ENCRYPTION_KEY` | Fernet key (urlsafe base64, 32 bytes) |
 | `HASH_KEY` | ≥ 32 random bytes |
-| `DATABASE_URL` | `postgres://…` for the managed instance |
+| `DATABASE_URL` | Two: the `sallimha_owner` URL for the release job, the `sallimha_app` URL for web and worker (infra/postgres/roles.sql) |
 
 ## WhatsApp Cloud API (none verified yet; all current WhatsApp results are SIMULATED)
 
@@ -36,9 +36,9 @@ in this repository. Staging is **not deployed** from this branch; this list is w
 | System-user access token with `whatsapp_business_messaging` | `WHATSAPP_ACCESS_TOKEN` |
 | App secret (webhook signature) | `WHATSAPP_APP_SECRET` (+ `WHATSAPP_APP_SECRET_PREVIOUS` during rotation) |
 | Webhook verify token (owner-chosen random string) | `WHATSAPP_VERIFY_TOKEN` |
-| Approved utility templates (AR + EN) for messages sent outside the 24-hour window | Names listed in `docs/04` |
+| Approved utility templates (AR + EN) for messages sent outside the 24-hour window | Names in staging/whatsapp-onboarding.md section C |
 | Webhook URL registered in the Meta app | `https://<staging-host>/webhooks/whatsapp` |
-| Test phone numbers for valets and guests (synthetic people, real handsets) | Gate 4 rehearsal |
+| Test phone numbers for customers (synthetic people, real handsets); staff use the web app | Gate 4 rehearsal |
 
 ## Accounts (created on the server, never through chat)
 

@@ -1,6 +1,8 @@
 # ADR-0003 — Database constraints, scoping and lock order
 
-- Status: **Accepted 2026-11-15**
+- Status: **Accepted 2026-11-15**. Row 3 superseded by ADR-0014 (`one_live_job_per_staff`,
+  `one_live_intake_per_staff`). Row 13's roles are created by `infra/postgres/roles.sql`; TRUNCATE is also refused by
+  a trigger (core migration 0008).
 - Date: 2026-11-15
 - Requirement basis: CLAUDE.md non-negotiables; docs/02 database-enforced invariants; docs/03 atomicity. Constraints are the final guard; application checks give friendly errors first.
 

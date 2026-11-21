@@ -33,4 +33,5 @@ processed, the row becomes dead and the event of every active ticket the sender 
    ```
    The worker processes it on its next pass. If the supervisor already acted for the customer, replaying a request
    is answered with "already recorded"; it never creates a second request (one open request per ticket).
-3. Each replay is audited (`inbox.replay`, with the operator's name).
+3. Each replay is audited (`inbox.replay`, with the operator's name). A dead row older than the guest-contact
+   retention period has been redacted and cannot be replayed: act for the customer instead.

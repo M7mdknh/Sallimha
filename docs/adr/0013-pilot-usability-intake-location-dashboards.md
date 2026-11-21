@@ -1,6 +1,8 @@
 # ADR-0013 — Shorter intake, message status instead of a receipt question, phone and plate entry, parking location, dashboards
 
 - Status: **Accepted 2026-11-18** (user instruction "usability improvements to the existing Sallimha pilot").
+  Amended by ADR-0014 (the registering valet corrects the number before Start parking) and ADR-0015 (no floor; a
+  plate is always entered).
 - Supersedes: the staff receipt confirmation as a normal intake step (ADR-0005 C3 as applied to intake, AT-35,
   R-05) and the six-step valet registration of ADR-0011 decision 6's app flow.
 - Unchanged: ADR-0011 and ADR-0012 (three roles, controlled admin access, side-effect-free My work), photos before

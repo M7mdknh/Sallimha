@@ -1,6 +1,8 @@
 # ADR-0002 — Worker design and persistent jobs
 
-- Status: **Accepted 2026-11-15**
+- Status: **Accepted 2026-11-15**. Amended in the engineering review (19-20 Nov 2026): each worker step is isolated and
+  reported in the heartbeat; the outbox claims one message at a time with a 60 s lease and a 10 s send budget; a dead
+  inbox item raises an alert and is replayed with `manage.py inbox_dead` (docs/engineering-review/progress.md).
 - Date: 2026-11-15
 - Requirement basis: CLAUDE.md (no in-memory-only locks or timers; durable outbox; authenticated, deduplicated webhooks), docs/03 (durable messaging, recovery from stored deadlines, no external calls under long-lived locks).
 

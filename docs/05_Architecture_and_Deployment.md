@@ -1,5 +1,9 @@
 # 05 — Proposed architecture and deployment plan
 
+> Proposal of 15 Nov 2026. Since ADR-0011 and ADR-0014 the roles are VALET, SUPERVISOR and ADMIN, valets use the
+> staff web app, and there are no automatic offers or collection codes in the app. The operating setup as built is in
+> [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md).
+
 ## Status
 This is a recommended starting architecture, not an audit of existing code and not a hosting commitment. If real source appears, first assess it against the requirements and prefer a safe incremental improvement where viable. Record version choices in an ADR after checking current supported releases.
 
