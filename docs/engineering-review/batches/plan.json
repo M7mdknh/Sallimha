@@ -432,9 +432,11 @@
   "services/api/ops/migrations/0014_same_event_holds_incidents_alerts.py",
   "services/api/tests/app/test_protected_paths.py",
   "services/api/tests/console/test_error_codes.py",
+  "services/api/tests/console/test_scope_every_route.py",
   "services/api/tests/messaging/test_transport_errors.py",
   "services/api/tests/test_isolation.py",
   "tests/e2e/holds-keyboard.spec.ts",
+  "tests/e2e/open-list-race.spec.ts",
   "tests/e2e/resilience.spec.ts",
   "tests/e2e/tablet.spec.ts"
  ]
