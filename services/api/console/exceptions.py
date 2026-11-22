@@ -13,6 +13,8 @@ def handler(exc, context):
         return response
     codes = exc.get_codes() if hasattr(exc, "get_codes") else "generic"
     code = codes if isinstance(codes, str) else "generic"
+    if response.status_code == 404:
+        code = "not_found"  # Django's Http404 reaches here unconverted (B13-02)
     if code == "permission_denied" and str(response.data["detail"]).startswith("CSRF Failed"):
         code = "csrf_failed"
     response.data = {"code": _RENAMED.get(code, code), "detail": response.data["detail"]}

@@ -38,3 +38,12 @@ def test_sign_in_without_the_csrf_cookie_is_named():
     response = Client(enforce_csrf_checks=True).post("/api/auth/login", {"username": "x", "password": "y"},
                                                      content_type="application/json")
     assert (response.status_code, response.json()["code"]) == (403, "csrf_failed")
+
+
+def test_something_outside_your_scope_is_named_not_found(world):
+    """B13-02: a 404 carried the code `generic`, so the app said "could not be completed"."""
+    import uuid
+
+    response = login_as(world.supervisor).post("/api/tickets/999999/cancel", {}, content_type="application/json",
+                                               HTTP_IDEMPOTENCY_KEY=uuid.uuid4().hex)
+    assert (response.status_code, response.json()["code"]) == (404, "not_found")

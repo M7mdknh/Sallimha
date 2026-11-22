@@ -284,3 +284,19 @@ def test_a_customer_message_failing_permanently_is_dead_and_replayed_once(world)
     row.refresh_from_db()
     assert row.status == MessageOutbox.Status.DEAD
     assert outbox.replay(row.id) is True and outbox.replay(row.id) is False
+
+
+@pytest.mark.django_db
+def test_a_late_result_from_an_earlier_claim_never_overwrites_a_newer_one():
+    """B13-04: after a lease ran out and an operator chose Send again, the old send's late answer could finish the new
+    claim. A result only finishes the claim it belongs to (attempt number)."""
+    (row,) = _guest_rows(1)
+    first = outbox._claim_one(timezone.now())
+    MessageOutbox.objects.filter(pk=row.pk).update(status="DELIVERY_UNKNOWN")  # lease expired
+    outbox.replay(row.pk)  # an operator chose Send again
+    second = outbox._claim_one(timezone.now())
+    assert second.attempts == first.attempts + 1
+    outbox._finish(row.pk, timezone.now(), status=MessageOutbox.Status.PENDING, claim=first.attempts,
+                   last_error="late transient failure from the first send")
+    row.refresh_from_db()
+    assert row.status == MessageOutbox.Status.SENDING  # still the second claim's
