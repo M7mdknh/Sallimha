@@ -196,3 +196,49 @@ Newest last. Every line records something that actually happened, with evidence.
   status was piped through `tail` or echoed rather than checked. The next commits (217c5c3, fd597a1) restored green
   suites. Since then every commit is made only inside `if [ $rc -eq 0 ]`.
 - **Mutation check:** removing the hold check from `assisted_handover` makes the new app-mode test fail.
+
+## 2026-11-21/22: final fixes and closing checks
+| commit | finding(s) | what |
+|---|---|---|
+| 90434de | — | ledger for the 21 Nov fixes and batches B09/B11 |
+| e9fd51f | B10-04, B10-05 | browser tests that could not fail now can |
+| 4474a3e | B09-13 | every ticket command refuses a ticket outside the actor's scope, route by route |
+| 7dc4ac7 | B09-05 | outbox guarantees tested on customer messages |
+| ba4f80b | B10-07 | the losing valet is told (the test found a real defect: the list remounted and lost the message) |
+| 9ef4c6d | B09-07 | AT-38: ticket numbers and codes isolated left to right (the test found it was not implemented) |
+| 6c099e7 | B13-01 | roles.sql works for a managed provider's non-superuser admin and checks its result |
+| 36f8fb8 | B13-02, B13-04 | 404 coded not_found; a late send result finishes only its own claim |
+| 018d98e | B13-05, 07, 08, 09 | signal handler, /readyz wording, log test, unawaited click |
+| a7295da | B09-08 | dispatcher tests that could not fail in the app marked for the retired flow; app versions added |
+| 212f03e | B10-12 | app-mode rating outcomes tested; decisions V4 and V5 recorded |
+| 3add4f7 | B10-10 (mitigation) | new browser tests leave every valet free |
+| 3d101ef | B13-03, B13-06, B10-09 | 15 s read timeout; smoke test crawls every chunk; custody browser test |
+| 554659b | — | coverage.csv reconciled |
+| d6c8cbe | — | keyboard test waited for nothing (trace: Tab 3 ms before the session check); findings/readiness updated |
+- **B13 (files added during the review) and the final independent review** returned; their findings are in
+  `batches/B13-*.md` and fixed as listed above. `custody.spec.ts` was written after that review and was not
+  independently reviewed (coverage.csv says so).
+- **Coverage:** 416 reviewed, 132 excluded (generated, lockfiles, binaries, evidence; see inventory.md), 1 removed,
+  0 pending.
+- **Findings:** high 16/16 fixed; medium 67 fixed, 5 partly fixed / decision / documented, 3 open (B09-14, B10-03,
+  B10-10); low 37 fixed, 4 ruling/partly, 81 open; info 1.
+
+### Final results on the final tree (d6c8cbe, 22 Nov, local)
+| check | result |
+|---|---|
+| backend suite `SALLIMHA_ENV=test uv run pytest` | 867 passed |
+| retired valet-WhatsApp flow `-m whatsapp_staff` | 91 passed |
+| `make lint` (ruff, tsc) | pass |
+| `makemigrations --check` | no changes |
+| `make contract` | regenerated, no diff in contracts/ or schema.ts |
+| `make deadcode` (Vulture, Knip) | clean |
+| `npm run build` + `npm run check-bundle` | 8 files, no development tools |
+| Playwright, full suite (desktop + mobile) | 58 passed, 29 skipped by design, 1 failed: the keyboard test's race, fixed in d6c8cbe and passing 5 of 5 repeated runs |
+| valet journey on a 360 px phone (mobile project) and on tablets with touch (`tablet.spec.ts`) | pass |
+| `scripts/smoke-deployed.sh` against gunicorn + worker in staging mode (placeholder secrets, scratch database) | SMOKE PASS for release d6c8cbe (17 checks); SMOKE FAIL for a wrong release; both processes stopped on SIGTERM |
+| Semgrep 1.186 (p/python, django, typescript, react, javascript, secrets) / CodeQL 2.27.4 security-and-quality, rerun on d6c8cbe | Semgrep 2 results, both the webhook challenge echo (text/plain, only after the verify token matches): false positive. CodeQL Python 36 quality notes, the one security-tagged result inside a test; JavaScript 1, the photo thumbnail from a local blob URL: false positive. Same as the earlier runs |
+- **B14 (fresh review of the production changes after ba4f80b, 8 files):** 4 low findings. B14-01..03 fixed, each
+  shown failing first (zero-chunk smoke site; roles.sql as the owner; plain `psql -f` exit status), and B14-04 is a
+  ruling (button titles; check on staging). Report: `batches/B14-final-delta.md`.
+- **Not run here and still BLOCKED:** CI on this branch (not pushed), the real WhatsApp journey, a managed database,
+  the bucket, Maps key restrictions, the provider-level restore, the load test (production-readiness.md).

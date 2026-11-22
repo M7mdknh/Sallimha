@@ -67,11 +67,13 @@ Every variable, with its default, whether it is required, where to obtain it and
    migration. It creates `sallimha_owner` (migrations), `sallimha_app` (web and worker; insert and read only on the
    audit table, owns nothing) and `sallimha_readonly`, which reads nothing until specific tables or views are granted
    for an approved reporting need (never sessions, accounts or messaging tables). Set passwords in the console or
-   with `\password`.
+   with `\password`. Run it with psql, `psql "<admin URL>" -f infra/postgres/roles.sql`, not a web SQL editor: the
+   script turns on `ON_ERROR_STOP`, so psql exits non-zero if any step or its closing checks fail. Treat a non-zero
+   exit as "not set up".
 3. Store two URLs: `postgres://sallimha_owner:…@host:5432/db?sslmode=require` for the release job, and the
    `sallimha_app` one for web and worker. URL options such as `sslmode` reach the driver.
-4. After the first `migrate`, run `roles.sql` again (privileges on the tables that now exist). Later tables are
-   covered by its default privileges.
+4. After the first `migrate`, run `roles.sql` again (privileges on the tables that now exist), as the admin or with
+   the release job's owner URL. Later tables are covered by its default privileges.
 5. The audit table also refuses UPDATE, DELETE and TRUNCATE by trigger; only local/test connections may truncate it.
 
 Verified locally on PostgreSQL 18 (scratch database), with the script run by a **non-superuser** admin as a managed
@@ -116,7 +118,7 @@ the staff app's `https://<host>/*` and to the Maps JavaScript API. It is a separ
 ## 8. First deployment
 1. Build the image with `--build-arg SALLIMHA_RELEASE=<git sha>` (CI does this).
 2. Database and roles (§4); bucket (§5); secrets in the secret store (§3).
-3. Release job: `migrate`, then `roles.sql` again.
+3. Release job: `migrate`, then `roles.sql` again (§4 step 4); a non-zero exit from either stops the release.
 4. Start the worker, and web without routing traffic to it yet.
 5. `deploy_check` (it fails until the worker's heartbeat is fresh). Staging may use `--allow-blocked` while WhatsApp
    is missing; **production never does**. It also fails while any demo data is present. Route traffic only when it

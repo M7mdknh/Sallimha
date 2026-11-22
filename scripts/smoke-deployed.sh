@@ -88,7 +88,10 @@ if [ -n "$entry" ] && curl "${H[@]}" -f "$BASE$entry" -o "$TMP/entry.js"; then
       curl "${H[@]}" -f "$BASE/$chunk" >> "$TMP/all.js" && chunks=$((chunks + 1)) || fail "chunk $chunk missing"
     done
   done
+  # The staff app always has lazily loaded screens, so reading no chunk means the crawl could not follow the entry
+  # and the check proved nothing (B14-01).
   if grep -q -e '/api/dev/sim' -e 'Simulator-' -e 'simOutage' "$TMP/all.js"; then fail "development tools in the bundle"
+  elif [ "$chunks" -eq 0 ]; then fail "no lazily loaded chunk found from $entry: the bundle check could not run"
   else pass "no development tools in the bundle (entry and $chunks chunks)"; fi
 else
   fail "built asset missing"

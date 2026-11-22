@@ -12,7 +12,7 @@ evidence and the suggested fix). Commit ids are on `review/engineering-2026-11-1
 |---|---|---|---|---|
 | high | 16 | 16 | 0 | 0 |
 | medium | 75 | 67 | 5 | 3 |
-| low | 122 | 37 | 4 | 81 |
+| low | 126 | 40 | 5 | 81 |
 | info | 1 | 0 | 1 | 0 |
 
 ## All findings
@@ -225,11 +225,15 @@ evidence and the suggested fix). Commit ids are on `review/engineering-2026-11-1
 | B12-09 | low | The gunicorn error log can still carry a query string | ruling | gunicorn error log can include a full URI for an exception escaping Django; rare |
 | B12-10 | low | `graceful_timeout = 30` is gunicorn 23's default; the effective bound is the platform's stop grace period | fixed | 0293b84 |
 | B13-02 | low | a 404 from the console API now carries `code: "generic"`, so the app shows "could not be completed" instead of "not found or outside your scope" | fixed | 36f8fb8 |
-| B13-03 | low | the deployed smoke test's "no development tools in the bundle" check cannot fail | fixed | 3d101ef (smoke crawls every chunk; shown to fail on a dev-tools build) |
+| B13-03 | low | the deployed smoke test's "no development tools in the bundle" check cannot fail | fixed | 3d101ef (smoke crawls every chunk; shown to fail on a dev-tools build); completed by B14-01 |
 | B13-04 | low | `_finish` checks the row's status but not that it is the same claim, so a late result from an expired claim can overwrite a newer claim | fixed | 36f8fb8 |
 | B13-05 | low | the SIGTERM handler calls `threading.Event.set()`, which can deadlock with `STOP.wait()` in the failure loop | fixed | 018d98e |
 | B13-06 | low | `usePoll` skips every tick while one request is pending, and requests have no timeout, so a single stalled request freezes the page in "connection lost" | fixed | 3d101ef (15 s read timeout; browser test red on the old client) |
 | B13-07 | low | `infra/staging/README.md` still calls `/readyz` the readiness check, and `/readyz` now also returns 503 when one worker step is failing | fixed | 018d98e |
 | B13-08 | low | the AT-49 log test does not check the customer number of the ticket it runs | fixed | 018d98e |
 | B13-09 | low | unawaited click in the new hold test (B10-19 again) | fixed | 018d98e |
+| B14-01 | low | the smoke test's bundle check still passes when the crawl reads no chunk at all | fixed | this commit (red on a site whose entry the crawl cannot follow; green after) |
+| B14-02 | low | roles.sql's closing checks do not fail a plain `psql -f` run, which exits 0 after errors | fixed | this commit (`\set ON_ERROR_STOP on`; plain psql now exits 3 on an error, was 0) |
+| B14-03 | low | roles.sql errors when the release job runs it as `sallimha_owner`, as PRODUCTION_SETUP §8 says to | fixed | this commit (red: "permission denied to grant role" as the owner; green after, on a scratch database as a non-superuser provider admin) |
+| B14-04 | low | the "choose your ticket" button titles are not isolated, so AT-38 covers message text and template variables but not button titles | ruling | not changed: the title `تذكرة #012` is fixed-format and already reads correctly (`#` next to digits joins the number); invisible marks in a 20-character button title are unverified on WhatsApp. Check both on staging |
 | B06-12 | info | Gunicorn graceful shutdown (default 30 s) | no change needed | gunicorn.conf.py states it |

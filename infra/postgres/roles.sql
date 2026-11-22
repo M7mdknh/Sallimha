@@ -15,6 +15,12 @@
 --
 -- No password is set here. Set each one in the provider's console or with `\password <role>` in psql, then store the
 -- two connection URLs in the secret store: the owner URL for the release job, the app URL for web and worker.
+--
+-- Run it with psql (`psql "<admin URL>" -f infra/postgres/roles.sql`): the next line makes psql stop at the first
+-- error and exit non-zero, so a failed check cannot pass unnoticed (B14-02). A run as sallimha_owner (the release
+-- job's URL) also works: it skips what only the admin may do and re-applies the grants on the owner's tables.
+
+\set ON_ERROR_STOP on
 
 DO $$
 BEGIN
@@ -35,8 +41,15 @@ $$;
 
 -- A managed provider's admin is usually not a superuser: on PostgreSQL 16+ a role it creates is granted back to it
 -- with ADMIN only, without INHERIT or SET, so it could not change the owner's default privileges or its tables
--- (B13-01). Taking the owner role with SET lets this script act as the owner below.
-GRANT sallimha_owner TO CURRENT_USER WITH INHERIT TRUE, SET TRUE;
+-- (B13-01). Taking the owner role with SET lets this script act as the owner below. The owner itself cannot be
+-- granted its own role, and needs no grant to act as itself (B14-03).
+DO $$
+BEGIN
+    IF current_user <> 'sallimha_owner' THEN
+        EXECUTE format('GRANT sallimha_owner TO %I WITH INHERIT TRUE, SET TRUE', current_user);
+    END IF;
+END
+$$;
 
 -- The owner creates and owns the schema's objects (PostgreSQL 15+ no longer lets every role create in public).
 GRANT USAGE, CREATE ON SCHEMA public TO sallimha_owner;
