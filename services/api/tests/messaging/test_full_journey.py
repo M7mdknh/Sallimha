@@ -16,6 +16,7 @@ def _code_from_simulated(ticket):
     body = SimulatedMessage.objects.filter(phone=GUEST, direction="out").order_by("-id").values_list("body", flat=True)
     for text in body:
         for tok in text.replace(".", " ").split():
+            tok = tok.strip("\u2066\u2069")  # identifiers are isolated left to right (AT-38)
             if tok.isdigit() and len(tok) == 6:
                 return tok
     raise AssertionError("no code delivered")

@@ -92,7 +92,7 @@ def test_template_variables_keep_their_order_after_the_database_round_trip():
     payload = render(row, timezone.now())
     assert payload.mode == "template"  # first message: no customer service window
     body = build_cloud_request(payload)["template"]["components"][0]
-    assert [p["text"] for p in body["parameters"]] == ["#012", "Main Hall"]
+    assert [p["text"] for p in body["parameters"]] == ["\u2066#012\u2069", "Main Hall"]  # ticket isolated (AT-38)
 
 
 def test_a_template_without_a_declared_order_is_never_sent_with_guessed_variables():
@@ -122,3 +122,34 @@ def test_template_variables_are_numbered_in_the_order_they_appear_in_the_copy():
             text = MESSAGES[name][language]
             in_copy = sorted(variables, key=lambda v: text.index("{" + v + "}"))
             assert tuple(in_copy) == variables, (name, language)
+
+
+ISOLATE = "⁦", "⁩"  # LEFT-TO-RIGHT ISOLATE ... POP DIRECTIONAL ISOLATE
+
+
+@pytest.mark.parametrize("key", sorted(k for k in MESSAGES if k.startswith("guest.")))
+def test_guest_messages_promise_no_time(key):
+    """AT-38: no estimated time of arrival in any guest message, in either language."""
+    import re
+
+    for language in ("ar", "en"):
+        text = MESSAGES[key][language]
+        assert not re.search(r"\\d+\\s*(دقيقة|دقائق|min|minute)|ETA|خلال \\d", text), (key, language)
+
+
+@pytest.mark.django_db
+def test_identifiers_in_guest_messages_are_isolated_left_to_right():
+    """AT-38 / R-19: a ticket number or code inside Arabic text is shown as written, never reordered by the
+    surrounding right-to-left text, both in free-form messages and in template parameters."""
+    from django.utils import timezone
+
+    from messaging.outbox import enqueue, render
+
+    enqueue("guest.ticket", to_phone="+966501234567", template="guest.ticket",
+            params={"ticket": "#012", "venue": "قاعة العرض"}, dedupe_key="bidi", language="ar")
+    from messaging.models import MessageOutbox
+
+    payload = render(MessageOutbox.objects.get(dedupe_key="bidi"), timezone.now())
+    assert f"{ISOLATE[0]}#012{ISOLATE[1]}" in payload.text
+    assert payload.params["ticket"] == f"{ISOLATE[0]}#012{ISOLATE[1]}"
+    assert payload.params["venue"] == "قاعة العرض"  # words are left as they are

@@ -44,7 +44,8 @@ def _code(ticket):
     row.refresh_from_db()
     from messaging.models import SimulatedMessage
     body = SimulatedMessage.objects.get(outbox_id=row.id).body
-    return next(tok for tok in body.replace(".", " ").split() if tok.isdigit() and len(tok) == 6)
+    tokens = (tok.strip("\u2066\u2069") for tok in body.replace(".", " ").split())  # isolated identifiers (AT-38)
+    return next(tok for tok in tokens if tok.isdigit() and len(tok) == 6)
 
 
 @pytest.mark.whatsapp_staff

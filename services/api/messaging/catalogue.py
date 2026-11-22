@@ -293,6 +293,16 @@ REQUEST_STATUS = {
 }
 
 
+# Values that must read left to right inside either language (AT-38, R-19): wrapped in LEFT-TO-RIGHT ISOLATE ...
+# POP DIRECTIONAL ISOLATE, so "#012" or a code inside Arabic text is never reordered by the surrounding text.
+IDENTIFIER_PARAMS = ("ticket", "code")
+
+
+def isolate_identifiers(params: dict) -> dict:
+    return {k: (f"\u2066{v}\u2069" if k in IDENTIFIER_PARAMS and v not in (None, "") else v)
+            for k, v in params.items()}
+
+
 def render_text(template: str, language: str, params: dict, overrides: dict | None = None) -> str:
     """Approved wording overrides (admin configuration) change text only, never actions."""
     entry = (overrides or {}).get(template) or MESSAGES[template]

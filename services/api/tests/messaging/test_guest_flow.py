@@ -50,7 +50,12 @@ def test_queued_message_never_claims_retrieval(ops):
     ticket = park(ops.valets[0], ops.event, GUEST)
     tap(GUEST, button(_ticket_msg(ticket), "request_car"))
     msg = last(binding=ticket.bindings.get(), kind="guest.queued")
-    assert msg is not None and "إحضار مركبتك" not in msg.template
+    assert msg is not None
+    from messaging.catalogue import render_text
+
+    for language in ("ar", "en"):  # B09-07: check the words the customer reads, not the template key
+        text = render_text("guest.queued", language, {"ticket": "#012"})
+        assert not any(w in text for w in ("جارٍ إحضار", "في الطريق", "is being retrieved", "on its way"))
 
 
 def test_forwarded_button_other_sender_rejected(ops):

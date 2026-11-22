@@ -12,7 +12,7 @@ from core.context import correlated
 from core.crypto import decrypt_text, encrypt_text, keyed_hash
 from core.worker import STOP
 from messaging import hooks
-from messaging.catalogue import button_title, render_text
+from messaging.catalogue import button_title, isolate_identifiers, render_text
 from messaging.models import Conversation, MessageOutbox
 from messaging.transport import (
     OutboundPayload,
@@ -105,7 +105,7 @@ def _resolve_params(row: MessageOutbox) -> dict:
 
 
 def render(row: MessageOutbox, now) -> OutboundPayload:
-    params = _resolve_params(row)
+    params = isolate_identifiers(_resolve_params(row))
     if row.staff_id:
         to_phone = row.staff.phone_e164
     elif row.binding_id:
