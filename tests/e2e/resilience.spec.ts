@@ -135,8 +135,9 @@ test("a request that never answers does not freeze the page: polling resumes whe
   await page.goto("/outages");
   const banner = page.locator(".stale");
   await expect(page.locator("main button[data-mutation]").first()).toBeEnabled();
-  await page.route("**/api/outages", () => { /* never answered */ });
+  let stall = true; // requests made while stalling never get an answer, even after the server is back
+  await page.route("**/api/outages", (route) => (stall ? undefined : route.continue()));
   await expect(banner).toBeVisible({ timeout: 60_000 });
-  await page.unroute("**/api/outages");
+  stall = false;
   await expect(banner).toBeHidden({ timeout: 45_000 });
 });

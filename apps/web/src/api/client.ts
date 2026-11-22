@@ -61,6 +61,8 @@ function refused(status: number, url: string) {
   }
 }
 
+const READ_TIMEOUT_MS = 15_000;
+
 export async function call<T>(method: string, url: string, body?: unknown, idempotencyKey?: string): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (method !== "GET") {
@@ -76,6 +78,9 @@ export async function call<T>(method: string, url: string, body?: unknown, idemp
       headers,
       credentials: "same-origin",
       body: body === undefined ? undefined : JSON.stringify(body),
+      // A read that never answers must not freeze a page's polling, which waits for the previous answer (B13-06).
+      // Commands keep no limit: their outcome is confirmed by the server, and a retry reuses the idempotency key.
+      signal: method === "GET" ? AbortSignal.timeout(READ_TIMEOUT_MS) : undefined,
     });
   } catch {
     throw new ApiError(0, "offline");

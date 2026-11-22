@@ -78,8 +78,18 @@ grep -q '<div id="root">' "$TMP/route.html" && pass "staff app served at a clien
 entry=$(grep -o '/assets/[^"]*\.js' "$TMP/route.html" | head -1)
 if [ -n "$entry" ] && curl "${H[@]}" -f "$BASE$entry" -o "$TMP/entry.js"; then
   pass "built asset $entry"
-  if grep -q -e '/api/dev/sim' -e 'Simulator-' "$TMP/entry.js"; then fail "development tools in the bundle"
-  else pass "no development tools in the bundle"; fi
+  # Development tools would sit in lazily loaded chunks, so read every chunk the entry refers to (B13-03).
+  cp "$TMP/entry.js" "$TMP/all.js"; : > "$TMP/seen"; chunks=0
+  while true; do  # chunks refer to further chunks: follow them until nothing new appears
+    new=$(grep -o 'assets/[A-Za-z0-9_.-]*\.js' "$TMP/all.js" | sort -u | grep -vxF -f "$TMP/seen" || true)
+    [ -z "$new" ] && break
+    for chunk in $new; do
+      echo "$chunk" >> "$TMP/seen"
+      curl "${H[@]}" -f "$BASE/$chunk" >> "$TMP/all.js" && chunks=$((chunks + 1)) || fail "chunk $chunk missing"
+    done
+  done
+  if grep -q -e '/api/dev/sim' -e 'Simulator-' -e 'simOutage' "$TMP/all.js"; then fail "development tools in the bundle"
+  else pass "no development tools in the bundle (entry and $chunks chunks)"; fi
 else
   fail "built asset missing"
 fi

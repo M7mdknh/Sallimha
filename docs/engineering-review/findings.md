@@ -11,8 +11,8 @@ evidence and the suggested fix). Commit ids are on `review/engineering-2026-11-1
 | severity | total | fixed | partly / documented / ruling / decision | open |
 |---|---|---|---|---|
 | high | 16 | 16 | 0 | 0 |
-| medium | 74 | 48 | 5 | 21 |
-| low | 114 | 29 | 4 | 81 |
+| medium | 75 | 63 | 5 | 7 |
+| low | 122 | 37 | 4 | 81 |
 | info | 1 | 0 | 1 | 0 |
 
 ## All findings
@@ -77,26 +77,26 @@ evidence and the suggested fix). Commit ids are on `review/engineering-2026-11-1
 | B08-05 | medium | photo failures — files the server refuses, a refusal with no text, a possible blank image, and unrevoked previews | fixed | 40042dc |
 | B08-06 | medium | TicketPanel sends commands to the ticket in the URL while it may be showing another ticket | fixed | 5da6d45 |
 | B09-04 | medium | Nothing stops a test run from reaching real WhatsApp or a real bucket | fixed | a528690 |
-| B09-05 | medium | Outbox semantics for customer messages are proven on staff rows only (AT-25/26/27/28/51) | open | see the batch report |
-| B09-06 | medium | No app-mode race test for accept versus lapse, hand versus take, or delivery versus a new hold | open | see the batch report |
+| B09-05 | medium | Outbox semantics for customer messages are proven on staff rows only (AT-25/26/27/28/51) | fixed | 7dc4ac7 (tests) |
+| B09-06 | medium | No app-mode race test for accept versus lapse, hand versus take, or delivery versus a new hold | fixed | 6165f8c (races; stable 5/5) |
 | B09-07 | medium | AT-38's assertion cannot fail; the guest copy rules have no test | open | see the batch report |
 | B09-08 | medium | Tests written for the automatic dispatcher cannot fail in app mode | open | see the batch report |
-| B09-09 | medium | Repeat taps, an early delivery and resource release are untested in the app's handover | open | see the batch report |
-| B09-10 | medium | A number correction while a request is waiting is never followed by a take | open | see the batch report |
-| B09-11 | medium | AT-54 in the app: withdrawing a handed (OFFERED) request is untested | open | see the batch report |
-| B09-12 | medium | AT-22 in the app: "an incident alone does not block handover" is untested | open | see the batch report |
-| B09-13 | medium | Scope and permission on mutations rest on one cross-event test; 6 routes are never called and 11 only in retired-marked tests | open | see the batch report |
+| B09-09 | medium | Repeat taps, an early delivery and resource release are untested in the app's handover | fixed | 6165f8c |
+| B09-10 | medium | A number correction while a request is waiting is never followed by a take | fixed | 6165f8c |
+| B09-11 | medium | AT-54 in the app: withdrawing a handed (OFFERED) request is untested | fixed | 6165f8c |
+| B09-12 | medium | AT-22 in the app: "an incident alone does not block handover" is untested | fixed | 6165f8c |
+| B09-13 | medium | Scope and permission on mutations rest on one cross-event test; 6 routes are never called and 11 only in retired-marked tests | fixed | 4474a3e |
 | B09-14 | medium | The shared fixtures build tickets through the retired intake, including a receipt confirmation the app removed | open | see the batch report |
-| B09-15 | medium | AT-49 (no phones, codes or tokens in logs) is unit-tested on the filter only | open | see the batch report |
+| B09-15 | medium | AT-49 (no phones, codes or tokens in logs) is unit-tested on the filter only | fixed | 6165f8c |
 | B10-03 | medium | Browser coverage removed on 17 Nov was never replaced | open | see the batch report |
-| B10-04 | medium | The stale-console test's "actions disabled" check runs over zero buttons on the desktop run | open | see the batch report |
-| B10-05 | medium | The outage test's "nothing stale is sent" checks run too early and target the wrong message | open | see the batch report |
-| B10-06 | medium | The handover check never asserts the plate | open | see the batch report |
-| B10-07 | medium | The losing tap and the "already bringing a car" state are never exercised in the UI | open | see the batch report |
-| B10-08 | medium | Touch is switched on but never used, and no interactive flow runs at tablet size | open | see the batch report |
+| B10-04 | medium | The stale-console test's "actions disabled" check runs over zero buttons on the desktop run | fixed | e9fd51f |
+| B10-05 | medium | The outage test's "nothing stale is sent" checks run too early and target the wrong message | fixed | e9fd51f |
+| B10-06 | medium | The handover check never asserts the plate | fixed | 88408c3 |
+| B10-07 | medium | The losing tap and the "already bringing a car" state are never exercised in the UI | fixed | ba4f80b (the test found a real defect: the losing valet saw nothing; fixed) |
+| B10-08 | medium | Touch is switched on but never used, and no interactive flow runs at tablet size | fixed | 88408c3 |
 | B10-09 | medium | Custody transfer, withdrawal with custody and registration hand-over have no browser test | open | see the batch report |
 | B10-10 | medium | The suite runs once per seed, while CI retries and local reuse run against leftovers | open | see the batch report |
-| B10-11 | medium | AT-49 ("full flow with log capture") is not done, although the suite runs the full flow | open | see the batch report |
+| B10-11 | medium | AT-49 ("full flow with log capture") is not done, although the suite runs the full flow | fixed | 6165f8c |
 | B10-12 | medium | The journey stops at the rating buttons, and app-mode rating outcomes have little or no test | open | see the batch report |
 | B11-04 | medium | Runbooks send admins to Operations to replay failed messages; the list and its Send again button are in Settings → Advanced → Message delivery | fixed | d8d9ad2 |
 | B11-05 | medium | SYSTEM_OVERVIEW still describes system dispatch, code handover and valet scope from before ADR-0014 | fixed | 1f1521f |
@@ -109,6 +109,7 @@ evidence and the suggested fix). Commit ids are on `review/engineering-2026-11-1
 | B12-01 | medium | Access-log path is percent-decoded, so a request can forge log lines | fixed | 0293b84 |
 | B12-02 | medium | Published development key values pass the deployed start-up; the development Fernet key and app secret also pass `deploy_check` | fixed | c02911b |
 | B12-03 | medium | `bootstrap_site --admin-username` is stored unvalidated; a phone-shaped name makes the first admin unreachable, with no re-run | fixed | 6547f5a |
+| B13-01 | medium | roles.sql does not set up the database privileges when run by a managed provider's admin user | fixed | 6c099e7 (verified as a non-superuser admin locally) |
 | B01-03 | low | The shift is read unlocked when work is reserved, so `end_shift` can close a shift that has just been given work | open | see the batch report |
 | B01-04 | low | `_offer_still_valid` raises `ValueError` for a task that has no deadline | fixed | a578f32 |
 | B01-05 | low | `clear_hold` leaves the critical `hold_active` alert open | fixed | 57721ed |
@@ -223,4 +224,12 @@ evidence and the suggested fix). Commit ids are on `review/engineering-2026-11-1
 | B12-08 | low | `scripts/run-local-backend.sh`, run directly, flushes whatever database `.env` names, and IS_DEV connections may truncate the audit table | fixed | 6547f5a |
 | B12-09 | low | The gunicorn error log can still carry a query string | ruling | gunicorn error log can include a full URI for an exception escaping Django; rare |
 | B12-10 | low | `graceful_timeout = 30` is gunicorn 23's default; the effective bound is the platform's stop grace period | fixed | 0293b84 |
+| B13-02 | low | a 404 from the console API now carries `code: "generic"`, so the app shows "could not be completed" instead of "not found or outside your scope" | fixed | 36f8fb8 |
+| B13-03 | low | the deployed smoke test's "no development tools in the bundle" check cannot fail | fixed | smoke crawls every chunk (this commit series) |
+| B13-04 | low | `_finish` checks the row's status but not that it is the same claim, so a late result from an expired claim can overwrite a newer claim | fixed | 36f8fb8 |
+| B13-05 | low | the SIGTERM handler calls `threading.Event.set()`, which can deadlock with `STOP.wait()` in the failure loop | fixed | 018d98e |
+| B13-06 | low | `usePoll` skips every tick while one request is pending, and requests have no timeout, so a single stalled request freezes the page in "connection lost" | fixed | read timeout in client.ts (this commit series) |
+| B13-07 | low | `infra/staging/README.md` still calls `/readyz` the readiness check, and `/readyz` now also returns 503 when one worker step is failing | fixed | 018d98e |
+| B13-08 | low | the AT-49 log test does not check the customer number of the ticket it runs | fixed | 018d98e |
+| B13-09 | low | unawaited click in the new hold test (B10-19 again) | fixed | 018d98e |
 | B06-12 | info | Gunicorn graceful shutdown (default 30 s) | no change needed | gunicorn.conf.py states it |
