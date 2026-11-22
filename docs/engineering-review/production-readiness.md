@@ -33,6 +33,7 @@ How to set it up: [../PRODUCTION_SETUP.md](../PRODUCTION_SETUP.md). What was fou
 | WhatsApp Cloud API sends, template mode, Graph error classification (temporary, configuration, closed window) | no sender; codes taken from Meta's reference, not observed | staging journey (onboarding A9) on test handsets |
 | Webhook signature with the real app secret; Meta's GET verification; delivery statuses | no Meta app | onboarding A6; `deploy_check` WhatsApp PASS |
 | Template approval with language codes `ar` and `en` and the variable order | not submitted | onboarding A7, B4 |
+| Ticket numbers and codes wrapped in invisible left-to-right isolation marks (U+2066/U+2069, AT-38) in every customer message | tested on our side only; whether Meta accepts the marks in template variables and how WhatsApp shows them is not observed. If Meta refused them, every ticket message would fail | onboarding A9 (real handsets, Arabic and English, Android and iPhone) |
 | Private S3 bucket (write, read, delete, encryption) | tested against an emulator only | `deploy_check` media PASS on staging |
 | `sslmode=require` and role passwords on a managed database | no managed database | first deployment |
 | Google Maps browser key restrictions | no key, billing not approved | staging/google-maps.md "Check" |
@@ -48,10 +49,10 @@ How to set it up: [../PRODUCTION_SETUP.md](../PRODUCTION_SETUP.md). What was fou
 - `scripts/smoke-deployed.sh … --whatsapp configured` → SMOKE PASS on the exact production release.
 
 ## 4. Open items that are not blockers but should be known
-- Three medium findings remain open, all about tests rather than product behaviour (findings.md): the shared backend
-  fixtures still build tickets through the retired intake (B09-14), some browser coverage removed on 17 Nov is
-  still not replaced (B10-03), and the browser suite shares one seed, so a CI retry runs against the first attempt's
-  leftovers (B10-10, mitigated). 81 low findings are open. No open finding is a known defect in protected behaviour.
+- Two medium findings remain open, both about tests rather than product behaviour, each deferred with its reason in
+  findings.md: the shared backend fixtures still build tickets through the retired intake (B09-14), and the browser
+  suite shares one seed, so a CI retry runs against the first attempt's leftovers (B10-10, mitigated). 81 low
+  findings are recorded and not fixed. No open finding is a known defect in protected behaviour.
 - Owner decisions (docs/decisions-needed.md): B02-01 / V5, what a released unclaimed car's ticket becomes and its
   retention; V4, how the app tells a valet about an excellent rating (today the valet is not told).
 - B07-06 partly fixed: pages other than Outages still open on the operation remembered in the tab after it closes.

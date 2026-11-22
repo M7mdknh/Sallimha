@@ -20,6 +20,9 @@ from ops.models import (
 from ops.services import shifts
 
 _SEVERITY = {"critical": 0, "warning": 1}
+# Invisible direction marks (LRM, RLM, ALM, embeddings, overrides and isolates). Customer messages wrap the ticket
+# number in isolates (AT-38), so a number pasted from one carries them; the finder ignores them (B14-05).
+_DIRECTION_MARKS = dict.fromkeys(map(ord, "\u200e\u200f\u061c\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"))
 
 
 def _t(ticket) -> str:
@@ -262,7 +265,7 @@ def search(event, q: str) -> list[dict]:
     matches the plate."""
     from django.db.models import Q
 
-    q = q.strip()[:40]
+    q = q.translate(_DIRECTION_MARKS).strip()[:40]
     if not q:
         return []
     from core.phone import normalize_digits

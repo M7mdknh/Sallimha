@@ -11,8 +11,8 @@ evidence and the suggested fix). Commit ids are on `review/engineering-2026-11-1
 | severity | total | fixed | partly / documented / ruling / decision | open |
 |---|---|---|---|---|
 | high | 16 | 16 | 0 | 0 |
-| medium | 75 | 67 | 5 | 3 |
-| low | 126 | 40 | 5 | 81 |
+| medium | 75 | 68 | 5 | 2 |
+| low | 127 | 41 | 5 | 81 |
 | info | 1 | 0 | 1 | 0 |
 
 ## All findings
@@ -86,16 +86,16 @@ evidence and the suggested fix). Commit ids are on `review/engineering-2026-11-1
 | B09-11 | medium | AT-54 in the app: withdrawing a handed (OFFERED) request is untested | fixed | 6165f8c |
 | B09-12 | medium | AT-22 in the app: "an incident alone does not block handover" is untested | fixed | 6165f8c |
 | B09-13 | medium | Scope and permission on mutations rest on one cross-event test; 6 routes are never called and 11 only in retired-marked tests | fixed | 4474a3e |
-| B09-14 | medium | The shared fixtures build tickets through the retired intake, including a receipt confirmation the app removed | open | see the batch report |
+| B09-14 | medium | The shared fixtures build tickets through the retired intake, including a receipt confirmation the app removed | open | deferred: switching the shared helpers to the app's intake changes the starting ticket of 23 test modules at once and needs its own reviewed change; meanwhile the app's own intake is covered by tests/app and the app-mode tests added for B09-01..03, 06, 09..12 |
 | B09-15 | medium | AT-49 (no phones, codes or tokens in logs) is unit-tested on the filter only | fixed | 6165f8c |
-| B10-03 | medium | Browser coverage removed on 17 Nov was never replaced | open | see the batch report |
+| B10-03 | medium | Browser coverage removed on 17 Nov was never replaced | fixed | this commit: exceptions.spec.ts (unclaimed car proposed, approved and released, refused to a supervisor; incident resolved only by an admin; report refused to a supervisor; ticket export with no customer number or photo link; those pages at 360 px in both languages). Shown to fail when approval is offered to a supervisor |
 | B10-04 | medium | The stale-console test's "actions disabled" check runs over zero buttons on the desktop run | fixed | e9fd51f |
 | B10-05 | medium | The outage test's "nothing stale is sent" checks run too early and target the wrong message | fixed | e9fd51f |
 | B10-06 | medium | The handover check never asserts the plate | fixed | 88408c3 |
 | B10-07 | medium | The losing tap and the "already bringing a car" state are never exercised in the UI | fixed | ba4f80b (the test found a real defect: the losing valet saw nothing; fixed) |
 | B10-08 | medium | Touch is switched on but never used, and no interactive flow runs at tablet size | fixed | 88408c3 |
 | B10-09 | medium | Custody transfer, withdrawal with custody and registration hand-over have no browser test | fixed | 3d101ef (custody.spec.ts; written after the final independent review) |
-| B10-10 | medium | The suite runs once per seed, while CI retries and local reuse run against leftovers | open | mitigated only: 3add4f7 leaves every valet free; a CI retry still runs against the same seed |
+| B10-10 | medium | The suite runs once per seed, while CI retries and local reuse run against leftovers | open | deferred, mitigated: 3add4f7 leaves every valet free and each test uses its own plates, numbers and hooks; a CI retry still runs against the first attempt's leftovers. The real fix (a fresh seed or unique data per test) is a suite-wide change |
 | B10-11 | medium | AT-49 ("full flow with log capture") is not done, although the suite runs the full flow | fixed | 6165f8c |
 | B10-12 | medium | The journey stops at the rating buttons, and app-mode rating outcomes have little or no test | fixed | 212f03e (rating outcomes tested; how the valet is told of an excellent rating is decision V4) |
 | B11-04 | medium | Runbooks send admins to Operations to replay failed messages; the list and its Send again button are in Settings → Advanced → Message delivery | fixed | d8d9ad2 |
@@ -232,8 +232,9 @@ evidence and the suggested fix). Commit ids are on `review/engineering-2026-11-1
 | B13-07 | low | `infra/staging/README.md` still calls `/readyz` the readiness check, and `/readyz` now also returns 503 when one worker step is failing | fixed | 018d98e |
 | B13-08 | low | the AT-49 log test does not check the customer number of the ticket it runs | fixed | 018d98e |
 | B13-09 | low | unawaited click in the new hold test (B10-19 again) | fixed | 018d98e |
-| B14-01 | low | the smoke test's bundle check still passes when the crawl reads no chunk at all | fixed | this commit (red on a site whose entry the crawl cannot follow; green after) |
-| B14-02 | low | roles.sql's closing checks do not fail a plain `psql -f` run, which exits 0 after errors | fixed | this commit (`\set ON_ERROR_STOP on`; plain psql now exits 3 on an error, was 0) |
-| B14-03 | low | roles.sql errors when the release job runs it as `sallimha_owner`, as PRODUCTION_SETUP §8 says to | fixed | this commit (red: "permission denied to grant role" as the owner; green after, on a scratch database as a non-superuser provider admin) |
+| B14-01 | low | the smoke test's bundle check still passes when the crawl reads no chunk at all | fixed | 7b75cac (red on a site whose entry the crawl cannot follow; green after) |
+| B14-02 | low | roles.sql's closing checks do not fail a plain `psql -f` run, which exits 0 after errors | fixed | 7b75cac (`\set ON_ERROR_STOP on`; plain psql now exits 3 on an error, was 0) |
+| B14-03 | low | roles.sql errors when the release job runs it as `sallimha_owner`, as PRODUCTION_SETUP §8 says to | fixed | 7b75cac (red: "permission denied to grant role" as the owner; green after, on a scratch database as a non-superuser provider admin) |
 | B14-04 | low | the "choose your ticket" button titles are not isolated, so AT-38 covers message text and template variables but not button titles | ruling | not changed: the title `تذكرة #012` is fixed-format and already reads correctly (`#` next to digits joins the number); invisible marks in a 20-character button title are unverified on WhatsApp. Check both on staging |
+| B14-05 | low | the supervisor's ticket finder does not ignore the invisible isolation marks, so a ticket number pasted from a customer message finds nothing (found while checking B14's residual note on AT-38) | fixed | this commit (test red first: the pasted number found nothing) |
 | B06-12 | info | Gunicorn graceful shutdown (default 30 s) | no change needed | gunicorn.conf.py states it |

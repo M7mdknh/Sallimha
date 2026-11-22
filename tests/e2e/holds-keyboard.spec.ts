@@ -1,7 +1,8 @@
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import {
   customerRequests, device, loginAs, loginValet, openTicket, PHONE, registerAndPark, takeFromList, taskStep,
+  ticketAction,
 } from "./helpers";
 
 // A safety hold blocks the handover on the valet's phone until a supervisor clears it (protected behaviour; B10-01),
@@ -11,17 +12,6 @@ test.beforeEach(({}, info) => {
 });
 
 const FIND_NONE = /لا توجد تذكرة مطابقة|No matching ticket/;
-
-/** Runs a ticket action (primary, or under More actions) and waits for its form to close. */
-async function ticketAction(panel: Locator, label: string, fill: (form: Locator) => Promise<void>) {
-  const button = panel.getByRole("button", { name: label, exact: true }).first();
-  if (!(await button.isVisible())) await panel.locator(".more-actions > summary").click();
-  await button.click();
-  const form = panel.locator(".action-form");
-  await fill(form);
-  await form.getByRole("button", { name: label, exact: true }).click();
-  await expect(form).toHaveCount(0);
-}
 
 test("a safety hold blocks the valet's handover until a supervisor clears it", async ({ page, browser }) => {
   test.setTimeout(240_000);

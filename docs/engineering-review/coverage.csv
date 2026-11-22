@@ -301,7 +301,7 @@ services/api/console/auth.py,backend,reviewed (B04-console),,,
 services/api/console/auth_flow.py,backend,reviewed (B04-console),B04-07,,
 services/api/console/common.py,backend,reviewed (B04-console),B04-03,,
 services/api/console/exceptions.py,backend,reviewed (B13-review-additions-2),B13-02,,changes after its batch re-read in B14 (final delta)
-services/api/console/live.py,backend,reviewed (B04-console),B04-04; B04-05; B04-06; B04-08; B04-09,,
+services/api/console/live.py,backend,reviewed (B04-console),B04-04; B04-05; B04-06; B04-08; B04-09; B14-05,,"changed after B14 (finder ignores direction marks): checked by the coordinator (runs green; red first where the commit says), not independently re-read"
 services/api/console/mfa.py,backend,reviewed (B04-console),B04-08,,
 services/api/console/schema.py,backend,reviewed (B04-console),,,
 services/api/console/serializers.py,backend,reviewed (B04-console),B04-03; B04-08; B04-09,,
@@ -455,7 +455,7 @@ services/api/tests/app/test_offer_shown.py,backend-test,reviewed (B09-backend-te
 services/api/tests/app/test_open_list.py,backend-test,reviewed (B09-backend-tests),B09-03,,
 services/api/tests/app/test_operations_app.py,backend-test,reviewed (B09-backend-tests),B09-23,,
 services/api/tests/app/test_parking_location.py,backend-test,reviewed (B09-backend-tests),,,
-services/api/tests/app/test_protected_paths.py,backend-test,reviewed (B13-review-additions-2),B13-08,,
+services/api/tests/app/test_protected_paths.py,backend-test,reviewed (B13-review-additions-2),B13-08,,"changed after its independent review (after ba4f80b): checked by the coordinator (runs green; red first where the commit says), not independently re-read"
 services/api/tests/app/test_roles_and_onboarding.py,backend-test,reviewed (B09-backend-tests),B09-23,,
 services/api/tests/app/test_two_jobs.py,backend-test,reviewed (B09-backend-tests),B09-28,,
 services/api/tests/app/test_valet_api.py,backend-test,reviewed (B09-backend-tests),B09-09; B09-23,,
@@ -465,12 +465,12 @@ services/api/tests/conftest.py,backend-test,reviewed (B09-backend-tests),B09-04,
 services/api/tests/console/__init__.py,backend-test,reviewed (B09-backend-tests),,,
 services/api/tests/console/conftest.py,backend-test,reviewed (B09-backend-tests),,,
 services/api/tests/console/test_console_api.py,backend-test,reviewed (B09-backend-tests),B09-02; B09-13; B09-20; B09-23,,
-services/api/tests/console/test_error_codes.py,backend-test,reviewed (B13-review-additions-2),B13-02,,
+services/api/tests/console/test_error_codes.py,backend-test,reviewed (B13-review-additions-2),B13-02,,"changed after its independent review (after ba4f80b): checked by the coordinator (runs green; red first where the commit says), not independently re-read"
 services/api/tests/console/test_login_throttle.py,backend-test,reviewed (B09-backend-tests),B09-16,,
 services/api/tests/console/test_mfa.py,backend-test,reviewed (B09-backend-tests),,,
 services/api/tests/console/test_outage.py,backend-test,reviewed (B09-backend-tests),B09-18,,
 services/api/tests/console/test_outage_api.py,backend-test,reviewed (B09-backend-tests),B09-21; B09-26,,
-services/api/tests/console/test_phase2_api.py,backend-test,reviewed (B09-backend-tests),B09-21,,
+services/api/tests/console/test_phase2_api.py,backend-test,reviewed (B09-backend-tests),B09-21,,"changed after its independent review: checked by the coordinator (runs green; red first where the commit says), not independently re-read"
 services/api/tests/console/test_review_findings.py,backend-test,reviewed (B09-backend-tests),,,
 services/api/tests/console/test_scope_every_route.py,backend-test,reviewed (B13-review-additions-2),,,
 services/api/tests/console/test_simulator_api.py,backend-test,reviewed (B09-backend-tests),B09-27,,
@@ -485,10 +485,10 @@ services/api/tests/core/test_phone.py,backend-test,reviewed (B09-backend-tests),
 services/api/tests/core/test_plate.py,backend-test,reviewed (B09-backend-tests),,,
 services/api/tests/factories.py,backend-test,reviewed (B09-backend-tests),,,
 services/api/tests/messaging/__init__.py,backend-test,reviewed (B09-backend-tests),,,
-services/api/tests/messaging/test_catalogue_contract.py,backend-test,reviewed (B09-backend-tests),B09-07,,
-services/api/tests/messaging/test_full_journey.py,backend-test,reviewed (B09-backend-tests),B09-21,,
-services/api/tests/messaging/test_guest_flow.py,backend-test,reviewed (B09-backend-tests),B09-07; B09-11; B09-25,,
-services/api/tests/messaging/test_outbox.py,backend-test,reviewed (B09-backend-tests),B09-05,,
+services/api/tests/messaging/test_catalogue_contract.py,backend-test,reviewed (B09-backend-tests),B09-07,,"changed after its independent review (after ba4f80b): checked by the coordinator (runs green; red first where the commit says), not independently re-read"
+services/api/tests/messaging/test_full_journey.py,backend-test,reviewed (B09-backend-tests),B09-21,,"changed after its independent review (after ba4f80b): checked by the coordinator (runs green; red first where the commit says), not independently re-read"
+services/api/tests/messaging/test_guest_flow.py,backend-test,reviewed (B09-backend-tests),B09-07; B09-11; B09-25,,"changed after its independent review (after ba4f80b): checked by the coordinator (runs green; red first where the commit says), not independently re-read"
+services/api/tests/messaging/test_outbox.py,backend-test,reviewed (B09-backend-tests),B09-05,,"changed after its independent review (after ba4f80b): checked by the coordinator (runs green; red first where the commit says), not independently re-read"
 services/api/tests/messaging/test_parse.py,backend-test,reviewed (B09-backend-tests),,,
 services/api/tests/messaging/test_transport_errors.py,backend-test,reviewed (B13-review-additions-2),,,
 services/api/tests/messaging/test_valet_flow.py,backend-test,reviewed (B09-backend-tests),,,
@@ -500,12 +500,12 @@ services/api/tests/ops/intake_helpers.py,backend-test,reviewed (B09-backend-test
 services/api/tests/ops/test_bootstrap.py,backend-test,reviewed (B12-review-additions),B12-04; B12-06,,
 services/api/tests/ops/test_carryover.py,backend-test,reviewed (B09-backend-tests),,,
 services/api/tests/ops/test_concurrency.py,backend-test,reviewed (B09-backend-tests),B09-06; B09-16,,
-services/api/tests/ops/test_config_retention.py,backend-test,reviewed (B09-backend-tests),B09-05; B09-08,,
+services/api/tests/ops/test_config_retention.py,backend-test,reviewed (B09-backend-tests),B09-05; B09-08,,"changed after its independent review (after ba4f80b): checked by the coordinator (runs green; red first where the commit says), not independently re-read"
 services/api/tests/ops/test_constraints.py,backend-test,reviewed (B09-backend-tests),,,
 services/api/tests/ops/test_demo_data.py,backend-test,reviewed (B12-review-additions),B12-06,,
-services/api/tests/ops/test_dispatch.py,backend-test,reviewed (B09-backend-tests),B09-08; B09-20,,
-services/api/tests/ops/test_handover.py,backend-test,reviewed (B09-backend-tests),B09-02,,
-services/api/tests/ops/test_incidents_holds.py,backend-test,reviewed (B09-backend-tests),B09-01; B09-08; B09-12,,
+services/api/tests/ops/test_dispatch.py,backend-test,reviewed (B09-backend-tests),B09-08; B09-20,,"changed after its independent review (after ba4f80b): checked by the coordinator (runs green; red first where the commit says), not independently re-read"
+services/api/tests/ops/test_handover.py,backend-test,reviewed (B09-backend-tests),B09-02,,"changed after its independent review (after ba4f80b): checked by the coordinator (runs green; red first where the commit says), not independently re-read"
+services/api/tests/ops/test_incidents_holds.py,backend-test,reviewed (B09-backend-tests),B09-01; B09-08; B09-12,,"changed after its independent review (after ba4f80b): checked by the coordinator (runs green; red first where the commit says), not independently re-read"
 services/api/tests/ops/test_intake.py,backend-test,reviewed (B09-backend-tests),B09-14,,
 services/api/tests/ops/test_outage.py,backend-test,reviewed (B09-backend-tests),,,
 services/api/tests/ops/test_relocation.py,backend-test,reviewed (B09-backend-tests),,,
@@ -516,7 +516,7 @@ services/api/tests/ops/test_staffdir.py,backend-test,reviewed (B09-backend-tests
 services/api/tests/recovery/__init__.py,backend-test,reviewed (B09-backend-tests),,,
 services/api/tests/recovery/test_outbox_real_transactions.py,backend-test,reviewed (B09-backend-tests),B09-05,,
 services/api/tests/recovery/test_transport_outage.py,backend-test,reviewed (B09-backend-tests),B09-05,,
-services/api/tests/recovery/test_worker_process.py,backend-test,reviewed (B09-backend-tests),B09-05; B09-17; B09-20,,
+services/api/tests/recovery/test_worker_process.py,backend-test,reviewed (B09-backend-tests),B09-05; B09-17; B09-20,,"changed after its independent review (after ba4f80b): checked by the coordinator (runs green; red first where the commit says), not independently re-read"
 services/api/tests/staging/__init__.py,backend-test,reviewed (B09-backend-tests),,,
 services/api/tests/staging/test_console_serving.py,backend-test,reviewed (B09-backend-tests),,,
 services/api/tests/staging/test_deploy_check.py,backend-test,reviewed (B09-backend-tests),B09-04,,
@@ -533,18 +533,19 @@ services/api/vulture_allowlist.py,backend,reviewed (B06-config-deploy),,,
 tests/e2e/brand-fonts.spec.ts,e2e-test,reviewed (B10-e2e),,,
 tests/e2e/console.spec.ts,e2e-test,reviewed (B10-e2e),B10-04,,
 tests/e2e/corrections.spec.ts,e2e-test,reviewed (B10-e2e),B10-14,,
-tests/e2e/custody.spec.ts,e2e-test,reviewed (coordinator): written after the final independent review; not independently reviewed,,,passes on its own and in the final full browser run
-tests/e2e/helpers.ts,e2e-test,reviewed (B10-e2e),B10-02; B10-08; B10-15; B10-20; B10-23,,
-tests/e2e/holds-keyboard.spec.ts,e2e-test,reviewed (B13-review-additions-2),B13-09,,
+tests/e2e/custody.spec.ts,e2e-test,reviewed (coordinator): written after the final independent review; not independently reviewed,,,"passes on its own and in the final full browser run; changed after its independent review: checked by the coordinator (runs green; red first where the commit says), not independently re-read"
+tests/e2e/exceptions.spec.ts,e2e-test,reviewed (coordinator): written after the final independent review; not independently reviewed,B10-03,,passes on its own; fails when approval is offered to a supervisor (mutation); and in the final full browser run
+tests/e2e/helpers.ts,e2e-test,reviewed (B10-e2e),B10-02; B10-08; B10-15; B10-20; B10-23,,"changed after its independent review: checked by the coordinator (runs green; red first where the commit says), not independently re-read"
+tests/e2e/holds-keyboard.spec.ts,e2e-test,reviewed (B13-review-additions-2),B13-09,,"changed after its independent review (after ba4f80b): checked by the coordinator (runs green; red first where the commit says), not independently re-read"
 tests/e2e/intake-location.spec.ts,e2e-test,reviewed (B10-e2e),B10-10; B10-21,,
 tests/e2e/layout.spec.ts,e2e-test,reviewed (B10-e2e),B10-03; B10-08; B10-10; B10-13; B10-14; B10-19; B10-22,,
-tests/e2e/open-list-race.spec.ts,e2e-test,reviewed (B13-review-additions-2),,,
+tests/e2e/open-list-race.spec.ts,e2e-test,reviewed (B13-review-additions-2),,,"changed after its independent review (after ba4f80b): checked by the coordinator (runs green; red first where the commit says), not independently re-read"
 tests/e2e/open-list.spec.ts,e2e-test,reviewed (B10-e2e),B10-06; B10-07; B10-10; B10-19,,
 tests/e2e/operations.spec.ts,e2e-test,reviewed (B10-e2e),B10-01; B10-05; B10-09; B10-10; B10-12; B10-14; B10-19; B10-20,,
 tests/e2e/package-lock.json,lockfile,excluded: lockfile (checked by npm ci / uv sync --frozen in CI),,,
 tests/e2e/package.json,e2e-test,reviewed (B10-e2e),B10-19,,
 tests/e2e/playwright.config.ts,e2e-test,reviewed (B10-e2e),B10-08; B10-10; B10-11; B10-19; B10-21,,
-tests/e2e/resilience.spec.ts,e2e-test,reviewed (B13-review-additions-2),,,
+tests/e2e/resilience.spec.ts,e2e-test,reviewed (B13-review-additions-2),,,"changed after its independent review (after ba4f80b): checked by the coordinator (runs green; red first where the commit says), not independently re-read"
 tests/e2e/roles.spec.ts,e2e-test,reviewed (B10-e2e),B10-03; B10-10; B10-14; B10-20; B10-23,,
 tests/e2e/tablet.spec.ts,e2e-test,reviewed (B13-review-additions-2),,,
 tests/e2e/valet-app.spec.ts,e2e-test,reviewed (B10-e2e),B10-01; B10-06; B10-12; B10-16; B10-17; B10-20,,

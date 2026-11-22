@@ -215,6 +215,17 @@ export async function openTicket(page: Page, query: string) {
   return page.locator(".ticket-panel");
 }
 
+/** Runs a ticket action (primary, or under More actions) and waits for its form to close. */
+export async function ticketAction(panel: Locator, label: string, fill: (form: Locator) => Promise<void> = async () => {}) {
+  const button = panel.getByRole("button", { name: label, exact: true }).first();
+  if (!(await button.isVisible())) await panel.locator(".more-actions > summary").click();
+  await button.click();
+  const form = panel.locator(".action-form");
+  await fill(form);
+  await form.getByRole("button", { name: label, exact: true }).click();
+  await expect(form).toHaveCount(0);
+}
+
 /** Fails with the page, width and the elements that stick out, so a layout regression is easy to locate. */
 export async function noHorizontalOverflow(page: Page, label = "") {
   const culprits = await page.evaluate(() => {

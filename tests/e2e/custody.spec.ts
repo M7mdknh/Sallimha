@@ -1,23 +1,13 @@
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import {
   customerReady, customerRequests, device, loginAs, loginValet, openTicket, PHONE, registerAndPark, takeFromList,
-  taskStep, VALETS,
+  taskStep, ticketAction, VALETS,
 } from "./helpers";
 
 // Custody transfer through the real UI (B10-09): the valet bringing a car cannot continue (phone died), the supervisor
 // transfers custody to another valet with where the car and key are, the receiver acknowledges in the app and
 // finishes the handover. An accepted job is never moved without this. Customer messages are SIMULATED.
-async function ticketAction(panel: Locator, label: string, fill: (form: Locator) => Promise<void>) {
-  const button = panel.getByRole("button", { name: label, exact: true }).first();
-  if (!(await button.isVisible())) await panel.locator(".more-actions > summary").click();
-  await button.click();
-  const form = panel.locator(".action-form");
-  await fill(form);
-  await form.getByRole("button", { name: label, exact: true }).click();
-  await expect(form).toHaveCount(0);
-}
-
 test("a supervisor transfers custody of a car being brought back; the receiver acknowledges and delivers", async (
   { page, browser }, info) => {
   test.skip(info.project.name !== "desktop", "explicit device sizes; runs once");

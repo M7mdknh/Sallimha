@@ -222,6 +222,22 @@ def test_ticket_finder_by_number_or_plate_is_event_scoped(ops):
     assert sup.get(f"/api/events/{foreign.id}/tickets", {"q": "1"}).status_code == 404
 
 
+
+def test_a_ticket_number_copied_from_a_customer_message_is_found(ops):
+    """Customer messages wrap the ticket number in invisible isolation marks (AT-38); a supervisor who pastes the
+    number from such a message must still find the ticket (B14-05)."""
+    from messaging.catalogue import isolate_identifiers
+
+    ticket = park(ops.valets[0], ops.event, hook=53)
+    Ticket.objects.filter(pk=ticket.pk).update(vehicle_plate="QRS 5310")
+    pasted = isolate_identifiers({"ticket": f"#{ticket.display_number:03d}"})["ticket"]
+    assert pasted != f"#{ticket.display_number:03d}"  # the marks are really there
+    sup = login_as(ops.supervisor)
+    found = sup.get(f"/api/events/{ops.event.id}/tickets", {"q": f" {pasted}\u200f"}).json()
+    assert [r["id"] for r in found] == [ticket.id]
+    plate = sup.get(f"/api/events/{ops.event.id}/tickets", {"q": "\u2066QRS\u2069"}).json()
+    assert [r["id"] for r in plate] == [ticket.id]
+
 @pytest.mark.whatsapp_staff
 def test_unknown_outcome_sends_are_visible_and_resent_only_on_explicit_replay(ops):
     """docs/03: ambiguous sends are never resent automatically; the operator decides, once, audited."""

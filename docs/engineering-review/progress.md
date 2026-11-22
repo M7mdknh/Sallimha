@@ -235,7 +235,7 @@ Newest last. Every line records something that actually happened, with evidence.
 | `npm run build` + `npm run check-bundle` | 8 files, no development tools |
 | Playwright, full suite (desktop + mobile) | 58 passed, 29 skipped by design, 1 failed: the keyboard test's race, fixed in d6c8cbe and passing 5 of 5 repeated runs |
 | valet journey on a 360 px phone (mobile project) and on tablets with touch (`tablet.spec.ts`) | pass |
-| `scripts/smoke-deployed.sh` against gunicorn + worker in staging mode (placeholder secrets, scratch database) | SMOKE PASS for release d6c8cbe (17 checks); SMOKE FAIL for a wrong release; both processes stopped on SIGTERM |
+| `scripts/smoke-deployed.sh` against gunicorn + worker in staging mode (placeholder secrets, scratch database) | SMOKE PASS for release d6c8cbe and again for 7b75cac (16 checks); SMOKE FAIL for a wrong release; both processes stopped on SIGTERM |
 | Semgrep 1.186 (p/python, django, typescript, react, javascript, secrets) / CodeQL 2.27.4 security-and-quality, rerun on d6c8cbe | Semgrep 2 results, both the webhook challenge echo (text/plain, only after the verify token matches): false positive. CodeQL Python 36 quality notes, the one security-tagged result inside a test; JavaScript 1, the photo thumbnail from a local blob URL: false positive. Same as the earlier runs |
 - **B14 (fresh review of the production changes after ba4f80b, 8 files):** 4 low findings. B14-01..03 fixed, each
   shown failing first (zero-chunk smoke site; roles.sql as the owner; plain `psql -f` exit status), and B14-04 is a
