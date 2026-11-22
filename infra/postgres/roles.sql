@@ -8,10 +8,10 @@
 --                      over a signed-in session), auth_user (password hashes), the setup-code, second-factor, login or
 --                      idempotency tables, or messaging tables (customer numbers).
 --
--- Idempotent: safe to run again. Run it as a user allowed to create roles (the provider's admin user), connected to
--- the Sallimha database, once BEFORE the first `migrate` (roles and default privileges) and once AFTER it (privileges
--- on the tables that now exist). Later migrations create tables as sallimha_owner, and the default privileges below
--- cover them.
+-- Idempotent: safe to run again. Run it as a user allowed to create roles (the provider's admin user, who need not be
+-- a superuser), connected to the Sallimha database, once BEFORE the first `migrate` (roles and default privileges)
+-- and once AFTER it (privileges on the tables that now exist). Later migrations create tables as sallimha_owner, and
+-- the default privileges below cover them. It ends with checks that raise an error if the result is not as intended.
 --
 -- No password is set here. Set each one in the provider's console or with `\password <role>` in psql, then store the
 -- two connection URLs in the secret store: the owner URL for the release job, the app URL for web and worker.
@@ -33,9 +33,17 @@ BEGIN
 END
 $$;
 
+-- A managed provider's admin is usually not a superuser: on PostgreSQL 16+ a role it creates is granted back to it
+-- with ADMIN only, without INHERIT or SET, so it could not change the owner's default privileges or its tables
+-- (B13-01). Taking the owner role with SET lets this script act as the owner below.
+GRANT sallimha_owner TO CURRENT_USER WITH INHERIT TRUE, SET TRUE;
+
 -- The owner creates and owns the schema's objects (PostgreSQL 15+ no longer lets every role create in public).
 GRANT USAGE, CREATE ON SCHEMA public TO sallimha_owner;
 GRANT USAGE ON SCHEMA public TO sallimha_app, sallimha_readonly;
+
+-- Everything below is done as the owner, whose tables these are.
+SET ROLE sallimha_owner;
 
 -- Tables and sequences the owner creates from now on.
 ALTER DEFAULT PRIVILEGES FOR ROLE sallimha_owner IN SCHEMA public
@@ -56,6 +64,28 @@ DO $$
 BEGIN
     IF to_regclass('public.core_auditevent') IS NOT NULL THEN
         REVOKE UPDATE, DELETE, TRUNCATE ON core_auditevent FROM sallimha_app;
+    END IF;
+END
+$$;
+
+RESET ROLE;
+
+-- Checks: stop with an error rather than leave a database that only looks set up.
+DO $$
+BEGIN
+    IF to_regclass('public.core_auditevent') IS NOT NULL THEN
+        IF has_table_privilege('sallimha_app', 'core_auditevent', 'UPDATE')
+           OR has_table_privilege('sallimha_app', 'core_auditevent', 'DELETE')
+           OR has_table_privilege('sallimha_app', 'core_auditevent', 'TRUNCATE') THEN
+            RAISE EXCEPTION 'roles.sql: sallimha_app can still change the audit table';
+        END IF;
+        IF NOT (has_table_privilege('sallimha_app', 'core_auditevent', 'INSERT')
+                AND has_table_privilege('sallimha_app', 'ops_ticket', 'UPDATE')) THEN
+            RAISE EXCEPTION 'roles.sql: sallimha_app is missing its table privileges';
+        END IF;
+        IF has_table_privilege('sallimha_readonly', 'django_session', 'SELECT') THEN
+            RAISE EXCEPTION 'roles.sql: sallimha_readonly can read sessions';
+        END IF;
     END IF;
 END
 $$;

@@ -74,8 +74,9 @@ Every variable, with its default, whether it is required, where to obtain it and
    covered by its default privileges.
 5. The audit table also refuses UPDATE, DELETE and TRUNCATE by trigger; only local/test connections may truncate it.
 
-Verified locally on PostgreSQL 18 (scratch database): migrate as owner; web, worker and `bootstrap_site` as the app
-role; the app role refused UPDATE, DELETE, TRUNCATE, DISABLE TRIGGER and DROP on the audit table.
+Verified locally on PostgreSQL 18 (scratch database), with the script run by a **non-superuser** admin as a managed
+provider's would be: migrate as owner; web, worker and `bootstrap_site` as the app role; the app role refused UPDATE,
+DELETE, TRUNCATE and DISABLE TRIGGER on the audit table; the script's own checks pass. Not yet run on a managed database.
 
 ## 5. Private storage
 - A private bucket: block all public access, versioning **on** (the logical backup relies on it for photos),
