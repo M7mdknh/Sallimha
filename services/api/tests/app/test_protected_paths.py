@@ -162,3 +162,27 @@ def test_a_full_flow_writes_no_phone_number_code_or_token_to_the_logs(ops, caplo
 
     number = decrypt_text(ticket.bindings.get().phone_enc).lstrip("+")
     assert number[-9:] not in written, flow_phone
+
+
+@pytest.mark.parametrize("value", ["EXCELLENT", "OKAY", "POOR"])
+def test_rating_outcomes_in_the_app(ops, value):
+    """AT-23 in the app (B10-12): every rating is recorded against the delivering valet; poor raises a critical alert
+    and a complaint incident and is acknowledged to the customer; nothing is sent to staff on WhatsApp (ADR-0011).
+    How the app tells the valet about an excellent rating is an open owner decision (decisions-needed V4)."""
+    from messaging.models import MessageOutbox
+    from ops.models import Incident, Rating
+    from ops.services import ratings
+
+    ticket, _req, task = taken(ops)
+    handover.mark_ready_by(ops.valets[0], task.id)
+    assert handover.deliver(ops.valets[0], task.id) == "delivered"
+    ticket.refresh_from_db()
+    binding = ticket.bindings.order_by("-id").first()
+    assert ratings.record_rating(binding, ticket, value, source_message_id=f"wamid.{value}") is not None
+    assert Rating.objects.get(ticket=ticket).delivering_valet_id == ops.valets[0].id
+    assert ratings.record_rating(binding, ticket, value, source_message_id=f"wamid.{value}-again") is None  # once
+    poor = value == "POOR"
+    assert Alert.objects.filter(kind="poor_rating", ticket=ticket).exists() == poor
+    assert Incident.objects.filter(ticket=ticket).exists() == poor
+    assert MessageOutbox.objects.filter(kind="guest.poor_ack", ticket=ticket).exists() == poor
+    assert not MessageOutbox.objects.filter(staff__isnull=False).exists()
