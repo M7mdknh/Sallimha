@@ -11,7 +11,7 @@ evidence and the suggested fix). Commit ids are on `review/engineering-2026-11-1
 | severity | total | fixed | partly / documented / ruling / decision | open |
 |---|---|---|---|---|
 | high | 16 | 16 | 0 | 0 |
-| medium | 75 | 68 | 5 | 2 |
+| medium | 75 | 67 | 6 | 2 |
 | low | 127 | 41 | 5 | 81 |
 | info | 1 | 0 | 1 | 0 |
 
@@ -88,7 +88,7 @@ evidence and the suggested fix). Commit ids are on `review/engineering-2026-11-1
 | B09-13 | medium | Scope and permission on mutations rest on one cross-event test; 6 routes are never called and 11 only in retired-marked tests | fixed | 4474a3e |
 | B09-14 | medium | The shared fixtures build tickets through the retired intake, including a receipt confirmation the app removed | open | deferred: switching the shared helpers to the app's intake changes the starting ticket of 23 test modules at once and needs its own reviewed change; meanwhile the app's own intake is covered by tests/app and the app-mode tests added for B09-01..03, 06, 09..12 |
 | B09-15 | medium | AT-49 (no phones, codes or tokens in logs) is unit-tested on the filter only | fixed | 6165f8c |
-| B10-03 | medium | Browser coverage removed on 17 Nov was never replaced | fixed | this commit: exceptions.spec.ts (unclaimed car proposed, approved and released, refused to a supervisor; incident resolved only by an admin; report refused to a supervisor; ticket export with no customer number or photo link; those pages at 360 px in both languages). Shown to fail when approval is offered to a supervisor |
+| B10-03 | medium | Browser coverage removed on 17 Nov was never replaced | partly fixed | 765cb1a: exceptions.spec.ts (unclaimed car proposed, approved and released, refused to a supervisor; incident resolved only by an admin; report refused to a supervisor; ticket export with no customer number or photo link; those pages at 360 px in both languages; fails when approval is offered to a supervisor). Still not driven in the browser: creating and closing an operation, and the operation settings page in the layout matrix (it is covered at 200 % zoom in Arabic only) |
 | B10-04 | medium | The stale-console test's "actions disabled" check runs over zero buttons on the desktop run | fixed | e9fd51f |
 | B10-05 | medium | The outage test's "nothing stale is sent" checks run too early and target the wrong message | fixed | e9fd51f |
 | B10-06 | medium | The handover check never asserts the plate | fixed | 88408c3 |
@@ -236,5 +236,5 @@ evidence and the suggested fix). Commit ids are on `review/engineering-2026-11-1
 | B14-02 | low | roles.sql's closing checks do not fail a plain `psql -f` run, which exits 0 after errors | fixed | 7b75cac (`\set ON_ERROR_STOP on`; plain psql now exits 3 on an error, was 0) |
 | B14-03 | low | roles.sql errors when the release job runs it as `sallimha_owner`, as PRODUCTION_SETUP §8 says to | fixed | 7b75cac (red: "permission denied to grant role" as the owner; green after, on a scratch database as a non-superuser provider admin) |
 | B14-04 | low | the "choose your ticket" button titles are not isolated, so AT-38 covers message text and template variables but not button titles | ruling | not changed: the title `تذكرة #012` is fixed-format and already reads correctly (`#` next to digits joins the number); invisible marks in a 20-character button title are unverified on WhatsApp. Check both on staging |
-| B14-05 | low | the supervisor's ticket finder does not ignore the invisible isolation marks, so a ticket number pasted from a customer message finds nothing (found while checking B14's residual note on AT-38) | fixed | this commit (test red first: the pasted number found nothing) |
+| B14-05 | low | the supervisor's ticket finder does not ignore the invisible isolation marks, so a ticket number pasted from a customer message finds nothing (found while checking B14's residual note on AT-38) | fixed | 765cb1a (test red first: the pasted number found nothing) |
 | B06-12 | info | Gunicorn graceful shutdown (default 30 s) | no change needed | gunicorn.conf.py states it |

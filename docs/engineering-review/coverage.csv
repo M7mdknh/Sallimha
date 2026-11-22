@@ -109,7 +109,7 @@ docs/08_Repository_Inspection.md,docs,reviewed (B11-docs-brand),,,
 docs/09_Traceability_Matrix.md,docs,reviewed (B11-docs-brand),B11-08,,
 docs/10_Build_Plan.md,docs,reviewed (B11-docs-brand),,,
 docs/11_WhatsApp_Platform_Verification.md,docs,reviewed (B11-docs-brand),,,
-docs/PRODUCTION_SETUP.md,docs,reviewed (B11-docs-brand),B11-01; B11-04; B11-13,,
+docs/PRODUCTION_SETUP.md,docs,reviewed (B11-docs-brand),B11-01; B11-04; B11-13,,changed after its batch (B13/B14 follow-ups): not independently re-read: checked by the coordinator only
 docs/PROGRESS.md,docs,reviewed (B11-docs-brand),B11-24,,
 docs/SYSTEM_OVERVIEW.md,docs,reviewed (B11-docs-brand),B11-02; B11-05,,
 docs/adr/0001-stack-and-versions.md,docs,reviewed (B11-docs-brand),,,
@@ -127,7 +127,7 @@ docs/adr/0012-admin-access-and-offer-acknowledgement.md,docs,reviewed (B11-docs-
 docs/adr/0013-pilot-usability-intake-location-dashboards.md,docs,reviewed (B11-docs-brand),B11-14,,
 docs/adr/0014-valet-choice-corrections-handover.md,docs,reviewed (B11-docs-brand),,,
 docs/adr/0015-intake-fields-zones-car-catalogue.md,docs,reviewed (B11-docs-brand),,,
-docs/decisions-needed.md,docs,reviewed (B11-docs-brand),B11-22,,
+docs/decisions-needed.md,docs,reviewed (B11-docs-brand),B11-22,,"changed after its batch (V4, V5 added): not independently re-read: checked by the coordinator only"
 docs/engineering-review/README.md,review-record,excluded: this review's own records,,,
 docs/engineering-review/batches/A01-execution-paths.md,review-record,excluded: this review's own records,,,
 docs/engineering-review/batches/B01-workflow-services.md,review-record,excluded: this review's own records,,,
@@ -276,7 +276,7 @@ docs/staging-inputs.md,docs,reviewed (B11-docs-brand),B11-03; B11-20,,
 docs/staging/google-maps.md,docs,reviewed (B11-docs-brand),,,
 docs/staging/hosting-options.md,docs,reviewed (B11-docs-brand),,,
 docs/staging/real-device-checklist.md,docs,reviewed (B11-docs-brand),,,
-docs/staging/whatsapp-onboarding.md,docs,reviewed (B11-docs-brand),B11-11; B11-25,,
+docs/staging/whatsapp-onboarding.md,docs,reviewed (B11-docs-brand),B11-11; B11-25,,changed after its batch (A9 isolation-mark check): not independently re-read: checked by the coordinator only
 docs/superpowers/plans/2026-11-15-phases-0-2.md,docs,reviewed (B11-docs-brand),,,
 docs/superpowers/plans/2026-11-16-outage-fixes-and-staging-setup.md,docs,reviewed (B11-docs-brand),,,
 docs/superpowers/plans/2026-11-16-review-and-staging-prep.md,docs,reviewed (B11-docs-brand),,,
@@ -284,7 +284,7 @@ docs/superpowers/plans/2026-11-18-pilot-usability.md,docs,reviewed (B11-docs-bra
 docs/superpowers/plans/2026-11-18-valet-choice.md,docs,reviewed (B11-docs-brand),,,
 docs/superpowers/plans/2026-11-19-intake-fields-zones-catalogue.md,docs,reviewed (B11-docs-brand),,,
 infra/postgres/init.sql,ops-deploy,reviewed (B06-config-deploy),B06-09,,
-infra/postgres/roles.sql,ops-deploy,reviewed (B13-review-additions-2),B13-01; B14-02; B14-03,,changes after its batch re-read in B14 (final delta)
+infra/postgres/roles.sql,ops-deploy,reviewed (B13-review-additions-2),B13-01; B14-02; B14-03,,"changes after its batch re-read in B14 (final delta); changed again after B14 in 7b75cac (B14-02, B14-03): not independently re-read: checked by the coordinator only (red/green on a scratch database)"
 infra/staging/README.md,ops-deploy,reviewed (B06-config-deploy),B06-10,,changes after its batch re-read in B14 (final delta)
 infra/staging/oci-riyadh-plan.md,ops-deploy,reviewed (B06-config-deploy),B06-11,,
 scripts/backup.sh,ops-deploy,reviewed (B06-config-deploy),,,
@@ -293,7 +293,7 @@ scripts/init_local_env.py,ops-deploy,reviewed (B12-review-additions),B12-04,,
 scripts/rehearse-restore.sh,ops-deploy,reviewed (B06-config-deploy),,,
 scripts/restore.sh,ops-deploy,reviewed (B06-config-deploy),,,
 scripts/run-local-backend.sh,ops-deploy,reviewed (B06-config-deploy),,,
-scripts/smoke-deployed.sh,ops-deploy,reviewed (B13-review-additions-2),B13-03; B14-01,,changes after its batch re-read in B14 (final delta)
+scripts/smoke-deployed.sh,ops-deploy,reviewed (B13-review-additions-2),B13-03; B14-01,,changes after its batch re-read in B14 (final delta); changed again after B14 in 7b75cac (B14-01): not independently re-read: checked by the coordinator only (red/green on a zero-chunk site; SMOKE PASS on 765cb1a)
 scripts/smoke-image.sh,ops-deploy,reviewed (B06-config-deploy),,,
 services/api/console/__init__.py,backend,reviewed (B04-console),,,
 services/api/console/apps.py,backend,reviewed (B04-console),,,

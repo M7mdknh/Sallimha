@@ -216,7 +216,7 @@ Newest last. Every line records something that actually happened, with evidence.
 | 554659b | — | coverage.csv reconciled |
 | d6c8cbe | — | keyboard test waited for nothing (trace: Tab 3 ms before the session check); findings/readiness updated |
 | 7b75cac | B14-01, 02, 03 (B14-04 ruling) | roles.sql stops on any error and runs as the owner; smoke fails when it reads no chunk |
-| 765cb1a | B14-05, B10-03 | finder ignores invisible direction marks; exceptions.spec.ts (unclaimed car, incident, report, 360 px) |
+| 765cb1a | B14-05, B10-03 (part) | finder ignores invisible direction marks; exceptions.spec.ts (unclaimed car, incident, report, 360 px) |
 - **B13 (files added during the review) and the final independent review** returned; their findings are in
   `batches/B13-*.md` and fixed as listed above. `custody.spec.ts` was written after that review and was not
   independently reviewed (coverage.csv says so).
@@ -224,10 +224,12 @@ Newest last. Every line records something that actually happened, with evidence.
   inventory.md), 1 removed, 0 pending; 550 tracked files = 417 + 133. Files changed after their independent review
   are marked in the verification column; those changed after B14 (and `custody.spec.ts`, `exceptions.spec.ts`)
   were checked by the coordinator only, not independently re-read.
-- **Findings (219):** high 16/16 fixed; medium 68 fixed, 5 partly fixed / decision / documented, 2 open and deferred
-  with reasons (B09-14, B10-10); low 41 fixed, 5 ruling/partly, 81 recorded and not fixed; info 1.
+- **Findings (219):** high 16/16 fixed; medium 67 fixed, 6 partly fixed / decision / documented / ruling (B02-01,
+  B03-03, B03-04, B07-06, B08-02, B10-03), 2 open and deferred with reasons (B09-14, B10-10); low 41 fixed, 5
+  ruling/partly, 81 recorded and not fixed; info 1.
 
 ### Final results on the final revision (765cb1a, 22 Nov, local)
+Later commits change only review records (this ledger, findings, coverage, readiness).
 | check | result |
 |---|---|
 | backend suite `SALLIMHA_ENV=test uv run pytest` | 868 passed |
@@ -239,14 +241,15 @@ Newest last. Every line records something that actually happened, with evidence.
 | `npm run build` + `npm run check-bundle` | 8 files, no development tools |
 | Playwright, full suite (desktop + mobile) | 61 passed, 31 skipped by design (device-specific tests run once), 0 failed. Earlier on d6c8cbe one run failed on the keyboard test's race (Tab pressed before the form existed; fixed in d6c8cbe, then 5 of 5) |
 | valet journey on a 360 px phone (mobile project) and on tablets with touch (`tablet.spec.ts`) | pass |
+| `docker build --build-arg SALLIMHA_RELEASE=765cb1a` (tag `sallimha:review-765cb1a`; the owner's `sallimha:local` untouched) + `scripts/smoke-image.sh` | built; the build ran `check-bundle` (8 files, no development tools); release 765cb1a in the image; default command gunicorn with `gunicorn.conf.py`. Image smoke: migrate as a release job, health, readiness with the worker, console and assets, HTTPS redirect, no simulator; `deploy_check` fails only on local media (no bucket) with WhatsApp BLOCKED |
 | `scripts/smoke-deployed.sh` against gunicorn + worker in staging mode (placeholder secrets, scratch database) | SMOKE PASS for release 765cb1a (16 checks); both processes stopped on SIGTERM. A wrong release gives SMOKE FAIL (checked on d6c8cbe); a site whose chunks cannot be followed gives FAIL (B14-01) |
 | Semgrep 1.186 (p/python, django, typescript, react, javascript, secrets) / CodeQL 2.27.4 security-and-quality | Semgrep 2 results, both the webhook challenge echo (text/plain, only after the verify token matches): false positive. CodeQL Python 36 quality notes; the one security-tagged result is inside a test. CodeQL JavaScript 1: the photo thumbnail from a local blob URL, a false positive. Same as every earlier run |
 - **B14 (fresh review of the production changes after ba4f80b, 8 files):** 4 low findings. B14-01..03 fixed, each
   shown failing first (zero-chunk smoke site; roles.sql as the owner; plain `psql -f` exit status), and B14-04 is a
   ruling (button titles; check on staging). Report: `batches/B14-final-delta.md`.
 - **After B14:** checking its residual note on the isolation marks found B14-05 (the finder ignored no direction
-  marks; fixed red first), and B10-03 was closed with `exceptions.spec.ts`, shown to fail when approval is offered to
-  a supervisor. Staging A9 and production-readiness.md now include checking the marks on real handsets.
+  marks; fixed red first), and B10-03 was partly closed with `exceptions.spec.ts`, shown to fail when approval is
+  offered to a supervisor (creating and closing an operation is still not driven in the browser). Staging A9 and production-readiness.md now include checking the marks on real handsets.
 - **Left uncommitted on purpose:** the evidence screenshots in `docs/evidence/screens`, which every full browser run
   rewrites, and the owner's `.claude/` and `skills-lock.json`. `apps/web/dist` was last built as a production bundle.
 - **Not run here and still BLOCKED:** CI on this branch (not pushed), the real WhatsApp journey, a managed database,

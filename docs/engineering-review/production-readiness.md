@@ -11,7 +11,8 @@ How to set it up: [../PRODUCTION_SETUP.md](../PRODUCTION_SETUP.md). What was fou
 ## 1. Verified (run and observed in this review, locally)
 | Item | Evidence |
 |---|---|
-| Production build has no development tools (simulator page, its API calls and copy) | `npm run build` + `npm run check-bundle` (8 files, none found); the check fails a dev-tools build; the image build runs it |
+| Production build has no development tools (simulator page, its API calls and copy) | `npm run build` + `npm run check-bundle` (8 files, none found); the check fails a dev-tools build; the image build of 765cb1a ran it |
+| The image builds and runs | `docker build` of 765cb1a + `scripts/smoke-image.sh`: release job migrates, web and worker answer health and readiness, console served, no simulator; `deploy_check` fails only on local media (no bucket) with WhatsApp BLOCKED |
 | Start-up refuses unsafe configuration outside local/test | `tests/test_production_guards.py`: DEBUG, missing hosts/https origins/DATABASE_URL/proxy count, weak or malformed keys, the development key values, simulator, fake transport, retired staff channel, production without the WhatsApp sender; empty values mean the default |
 | Production starts with no demo data; demo data is detected | `seed_demo`/`demo_totp` refuse outside local/test; `deploy_check` fails on demo records; `demo_data` reports or disables sign-ins (tests) |
 | First organisation and admin without hand-written SQL | `bootstrap_site` (12 tests) + `admin_access --first-admin` end to end |
@@ -51,9 +52,12 @@ How to set it up: [../PRODUCTION_SETUP.md](../PRODUCTION_SETUP.md). What was fou
 ## 4. Open items that are not blockers but should be known
 - Two medium findings remain open, both about tests rather than product behaviour, each deferred with its reason in
   findings.md: the shared backend fixtures still build tickets through the retired intake (B09-14), and the browser
-  suite shares one seed, so a CI retry runs against the first attempt's leftovers (B10-10, mitigated). 81 low
-  findings are recorded and not fixed. No open finding is a known defect in protected behaviour.
+  suite shares one seed, so a CI retry runs against the first attempt's leftovers (B10-10, mitigated). Six more are
+  partly fixed, documented, ruled on or waiting for a decision: B02-01 (decision V5), B03-03 (migration 0012 is
+  restore-only once live; documented), B03-04 (ruling), B07-06 (pages other than Outages still open on a closed
+  operation remembered in the tab), B08-02 (after a lost reply, a retry with a changed body is refused and shows "not
+  found" until the next poll; nothing is done twice) and B10-03 (creating and closing an operation is not driven in the
+  browser). 81 low findings are recorded and not fixed. No open finding is a known defect in protected behaviour.
 - Owner decisions (docs/decisions-needed.md): B02-01 / V5, what a released unclaimed car's ticket becomes and its
   retention; V4, how the app tells a valet about an excellent rating (today the valet is not told).
-- B07-06 partly fixed: pages other than Outages still open on the operation remembered in the tab after it closes.
 - The retired valet WhatsApp flow remains in the code for its tests (decision V1); it is refused outside local/test.
