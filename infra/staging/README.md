@@ -10,7 +10,9 @@ Nothing here is deployed. These are the settings a staging host needs once the h
 | Web (API, webhook, console on one origin; app role) | image default: `gunicorn --config gunicorn.conf.py sallimha.wsgi:application` | ≥ 1 (production ≥ 2) |
 | Worker | `python manage.py run_worker` | ≥ 1, always running |
 
-Health: `/healthz` (process up) for liveness; `/readyz` (database + worker heartbeat) for readiness. Both are exempt
+Health: `/healthz` (process up, and the release) for liveness and the load balancer; `/readyz` (database, worker
+heartbeat under 60 s, no failing worker step) for monitoring and alerting — not the web readiness probe, since a
+worker problem would take every web replica out of rotation (B13-07). Both are exempt
 from the HTTPS redirect so a platform load balancer can probe them over plain HTTP.
 
 ## Environment

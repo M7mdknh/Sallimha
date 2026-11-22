@@ -157,3 +157,8 @@ def test_a_full_flow_writes_no_phone_number_code_or_token_to_the_logs(ops, caplo
     written = stream.getvalue()
     assert "probe" in written  # the handler did write
     assert "501234567" not in written and "v1:abcdefghijklmnop" not in written
+    flow_phone = ticket.bindings.get().phone_masked  # the flow's own customer (B13-08)
+    from core.crypto import decrypt_text
+
+    number = decrypt_text(ticket.bindings.get().phone_enc).lstrip("+")
+    assert number[-9:] not in written, flow_phone

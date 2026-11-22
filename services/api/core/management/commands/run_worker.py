@@ -2,6 +2,7 @@ import logging
 import os
 import signal
 import socket
+import threading
 
 from django.core.management.base import BaseCommand
 from django.db import close_old_connections, connection
@@ -25,7 +26,9 @@ class Command(BaseCommand):
             worker.run_once(worker_id=worker_id)
             return
         def stop(*_):
-            worker.STOP.set()
+            # Set the event from another thread: a handler runs inside the main thread, which may be holding the
+            # event's own lock in STOP.wait() at that instant (B13-05).
+            threading.Thread(target=worker.STOP.set, daemon=True).start()
 
         signal.signal(signal.SIGTERM, stop)
         signal.signal(signal.SIGINT, stop)

@@ -31,7 +31,7 @@ test("a safety hold blocks the valet's handover until a supervisor clears it", a
     spot: "21", hook: "221" });
   await loginAs(page, "supervisor");
   await customerRequests(page, "+966501239021");
-  (await takeFromList(valet.page, ticket)).getByRole("button", { name: "السيارة جاهزة" }).click();
+  await (await takeFromList(valet.page, ticket)).getByRole("button", { name: "السيارة جاهزة" }).click();
   const deliver = await taskStep(valet.page, "deliver");
   const delivered = deliver.getByRole("button", { name: "تم التسليم" });
   await expect(delivered).toBeEnabled();
