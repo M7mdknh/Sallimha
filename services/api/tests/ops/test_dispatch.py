@@ -45,6 +45,7 @@ def test_original_busy_other_free_offered_immediately(ops):
     assert _offer_of(req).assignee == c
 
 
+@pytest.mark.whatsapp_staff  # the automatic dispatcher: in the app dispatch_event does nothing (B09-08)
 def test_everyone_busy_queue_keeps_age(ops):
     """AT-07."""
     a = ops.valets[0]
@@ -215,12 +216,24 @@ def test_no_manual_dispatch_function_exposed():
     assert not hasattr(dispatch, "assign") and not hasattr(dispatch, "manual_assign")
 
 
+def test_everyone_busy_in_the_app_nobody_can_take_and_the_request_keeps_its_age(ops):
+    """AT-07 in the app (B09-08): busy valets cannot take; the request keeps waiting with its original age."""
+    asked = timezone.now() - timedelta(minutes=3)
+    _ticket, req = parked_with_request(ops.valets[0], ops.event, requested_at=asked)
+    for v in ops.valets:
+        make_busy(v)
+    assert {dispatch.take_request(v, req.id) for v in ops.valets} <= {"busy", "not_available"}  # nobody takes it
+    req.refresh_from_db()
+    assert req.state == "QUEUED" and req.requested_at == asked
+
+
 def test_request_not_eligible_while_not_parked(ops):
     from ops.services import retrieval
     from tests.ops.intake_helpers import register_and_confirm
     ticket = register_and_confirm(ops.valets[0], ops.event, "+966501111111")
     retrieval.request_retrieval(ticket.bindings.get(), ticket)
-    assert dispatch.dispatch_event(ops.event.id) == []
+    req = RetrievalRequest.objects.get(ticket=ticket)
+    assert dispatch.take_request(ops.valets[1], req.id) != "taken"  # the app's path (B09-08)
     assert RetrievalRequest.objects.get(ticket=ticket).state == "WAITING_FOR_PARKING"
 
 

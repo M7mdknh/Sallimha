@@ -49,6 +49,7 @@ def test_incident_alone_does_not_block_hold_does(ops):
     assert handover.complete_handover(task.assignee, _btn("valet.code_ok", task, "delivered")) == "delivered"
 
 
+@pytest.mark.whatsapp_staff  # the automatic dispatcher; the app's case is app/test_open_list.py (B09-08)
 def test_dispatch_hold_keeps_request_queued(ops):
     ticket, req = parked_with_request(ops.valets[0], ops.event)
     holds.place_hold(ops.supervisor, ticket, "Key missing from hook", blocks_dispatch=True, blocks_handover=True)

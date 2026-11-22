@@ -140,9 +140,11 @@ def test_opening_check_degraded_when_worker_stale(ops):
 
 def test_live_offer_count_unaffected_by_config_change(ops):
     ticket, req = parked_with_request(ops.valets[0], ops.event)
-    dispatch.offer_request_to(ops.supervisor, ticket, ops.valets[0])
+    offer = dispatch.offer_request_to(ops.supervisor, ticket, ops.valets[0])
+    before = Task.objects.values("offer_deadline", "hard_deadline").get(pk=offer.pk)
     config.update_timings(ops.admin, ops.org, {"hard_limit_s": 120})
     assert Task.objects.filter(status="OFFERED").count() == 1
+    assert Task.objects.values("offer_deadline", "hard_deadline").get(pk=offer.pk) == before  # a live offer keeps them
 
 
 def test_guest_contact_retention_also_reaches_the_webhook_inbox_and_unbound_replies(ops):

@@ -59,6 +59,7 @@ def test_killed_worker_recovers_work_from_stored_state():
 
     # While the worker is down: a business commit queues a message, and an offer's deadline passes.
     ticket, req = parked_with_request(valets[0], event)
+    asked = req.requested_at
     (task,) = dispatch.dispatch_event(event.id)
     Task.objects.filter(pk=task.pk).update(offer_sent_at=timezone.now() - timedelta(seconds=90),
                                            offer_deadline=timezone.now() - timedelta(seconds=60))
@@ -70,7 +71,7 @@ def test_killed_worker_recovers_work_from_stored_state():
         assert _wait_for(lambda: MessageOutbox.objects.get(pk=queued.pk).status == "SENT"), "restart lost outbox work"
         assert _wait_for(lambda: Task.objects.get(pk=task.pk).status == "RELEASED"), "restart lost the deadline"
         req.refresh_from_db()
-        assert req.requested_at <= timezone.now()  # original age preserved through requeue
+        assert req.requested_at == asked  # original age preserved through requeue (B09-08)
         from core.models import WorkerHeartbeat
         assert _wait_for(lambda: WorkerHeartbeat.objects.filter(worker_id="recovery-2").exists())
     finally:
