@@ -31,6 +31,9 @@ test("two valets tap the same waiting car at once: one gets it, the other is tol
   const results = [await outcome(sara.page), await outcome(fahad.page)];
   expect([...results].sort()).toEqual(["lost", "won"]);
   const winner = results[0] === "won" ? sara.page : fahad.page;
-  await taskStep(winner, "bring");
+  // Finish the job, so later tests find both valets free (the suite shares one seed; B10-10).
+  await (await taskStep(winner, "bring")).getByRole("button", { name: "السيارة جاهزة" }).click();
+  await (await taskStep(winner, "deliver")).getByRole("button", { name: "تم التسليم" }).click();
+  await taskStep(winner, "none");
   for (const v of [parker, sara, fahad]) await v.context.close();
 });

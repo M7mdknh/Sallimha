@@ -117,5 +117,26 @@ test("a photo format the server refuses is explained to the valet before it is s
     buffer: Buffer.from("not a picture the browser can decode") });
   await expect(flow.getByRole("alert")).toContainText(/صيغة الصورة غير مدعومة|photo format is not supported/);
   expect(uploads).toBe(0);
+  // Start over, so the valet holds no registration for later tests (the suite shares one seed; B10-10).
+  await flow.getByRole("button", { name: "البدء من جديد" }).click();
+  const again = flow.getByTestId("start-over");
+  await again.locator(".choice", { hasText: "خطأ في البيانات" }).click();
+  await again.getByLabel("السيارة والمفتاح مع العميل").check();
+  await again.getByRole("button", { name: "إلغاء التذكرة والبدء من جديد" }).click();
+  await expect(flow).toHaveAttribute("data-step", "customer");
   await valet.context.close();
+});
+
+test("a request that never answers does not freeze the page: polling resumes when the server does", async ({ page }) => {
+  // B13-06: a poll waits for the previous one, and fetch had no time limit, so one stalled request kept the page
+  // "out of date" with its actions disabled until the browser gave up on it.
+  test.setTimeout(150_000);
+  await loginAs(page, "supervisor");
+  await page.goto("/outages");
+  const banner = page.locator(".stale");
+  await expect(page.locator("main button[data-mutation]").first()).toBeEnabled();
+  await page.route("**/api/outages", () => { /* never answered */ });
+  await expect(banner).toBeVisible({ timeout: 60_000 });
+  await page.unroute("**/api/outages");
+  await expect(banner).toBeHidden({ timeout: 45_000 });
 });
