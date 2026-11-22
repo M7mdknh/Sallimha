@@ -57,8 +57,11 @@ test("a safety hold blocks the valet's handover until a supervisor clears it", a
 
 test("a supervisor can sign in and find a car with the keyboard alone, with focus always visible", async ({ page }) => {
   await page.goto("/login");
+  // The app checks the session before it shows the form; a Tab pressed before then has nothing to reach.
+  const username = page.getByLabel(/رقم الجوال أو اسم المستخدم|Mobile number or username/);
+  await expect(username).toBeVisible();
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel(/رقم الجوال أو اسم المستخدم|Mobile number or username/)).toBeFocused();
+  await expect(username).toBeFocused();
   await page.keyboard.type("supervisor");
   await page.keyboard.press("Tab");
   await expect(page.getByLabel(/^(كلمة المرور|Password)$/)).toBeFocused();

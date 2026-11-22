@@ -1,4 +1,4 @@
-# Production readiness (21 Nov 2026)
+# Production readiness (22 Nov 2026)
 
 **Verdict: not ready for production.** The application side is prepared and checked locally, but every live
 integration and every hosting step is still **BLOCKED**: there is no host, managed database, bucket, domain,
@@ -48,8 +48,11 @@ How to set it up: [../PRODUCTION_SETUP.md](../PRODUCTION_SETUP.md). What was fou
 - `scripts/smoke-deployed.sh … --whatsapp configured` → SMOKE PASS on the exact production release.
 
 ## 4. Open items that are not blockers but should be known
-- Medium findings still open are test-coverage gaps listed in findings.md (customer-message outbox semantics, scope
-  tests for every route, some browser coverage). No open finding is a known defect in protected behaviour.
-- B02-01 needs an owner decision: what a released unclaimed car's ticket becomes, and its retention.
+- Three medium findings remain open, all about tests rather than product behaviour (findings.md): the shared backend
+  fixtures still build tickets through the retired intake (B09-14), some browser coverage removed on 17 Nov is
+  still not replaced (B10-03), and the browser suite shares one seed, so a CI retry runs against the first attempt's
+  leftovers (B10-10, mitigated). 81 low findings are open. No open finding is a known defect in protected behaviour.
+- Owner decisions (docs/decisions-needed.md): B02-01 / V5, what a released unclaimed car's ticket becomes and its
+  retention; V4, how the app tells a valet about an excellent rating (today the valet is not told).
 - B07-06 partly fixed: pages other than Outages still open on the operation remembered in the tab after it closes.
 - The retired valet WhatsApp flow remains in the code for its tests (decision V1); it is refused outside local/test.
