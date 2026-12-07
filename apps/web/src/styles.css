@@ -180,6 +180,7 @@ p { margin: 0; }
 @media (min-width: 900px) { .sim-grid { grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); } }
 .chat-log { display: grid; gap: 8px; align-content: start; max-height: 60vh; overflow-y: auto; padding: 4px; }
 .bubble { max-width: min(520px, 92%); padding: 10px 12px; border-radius: 12px; display: grid; gap: 8px; line-height: 1.65; }
+.bubble-photo { display: block; width: 100%; max-width: 320px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--sl-border); }
 .bubble-out { background: var(--sl-paper); border: 1px solid var(--sl-border); justify-self: start; }
 .bubble-in { background: var(--sl-tint-info); justify-self: end; }
 .bubble-buttons { display: flex; flex-wrap: wrap; gap: 8px; }

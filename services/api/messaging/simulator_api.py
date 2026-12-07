@@ -4,7 +4,7 @@ through the real signature check, inbox and worker, but nothing reaches a real p
 import uuid
 
 from django.conf import settings
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import api_view, permission_classes
 
@@ -53,7 +53,20 @@ def messages(request):
     rows = SimulatedMessage.objects.filter(phone=phone).order_by("id")[:200]
     return out(cs.SimMessage, [{"id": m.id, "direction": m.direction, "body": m.body, "buttons": m.buttons,
                                 "kind": m.kind, "provider_message_id": m.provider_message_id,
-                                "created_at": m.created_at} for m in rows])
+                                "photo_url": f"/api/dev/sim/media/{m.media_id}" if m.media_id and m.direction == "out"
+                                else "", "created_at": m.created_at} for m in rows])
+
+
+@extend_schema(responses={(200, "image/jpeg"): bytes}, tags=["dev-simulator"])
+@api_view(["GET"])
+@permission_classes([IsConsoleStaff])
+def media(request, media_id: str):
+    """A photo the simulated provider was given with a message (SIMULATED; development only)."""
+    _guard()
+    item = SimulatedMedia.objects.filter(media_id=media_id).first()
+    if item is None:
+        raise Http404
+    return HttpResponse(bytes(item.content), content_type=item.content_type)
 
 
 @extend_schema(request=cs.SimSendRequest, responses={200: cs.SimSendResponse, 400: cs.ErrorResponse},

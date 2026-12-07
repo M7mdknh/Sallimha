@@ -17,6 +17,7 @@ const ar = {
   simSend: "إرسال",
   simPhoto: "صورة",
   simEmpty: "لا توجد رسائل بعد.",
+  simCarPhoto: "صورة المركبة",
   simAddGuest: "رقم ضيف (اختياري)",
   simOpen: "فتح المحادثة",
 };
@@ -39,6 +40,7 @@ const en: Record<DevKey, string> = {
   simSend: "Send",
   simPhoto: "Photo",
   simEmpty: "No messages yet.",
+  simCarPhoto: "Car photo",
   simAddGuest: "Guest number (optional)",
   simOpen: "Open conversation",
 };

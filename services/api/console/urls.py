@@ -110,6 +110,7 @@ if settings.SIMULATOR_ENABLED:  # local/test only; settings refuse it elsewhere
     urlpatterns += [
         path("dev/sim/phones", simulator_api.phones),
         path("dev/sim/messages", simulator_api.messages),
+        path("dev/sim/media/<str:media_id>", simulator_api.media),
         path("dev/sim/send", simulator_api.send),
         path("dev/sim/outage", simulator_api.outage_mode),
         path("dev/sim/next-send", simulator_api.next_send),

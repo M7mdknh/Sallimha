@@ -439,6 +439,29 @@ paths:
           description: ''
         '404':
           description: Not found or out of scope
+  /api/dev/sim/media/{media_id}:
+    get:
+      operationId: dev_sim_media_retrieve
+      description: A photo the simulated provider was given with a message (SIMULATED;
+        development only).
+      parameters:
+      - in: path
+        name: media_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - dev-simulator
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/dev/sim/messages:
     get:
       operationId: dev_sim_messages_list
@@ -7250,6 +7273,8 @@ components:
           type: string
         provider_message_id:
           type: string
+        photo_url:
+          type: string
         created_at:
           type: string
           format: date-time
@@ -7260,6 +7285,7 @@ components:
       - direction
       - id
       - kind
+      - photo_url
       - provider_message_id
     SimNextSendRequest:
       type: object

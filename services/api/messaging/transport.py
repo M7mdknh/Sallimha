@@ -66,9 +66,16 @@ class FakeTransport:
         if injected == "permanent":
             raise PermanentSendError("simulated permanent failure")
         message_id = f"wamid.SIM.{uuid.uuid4().hex}"
+        media_id = ""
+        if payload.image:  # the simulated provider keeps the photo it was given, as Meta keeps an uploaded one
+            from messaging.models import SimulatedMedia
+
+            media_id = f"SIMMEDIA.{uuid.uuid4().hex}"
+            SimulatedMedia.objects.create(media_id=media_id, content=payload.image, content_type=payload.image_type)
         SimulatedMessage.objects.create(
             direction="out", phone=payload.to_phone, kind=payload.mode, body=payload.text,
             buttons=[list(b) for b in payload.buttons], provider_message_id=message_id, outbox_id=payload.outbox_id,
+            media_id=media_id,
         )
         if injected == "unknown":
             raise UnknownSendOutcome("simulated lost response after provider acceptance")
@@ -116,8 +123,13 @@ def classify_refusal(exc: urllib.error.HTTPError) -> Exception:
     return PermanentSendError(label)
 
 
-def build_cloud_request(payload: OutboundPayload, template_name: str | None = None) -> dict:
-    """Cloud API request body (shapes per docs/11). Interactive replies: ≤3 buttons, titles ≤20 chars."""
+def build_cloud_request(payload: OutboundPayload, template_name: str | None = None,
+                        media_id: str | None = None) -> dict:
+    """Cloud API request body (shapes per docs/11). Interactive replies: ≤3 buttons, titles ≤20 chars.
+
+    `media_id` is the photo uploaded for this send (ADR-0016), never a public link. The interactive image header is
+    Meta's documented shape (reply-buttons reference, read 2026-12-07); the template header parameter follows the
+    messages reference ("either id or link") and is to be confirmed on staging."""
     base = {"messaging_product": "whatsapp", "recipient_type": "individual", "to": payload.to_phone.lstrip("+")}
     if payload.mode == "template":
         from messaging.catalogue import TEMPLATE_PARAMS
@@ -128,8 +140,10 @@ def build_cloud_request(payload: OutboundPayload, template_name: str | None = No
         missing = [name for name in order if name not in payload.params]
         if missing:
             raise PermanentSendError(f"{payload.template}: missing template variables {', '.join(missing)}")
-        components = [{"type": "body", "parameters": [{"type": "text", "text": str(payload.params[name])}
-                                                      for name in order]}] if order else []
+        components = [{"type": "header", "parameters": [{"type": "image", "image": {"id": media_id}}]}] \
+            if media_id else []
+        components += [{"type": "body", "parameters": [{"type": "text", "text": str(payload.params[name])}
+                                                       for name in order]}] if order else []
         components += [
             {"type": "button", "sub_type": "quick_reply", "index": str(i),
              "parameters": [{"type": "payload", "payload": button_payload}]}
@@ -139,23 +153,56 @@ def build_cloud_request(payload: OutboundPayload, template_name: str | None = No
             "name": template_name or payload.template.replace(".", "_"),
             "language": {"code": payload.language}, "components": components}}
     if payload.buttons:
+        header = {"header": {"type": "image", "image": {"id": media_id}}} if media_id else {}
         return base | {"type": "interactive", "interactive": {
-            "type": "button", "body": {"text": payload.text},
+            "type": "button", **header, "body": {"text": payload.text},
             "action": {"buttons": [{"type": "reply", "reply": {"id": p, "title": t[:20]}}
                                    for p, t in payload.buttons[:3]]}}}
+    if media_id:
+        return base | {"type": "image", "image": {"id": media_id, "caption": payload.text}}
     return base | {"type": "text", "text": {"body": payload.text}}
+
+
+def _multipart(fields: dict[str, str], file_name: str, data: bytes, content_type: str) -> tuple[bytes, str]:
+    boundary = f"sallimha-{uuid.uuid4().hex}"
+    parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
+             for name, value in fields.items()]
+    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{file_name}"\r\n'
+                 f"Content-Type: {content_type}\r\n\r\n".encode() + data + b"\r\n")
+    return b"".join(parts) + f"--{boundary}--\r\n".encode(), f"multipart/form-data; boundary={boundary}"
 
 
 class CloudApiTransport:
     name = "cloud"
     graph_version = "v24.0"
 
+    def upload_media(self, data: bytes, content_type: str) -> str:
+        """Uploads a photo privately to Meta (POST /{phone-number-id}/media; kept there 30 days) and returns its id.
+        An upload is not a message: any failure, including an unknown outcome, is safe to retry."""
+        url = f"https://graph.facebook.com/{self.graph_version}/{settings.WHATSAPP_PHONE_NUMBER_ID}/media"
+        extension = "png" if content_type == "image/png" else "jpg"
+        body, form_type = _multipart({"messaging_product": "whatsapp", "type": content_type}, f"car.{extension}", data,
+                                     content_type)
+        request = urllib.request.Request(  # noqa: S310 — fixed https Graph API host
+            url, data=body, method="POST",
+            headers={"Authorization": f"Bearer {settings.WHATSAPP_ACCESS_TOKEN}", "Content-Type": form_type},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=SEND_TIMEOUT_S) as response:  # noqa: S310
+                return str(json.loads(response.read())["id"])
+        except urllib.error.HTTPError as exc:
+            raise classify_refusal(exc) from exc
+        except Exception as exc:  # noqa: BLE001 - timeout, network or unreadable answer: no message was sent
+            raise TransientSendError("media upload did not complete") from exc
+
     def send(self, payload: OutboundPayload) -> SendResult:
         if not (settings.WHATSAPP_ACCESS_TOKEN and settings.WHATSAPP_PHONE_NUMBER_ID):
             raise PermanentSendError("WhatsApp Cloud API is not configured")
+        # A photo send is two calls of at most SEND_TIMEOUT_S each, well inside the outbox lease (60 s).
+        media_id = self.upload_media(payload.image, payload.image_type) if payload.image else None
         url = f"https://graph.facebook.com/{self.graph_version}/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
         request = urllib.request.Request(  # noqa: S310 — fixed https Graph API host
-            url, data=json.dumps(build_cloud_request(payload)).encode(), method="POST",
+            url, data=json.dumps(build_cloud_request(payload, media_id=media_id)).encode(), method="POST",
             headers={"Authorization": f"Bearer {settings.WHATSAPP_ACCESS_TOKEN}", "Content-Type": "application/json"},
         )
         try:

@@ -120,6 +120,7 @@ export default function Simulator({ me }: { me: Me }) {
             {phone && (thread.data ?? []).length === 0 ? <Empty text={t("simEmpty")} /> : null}
             {(thread.data ?? []).map((m) => (
               <div key={m.id} className={`bubble bubble-${m.direction}`}>
+                {m.photo_url ? <img className="bubble-photo" src={m.photo_url} alt={t("simCarPhoto")} loading="lazy" /> : null}
                 <p>{m.body}</p>
                 {m.buttons.length ? (
                   <div className="bubble-buttons">

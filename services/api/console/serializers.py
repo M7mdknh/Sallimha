@@ -404,6 +404,7 @@ class SimMessage(serializers.Serializer):
     buttons = serializers.ListField(child=serializers.ListField(child=serializers.CharField()))
     kind = serializers.CharField()
     provider_message_id = serializers.CharField(allow_blank=True)
+    photo_url = serializers.CharField(allow_blank=True)  # a photo the simulated provider was given (ADR-0016)
     created_at = serializers.DateTimeField()
 
 
