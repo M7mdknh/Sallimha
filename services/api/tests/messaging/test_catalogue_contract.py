@@ -153,3 +153,26 @@ def test_identifiers_in_guest_messages_are_isolated_left_to_right():
     assert f"{ISOLATE[0]}#012{ISOLATE[1]}" in payload.text
     assert payload.params["ticket"] == f"{ISOLATE[0]}#012{ISOLATE[1]}"
     assert payload.params["venue"] == "قاعة العرض"  # words are left as they are
+
+
+def test_templates_with_an_image_header_are_documented():
+    from messaging.catalogue import TEMPLATE_IMAGE_HEADER, TEMPLATE_PARAMS
+
+    assert TEMPLATE_IMAGE_HEADER == {"guest.parked_photo"}
+    rows = {line.split("|")[1].strip().strip("`"): line for line in DOC.read_text(encoding="utf-8").splitlines()
+            if line.startswith("| `guest_")}
+    for name in TEMPLATE_IMAGE_HEADER:
+        assert name in TEMPLATE_PARAMS
+        assert "image header" in rows[name.replace(".", "_")]
+
+
+def test_the_ticket_says_the_car_is_being_parked_and_the_parked_message_offers_the_button():
+    assert "استلمنا مركبتك" in MESSAGES["guest.ticket"]["ar"]
+    assert "received your car" in MESSAGES["guest.ticket"]["en"]
+    for name in ("guest.parked", "guest.parked_photo"):
+        assert MESSAGES[name]["ar"].startswith("تم ركن مركبتك") and "اطلب سيارتي" in MESSAGES[name]["ar"]
+        assert "Request my car" in MESSAGES[name]["en"]
+    rows = {line.split("|")[1].strip().strip("`"): line for line in DOC.read_text(encoding="utf-8").splitlines()
+            if line.startswith("| `guest_")}
+    assert rows["guest_parked"].rstrip(" |").endswith("Request my car")
+    assert rows["guest_parked_photo"].rstrip(" |").endswith("Request my car")

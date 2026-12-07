@@ -7,12 +7,22 @@ button *key* (not its title) is what the outbox stores (AT-47). Titles are ≤ 2
 MESSAGES: dict[str, dict[str, str]] = {
     # --- Guest -----------------------------------------------------------------------------
     "guest.ticket": {
-        "ar": "أهلاً بك في سلّمها. تذكرة مركبتك رقم {ticket} لدى {venue}. سنخبرك عند اكتمال الركن. "
-        "اطلب مركبتك من هنا عندما تستعد للمغادرة.",
-        "en": "Welcome to Sallimha. Your vehicle ticket is {ticket} at {venue}. We will confirm when parking "
-        "is complete. Request your car here when you are ready to leave.",
+        "ar": "استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم {ticket} لدى {venue}. سنرسل لك صورتها عند اكتمال "
+        "الركن. عندما تستعد للمغادرة اطلب مركبتك من هنا.",
+        "en": "We have received your car and are parking it now. Your ticket is {ticket} at {venue}. We will send "
+        "you a photo when it is parked. When you are ready to leave, request your car here.",
     },
-    "guest.parked": {"ar": "تم ركن مركبتك. تذكرتك {ticket}.", "en": "Your car is parked. Ticket {ticket}."},
+    # Sent when the valet records the car parked, with the Request my car button. The photo version carries the car's
+    # first drop-off photo as its image header; the text version is used when there is no photo to send.
+    "guest.parked": {
+        "ar": "تم ركن مركبتك. تذكرتك {ticket}. عندما تستعد للمغادرة اضغط «اطلب سيارتي».",
+        "en": "Your car is parked. Ticket {ticket}. When you are ready to leave, tap “Request my car”.",
+    },
+    "guest.parked_photo": {
+        "ar": "تم ركن مركبتك، وهذه صورتها. تذكرتك {ticket}. عندما تستعد للمغادرة اضغط «اطلب سيارتي».",
+        "en": "Your car is parked; here is its photo. Ticket {ticket}. When you are ready to leave, tap “Request my "
+        "car”.",
+    },
     "guest.early_request": {
         "ar": "استلمنا طلبك. يجري استكمال ركن المركبة، وسنتابع طلب الإحضار فور جاهزيتها.",
         "en": "Request received. Parking is still being completed. Retrieval will proceed as soon as the vehicle "
@@ -254,6 +264,7 @@ MESSAGES: dict[str, dict[str, str]] = {
 TEMPLATE_PARAMS: dict[str, tuple[str, ...]] = {
     "guest.ticket": ("ticket", "venue"),
     "guest.parked": ("ticket",),
+    "guest.parked_photo": ("ticket",),
     "guest.car_ready": ("pickup_point", "ticket"),
     "guest.ready": ("pickup_point", "code"),
     "guest.accepted": (),
@@ -261,6 +272,9 @@ TEMPLATE_PARAMS: dict[str, tuple[str, ...]] = {
     "guest.withdrawn": ("ticket",),
     "guest.cancelled": ("ticket",),
 }
+
+# Templates approved with an IMAGE header: the image goes with every send of them (section C of the onboarding guide).
+TEMPLATE_IMAGE_HEADER: frozenset[str] = frozenset({"guest.parked_photo"})
 
 BUTTONS: dict[str, dict[str, str]] = {
     "request_car": {"ar": "اطلب سيارتي", "en": "Request my car"},

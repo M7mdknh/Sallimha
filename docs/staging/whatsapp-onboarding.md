@@ -40,7 +40,8 @@ work in the web app (ADR-0011), so no staff templates are needed. A customer's f
 | Template | Recipient | Variables | Buttons |
 |---|---|---|---|
 | `guest_ticket` | Guest (always outside a window: first message) | ticket, venue | Request my car |
-| `guest_parked` | Guest | ticket | — |
+| `guest_parked` | Guest (used when the car has no drop-off photo) | ticket | Request my car |
+| `guest_parked_photo` | Guest; image header: the car's first drop-off photo | ticket | Request my car |
 | `guest_car_ready` | Guest | pickup_point, ticket | — (ADR-0014: the staff app's ready message, no code) |
 | `guest_ready` | Guest | pickup_point, code | — (retired valet WhatsApp flow only; not needed for the app pilot) |
 | `guest_accepted` | Guest | — | — |

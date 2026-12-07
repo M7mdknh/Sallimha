@@ -171,7 +171,7 @@ test("customer WhatsApp down: staff keep working in the app; nothing stale is se
   // nothing that is no longer true went out (they end as obsolete instead).
   await expect.poll(() => queuedMessages("OUT 9100"), { timeout: 360_000, intervals: [5_000] }).toBe(0);
   await customerThread(page, "+966501230991"); // re-read the conversation now that nothing is queued
-  await expect(log).not.toContainText(/مركبتك جاهزة|أهلاً بك في سلّمها|تم ركن مركبتك|جارٍ إحضار مركبتك/);
+  await expect(log).not.toContainText(/مركبتك جاهزة|استلمنا مركبتك ونقوم بركنها|تم ركن مركبتك|جارٍ إحضار مركبتك/);
 });
 
 test("whole-system outage: an admin records the window and reconciles an offline intake and handover", async (

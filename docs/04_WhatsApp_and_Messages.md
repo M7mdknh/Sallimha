@@ -48,9 +48,10 @@ Arabic is default. Preserve the guest's selected language; English is supported.
 
 | Trigger | Arabic | English |
 |---|---|---|
-| Registered | أهلاً بك في سلّمها. تذكرة مركبتك رقم {ticket} لدى {venue}. سنخبرك عند اكتمال الركن. اطلب مركبتك من هنا عندما تستعد للمغادرة. | Welcome to Sallimha. Your vehicle ticket is {ticket} at {venue}. We will confirm when parking is complete. Request your car here when you are ready to leave. |
+| Registered (button: Request my car) | استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم {ticket} لدى {venue}. سنرسل لك صورتها عند اكتمال الركن. عندما تستعد للمغادرة اطلب مركبتك من هنا. | We have received your car and are parking it now. Your ticket is {ticket} at {venue}. We will send you a photo when it is parked. When you are ready to leave, request your car here. |
 | Request button | اطلب سيارتي | Request my car |
-| Parked | تم ركن مركبتك. تذكرتك {ticket}. | Your car is parked. Ticket {ticket}. |
+| Parked, with the car's first drop-off photo (button: Request my car; ADR-0016) | تم ركن مركبتك، وهذه صورتها. تذكرتك {ticket}. عندما تستعد للمغادرة اضغط «اطلب سيارتي». | Your car is parked; here is its photo. Ticket {ticket}. When you are ready to leave, tap “Request my car”. |
+| Parked, no photo to send (button: Request my car) | تم ركن مركبتك. تذكرتك {ticket}. عندما تستعد للمغادرة اضغط «اطلب سيارتي». | Your car is parked. Ticket {ticket}. When you are ready to leave, tap “Request my car”. |
 | Early request | استلمنا طلبك. يجري استكمال ركن المركبة، وسنتابع طلب الإحضار فور جاهزيتها. | Request received. Parking is still being completed. Retrieval will proceed as soon as the vehicle is ready. |
 | Queued | استلمنا طلبك لتذكرة {ticket}. طلبك في الانتظار، وسنخبرك عند بدء الإحضار. | Request received for ticket {ticket}. You are in the queue. We will notify you when retrieval starts. |
 | Accepted | جارٍ إحضار مركبتك. سنخبرك عند وصولها إلى نقطة التسليم. | Your car is being retrieved. We will notify you when it reaches the pickup point. |
