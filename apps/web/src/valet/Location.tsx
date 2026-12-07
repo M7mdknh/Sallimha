@@ -1,4 +1,4 @@
-import { type FormEvent, lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { type FormEvent, lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import { api, type Schemas, type ValetWork } from "../api/client";
 import { Icon } from "../components/Icon";
@@ -33,21 +33,45 @@ export type Pin = LatLng & { source: "gps" | "pin"; accuracy: number | null; dev
 type Fix = { status: "idle" | "locating" | "denied" | "unavailable" | "insecure" }
   | { status: "found"; lat: number; lng: number; accuracy: number; at: number; stale: boolean };
 
-/** Browser geolocation only (no Geolocation API). Asked when the valet taps, beside the car; never in the background. */
+/** Browser geolocation only (no Geolocation API). `locate` asks once, when the valet taps. `watch` follows the phone
+ *  while the parking form is open (ADR-0016) and `stop` ends it; nothing is watched once the form closes. */
 function useCurrentPosition() {
   const [fix, setFix] = useState<Fix>({ status: "idle" });
+  const watchId = useRef<number | null>(null);
+  const found = useCallback((p: GeolocationPosition) => setFix({ status: "found", lat: p.coords.latitude,
+    lng: p.coords.longitude, accuracy: p.coords.accuracy, at: p.timestamp,
+    // Staleness is judged once, when the position arrives: a pin accepted then never turns "old" on screen later.
+    stale: Date.now() - p.timestamp > STALE_MS }), []);
+  const usable = useCallback(() => {
+    if (!window.isSecureContext) { setFix({ status: "insecure" }); return false; }
+    if (!("geolocation" in navigator)) { setFix({ status: "unavailable" }); return false; }
+    return true;
+  }, []);
   const locate = useCallback(() => {
-    if (!window.isSecureContext) return setFix({ status: "insecure" });
-    if (!("geolocation" in navigator)) return setFix({ status: "unavailable" });
+    if (!usable()) return;
     setFix({ status: "locating" });
-    navigator.geolocation.getCurrentPosition(
-      // Staleness is judged once, when the position arrives: a pin accepted then never turns "old" on screen later.
-      (p) => setFix({ status: "found", lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy,
-        at: p.timestamp, stale: Date.now() - p.timestamp > STALE_MS }),
+    navigator.geolocation.getCurrentPosition(found,
       (err) => setFix({ status: err.code === err.PERMISSION_DENIED ? "denied" : "unavailable" }),
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 });
+  }, [found, usable]);
+  const stop = useCallback(() => {
+    if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current);
+    watchId.current = null;
   }, []);
-  return { fix, locate };
+  const watch = useCallback(() => {
+    if (watchId.current !== null || !usable()) return;
+    setFix((f) => (f.status === "found" ? f : { status: "locating" }));
+    watchId.current = navigator.geolocation.watchPosition(found,
+      // A refusal ends the watch; a slow or lost signal keeps the last reading and keeps watching.
+      (err) => {
+        if (err.code === err.PERMISSION_DENIED) { stop(); setFix({ status: "denied" }); }
+        else setFix((f) => (f.status === "found" ? f : { status: "unavailable" }));
+      },
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 });
+  }, [found, stop, usable]);
+  const forget = useCallback(() => setFix({ status: "idle" }), []);
+  useEffect(() => stop, [stop]);
+  return { fix, locate, watch, stop, forget };
 }
 
 function fixQuality(fix: Fix): "good" | "approximate" | "too_coarse" | "stale" | null {
@@ -105,16 +129,52 @@ export function LocationPicker({ work, submitLabel, busy, onSubmit }: { work: Va
   const [note, setNote] = useState("");
   const [hook, setHook] = useState("");
   const [pin, setPin] = useState<Pin | null>(null);
+  // ADR-0016: the pin follows the phone until the valet places it, clears it, or taps Parked.
+  const [auto, setAuto] = useState(true);
   const [problem, setProblem] = useState("");
-  const { fix, locate } = useCurrentPosition();
+  const { fix, locate, watch, stop, forget } = useCurrentPosition();
   const quality = fixQuality(fix);
 
   useEffect(() => {
-    if (fix.status === "found" && (quality === "good" || quality === "approximate")) {
+    if (auto && fix.status === "found" && (quality === "good" || quality === "approximate")) {
       setPin({ lat: fix.lat, lng: fix.lng, source: "gps", accuracy: Math.round(fix.accuracy * 10) / 10,
         deviceAt: new Date(fix.at).toISOString() });
     }
-  }, [fix, quality]);
+  }, [fix, quality, auto]);
+
+  // Watch while the form is open and the page is visible. A phone that slept (screen locked while driving) may hold
+  // a reading from where parking started, so an automatic pin is dropped when the page is hidden and taken again
+  // from new readings when it returns; a pin the valet placed is kept.
+  useEffect(() => {
+    if (!auto) return undefined;
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        stop();
+        forget();
+        setPin((p) => (p?.source === "gps" ? null : p));
+      } else {
+        watch();
+      }
+    };
+    if (document.visibilityState !== "hidden") watch();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { document.removeEventListener("visibilitychange", onVisibility); stop(); };
+  }, [auto, watch, stop, forget]);
+
+  function placeByHand(p: LatLng) {
+    setAuto(false);
+    setPin({ ...p, source: "pin", accuracy: null, deviceAt: null });
+  }
+
+  function clearPin() {
+    setAuto(false);
+    setPin(null);
+  }
+
+  function locateAgain() {
+    setAuto(true);
+    locate();
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -162,18 +222,19 @@ export function LocationPicker({ work, submitLabel, busy, onSubmit }: { work: Va
             {pin.source === "gps"
               ? <>{(pin.accuracy ?? 0) > GOOD_M ? t("pinApproximate") : t("pinFromDevice")} <Id>±{Math.round(pin.accuracy ?? 0)} m</Id></>
               : t("pinPlaced")}
-            <button type="button" className="btn btn-quiet" onClick={() => setPin(null)}
+            <button type="button" className="btn btn-quiet" onClick={clearPin}
               aria-label={`${t("pinClear")}: ${t("pinPlaced")}`}>{t("pinClear")}</button>
           </p>
         ) : (
           <p className="pin-state muted"><Icon name="pin" size={18} /> {t("pinNone")}</p>
         )}
         {fixText ? <p className="field-hint is-warning" role="status">{fixText}</p> : null}
-        <button type="button" className="btn btn-secondary" onClick={locate} disabled={fix.status === "locating"}>
+        {auto && pin?.source === "gps" ? <p className="field-hint">{t("pinFollows")}</p> : null}
+        <button type="button" className="btn btn-secondary" onClick={locateAgain} disabled={fix.status === "locating"}>
           <Icon name="pin" /> {fix.status === "found" || pin ? t("locateAgain") : t("useMyLocation")}
         </button>
         <MapBlock centre={work.venue?.centre ?? null} pin={pin} label={t("parkTitle")}
-          onPin={(p) => setPin({ ...p, source: "pin", accuracy: null, deviceAt: null })} />
+          onPin={placeByHand} />
       </div>
 
       <label className="field hook-field"><span>{t("hookField")}</span>

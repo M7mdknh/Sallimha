@@ -3,8 +3,8 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import {
-  cameraPhoto, CAMRY, customerRequests, enterCar, loginAs, loginValet, openTicket, parkHere, PHONE, pickCar, takeFromList, taskStep,
-  VALETS,
+  cameraPhoto, CAMRY, customerRequests, customerThread, enterCar, loginAs, loginValet, openTicket, parkHere, PHONE, pickCar,
+  takeFromList, taskStep, VALETS,
 } from "./helpers";
 
 async function valetDevice(browser: Browser, lang: "ar" | "en", geo?: { latitude: number; longitude: number; accuracy: number }) {
@@ -92,8 +92,8 @@ test("a Latin plate keeps its order in English; a possible duplicate is caught; 
     const ticket = (await flow.locator(".ticket-no").textContent())!.trim();
     await photosAndStart(sara.page);
 
-    await flow.getByRole("button", { name: /Use my location/ }).click();
-    await expect(flow.getByText(/too approximate/)).toBeVisible(); // ±400 m is never saved
+    // Located without a tap since ADR-0016; ±400 m is still never saved.
+    await expect(flow.getByText(/too approximate/)).toBeVisible();
     await expect(flow.getByTestId("pin-block")).toHaveAttribute("data-pin", "none");
     await sara.context.setGeolocation({ latitude: 24.764712, longitude: 46.640312, accuracy: 12 });
     await flow.getByRole("button", { name: /Locate me again/ }).click();
@@ -179,6 +179,86 @@ test("a failed customer ticket is one supervisor issue with resend; the valet se
   await valet.context.close();
 });
 
+
+/** The page as the phone reports it when the screen locks or the valet switches app, and back. */
+const setVisible = (page: Page, visible: boolean) => page.evaluate((v) => {
+  Object.defineProperty(document, "visibilityState", { value: v ? "visible" : "hidden", configurable: true });
+  Object.defineProperty(document, "hidden", { value: !v, configurable: true });
+  document.dispatchEvent(new Event("visibilitychange"));
+}, visible);
+
+test("the parking pin follows the valet's phone without a tap; the customer gets the photo and the button (SIMULATED)",
+  async ({ browser, page }, info) => {
+    test.skip(info.project.name !== "desktop", "explicit device sizes");
+    test.setTimeout(180_000);
+    const valet = await valetDevice(browser, "ar", { latitude: 24.7136, longitude: 46.6753, accuracy: 10 });
+    await loginValet(valet.page, "majed");
+    await valet.page.getByRole("link", { name: "تسجيل سيارة" }).click();
+    const flow = valet.page.getByTestId("register");
+    await enterCar(flow, "0501239885", "PIN 1600 كامري");
+    await flow.getByRole("button", { name: "إرسال التذكرة" }).click();
+    await expect(flow).toHaveAttribute("data-step", "photos");
+    await photosAndStart(valet.page);
+
+    // ADR-0016: no tap. The pin follows the phone while the parking form is open.
+    const pin = flow.getByTestId("pin-block");
+    await expect(pin).toHaveAttribute("data-pin", "gps");
+    await expect(pin).toContainText("±10 m");
+    await valet.context.setGeolocation({ latitude: 24.71372, longitude: 46.67541, accuracy: 7 });
+    await expect(pin).toContainText("±7 m");
+    // A phone that slept (screen locked while driving) drops the old reading and takes a new one on return.
+    await setVisible(valet.page, false);
+    await expect(pin).toHaveAttribute("data-pin", "none");
+    await setVisible(valet.page, true);
+    await expect(pin).toHaveAttribute("data-pin", "gps");
+    // Clear is the valet's choice: new readings do not pin again until Locate again.
+    await pin.getByRole("button", { name: "إزالة" }).click();
+    await valet.context.setGeolocation({ latitude: 24.71375, longitude: 46.67545, accuracy: 6 });
+    await valet.page.waitForTimeout(1_500);
+    await expect(pin).toHaveAttribute("data-pin", "none");
+    await pin.getByRole("button", { name: /حدّد موقعي مرة أخرى|استخدم موقعي/ }).click();
+    await expect(pin).toContainText("±6 m");
+
+    const parked = valet.page.waitForRequest((r) => /\/api\/valet\/tickets\/\d+\/park$/.test(r.url()));
+    await parkHere(flow, { zone: "A", spot: "16", hook: "176" });
+    const body = (await parked).postDataJSON();
+    expect(body).toMatchObject({ location_source: "gps", lat: 24.71375, lng: 46.67545, accuracy_m: 6 });
+    await expect(valet.page.getByTestId("parked-done")).toBeVisible();
+    await valet.context.close();
+
+    // The customer's thread: "we've received your car", then the parked message with the car photo and the button.
+    await loginAs(page, "supervisor");
+    await customerThread(page, "+966501239885");
+    const log = page.getByRole("log");
+    await expect(log.locator(".bubble-out").first()).toContainText("استلمنا مركبتك ونقوم بركنها");
+    const photoMessage = log.locator(".bubble-out").filter({ hasText: "تم ركن مركبتك، وهذه صورتها" });
+    await expect(photoMessage).toBeVisible({ timeout: 30_000 });
+    const photo = photoMessage.getByRole("img", { name: "صورة المركبة" });
+    await expect(photo).toBeVisible();
+    expect(await photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await photoMessage.getByRole("button", { name: "اطلب سيارتي" }).click();
+    await expect(log.locator(".bubble-out").last()).toContainText(/استلمنا طلبك/, { timeout: 30_000 });
+  });
+
+test("with location refused, Parked still saves the place without a pin (SIMULATED)", async ({ browser }, info) => {
+  test.skip(info.project.name !== "desktop", "explicit device sizes");
+  test.setTimeout(150_000);
+  const valet = await valetDevice(browser, "en");
+  await loginValet(valet.page, "sara");
+  await valet.page.getByRole("link", { name: "Register car" }).click();
+  const flow = valet.page.getByTestId("register");
+  await enterCar(flow, "0501239886", "NOP 1601 Camry");
+  await flow.getByRole("button", { name: "Send ticket" }).click();
+  await expect(flow).toHaveAttribute("data-step", "photos");
+  await photosAndStart(valet.page);
+  await expect(flow.getByText(/permission is off/i)).toBeVisible(); // asked on its own, refused by this browser
+  await expect(flow.getByTestId("pin-block")).toHaveAttribute("data-pin", "none");
+  const parked = valet.page.waitForRequest((r) => /\/api\/valet\/tickets\/\d+\/park$/.test(r.url()));
+  await parkHere(flow, { zone: "B", spot: "3", hook: "177" });
+  expect((await parked).postDataJSON()).toMatchObject({ location_source: "" });
+  await expect(valet.page.getByTestId("parked-done")).toBeVisible();
+  await valet.context.close();
+});
 
 test("a screen that fails to download shows a retry instead of a blank page", async ({ browser }, info) => {
   test.skip(info.project.name !== "desktop", "explicit device sizes");
