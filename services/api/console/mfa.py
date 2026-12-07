@@ -10,7 +10,7 @@ from django.db import transaction
 from core.crypto import decrypt_text, encrypt_text
 from ops.models import Staff
 
-ISSUER = "Sallimha"
+ISSUER = "Sallimhum"  # the name authenticator apps show (renamed 7 Dec 2026; existing codes are unaffected)
 
 
 def _totp(staff) -> pyotp.TOTP:

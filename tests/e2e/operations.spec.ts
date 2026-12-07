@@ -130,7 +130,7 @@ test("a customer's help message reaches the team, and Contact customer opens the
   await panel.getByRole("button", { name: "تواصل مع العميل" }).click();
   await expect(panel.locator(".contact-open")).toContainText(guestE164);
   await expect(panel.locator(".contact-open a[href^='tel:']").first()).toHaveAttribute("href", `tel:${guestE164}`);
-  await expect(panel.locator(".contact-open")).toContainText(/خارج سلّمها/);
+  await expect(panel.locator(".contact-open")).toContainText(/خارج سلّمهم/);
 });
 
 test("customer WhatsApp down: staff keep working in the app; nothing stale is sent when it returns", async (

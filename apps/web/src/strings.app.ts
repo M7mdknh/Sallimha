@@ -3,7 +3,7 @@
 
 export const arApp = {
   // --- sign-in and account setup ---
-  signInTitleApp: "دخول فريق سلّمها",
+  signInTitleApp: "دخول فريق سلّمهم",
   signInHintApp: "برقم جوالك وكلمة المرور.",
   identifier: "رقم الجوال أو اسم المستخدم",
   firstTime: "أول دخول أو نسيت كلمة المرور؟",
@@ -301,8 +301,8 @@ export const arApp = {
   contactOpened: "رقم العميل",
   contactCall: "اتصال",
   contactWhatsApp: "واتساب",
-  contactNote: "التواصل يتم من جهازك خارج سلّمها. يُسجَّل هنا فقط أنك فتحت الرقم.",
-  customerMessages: "رسائل العميل (محفوظة في سلّمها)",
+  contactNote: "التواصل يتم من جهازك خارج سلّمهم. يُسجَّل هنا فقط أنك فتحت الرقم.",
+  customerMessages: "رسائل العميل (محفوظة في سلّمهم)",
   nothingToDo: "لا إجراء مطلوب منك الآن. الفاليه يتابع المهمة.",
   // --- team ---
   teamTonight: "فريق العملية",
@@ -373,7 +373,7 @@ export const arApp = {
 export type AppKey = keyof typeof arApp;
 
 export const enApp: Record<AppKey, string> = {
-  signInTitleApp: "Sallimha team sign-in",
+  signInTitleApp: "Sallimhum team sign-in",
   signInHintApp: "With your mobile number and password.",
   identifier: "Mobile number or username",
   firstTime: "First time, or forgot your password?",
@@ -664,8 +664,8 @@ export const enApp: Record<AppKey, string> = {
   contactOpened: "Customer's number",
   contactCall: "Call",
   contactWhatsApp: "WhatsApp",
-  contactNote: "The contact happens on your own device, outside Sallimha. Only the fact that you opened the number is recorded here.",
-  customerMessages: "Customer's messages (stored in Sallimha)",
+  contactNote: "The contact happens on your own device, outside Sallimhum. Only the fact that you opened the number is recorded here.",
+  customerMessages: "Customer's messages (stored in Sallimhum)",
   nothingToDo: "Nothing for you to do right now. The valet is on it.",
   teamTonight: "Operation team",
   onShift: "On shift",

@@ -80,7 +80,7 @@ export function Login({ onSignedIn }: { onSignedIn: () => void }) {
   return (
     <main className="login">
       <div className="login-card">
-        <img className="login-logo" src="/brand/assets/logo-bilingual.svg" alt="سلّمها Sallimha" width={260} height={78} />
+        <img className="login-logo" src="/brand/assets/sallimhum-logo.webp" alt="سلّمهم — Sallimhum Valet Parking" width={180} height={188} />
         {mode === "setup" ? (
           <Setup onBack={() => setMode("signin")} onDone={(name) => {
             setMode("signin"); setUsername(name); setPassword(""); setNotice(t("setupDone"));

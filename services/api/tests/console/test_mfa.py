@@ -96,3 +96,11 @@ def test_manager_session_without_mfa_is_refused(world):
 def test_supervisor_signs_in_without_mfa(world):
     onboard(world.admin, "Sup", "+966551110005", Role.SUPERVISOR, PASSWORD, username="sup8")
     assert _login(APIClient(), "sup8").json()["ok"] is True
+
+
+def test_authenticator_apps_show_the_new_name(world):
+    """Renamed to سلّمهم / Sallimhum on 7 Dec 2026: new enrolments are labelled with it (existing codes keep working)."""
+    from console import mfa
+
+    mfa.issue_secret(world.admin)
+    assert "issuer=Sallimhum" in mfa.provisioning_uri(world.admin)

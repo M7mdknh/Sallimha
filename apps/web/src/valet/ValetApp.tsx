@@ -45,7 +45,7 @@ export function ValetApp({ me }: { me: Me }) {
     <div className="valet-app">
       <header className="valet-bar">
         <span className="brand">
-          <img src="/brand/assets/mark-on-plum.svg" alt="" width={28} height={28} />
+          <img src="/brand/assets/sallimhum-mark-64.png" alt="" width={28} height={28} />
           <span className="brand-name">{me.name}</span>
         </span>
         <span className={`conn conn-${connection}`} role="status" data-testid="connection">

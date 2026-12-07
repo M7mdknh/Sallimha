@@ -220,7 +220,7 @@ test("the parking pin follows the valet's phone without a tap; the customer gets
     await expect(pin).toContainText("±6 m");
 
     const parked = valet.page.waitForRequest((r) => /\/api\/valet\/tickets\/\d+\/park$/.test(r.url()));
-    await parkHere(flow, { zone: "A", spot: "16", hook: "176" });
+    await parkHere(flow, { zone: "A", spot: "16", hook: "186" });
     const body = (await parked).postDataJSON();
     expect(body).toMatchObject({ location_source: "gps", lat: 24.71375, lng: 46.67545, accuracy_m: 6 });
     await expect(valet.page.getByTestId("parked-done")).toBeVisible();
@@ -254,7 +254,7 @@ test("with location refused, Parked still saves the place without a pin (SIMULAT
   await expect(flow.getByText(/permission is off/i)).toBeVisible(); // asked on its own, refused by this browser
   await expect(flow.getByTestId("pin-block")).toHaveAttribute("data-pin", "none");
   const parked = valet.page.waitForRequest((r) => /\/api\/valet\/tickets\/\d+\/park$/.test(r.url()));
-  await parkHere(flow, { zone: "B", spot: "3", hook: "177" });
+  await parkHere(flow, { zone: "B", spot: "3", hook: "187" });
   expect((await parked).postDataJSON()).toMatchObject({ location_source: "" });
   await expect(valet.page.getByTestId("parked-done")).toBeVisible();
   await valet.context.close();

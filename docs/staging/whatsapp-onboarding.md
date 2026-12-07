@@ -25,7 +25,7 @@ Limits that apply while testing: a new, unverified portfolio may start **250** b
 | # | Step | Notes |
 |---|---|---|
 | B1 | **Business verification** of the portfolio (legal documents of the Saudi entity) | Raises the limit to **2,000** per 24 h and allows up to 20 numbers; later tiers (10,000, 100,000, unlimited) scale automatically with volume and quality |
-| B2 | **Production number** (dedicated, not on the WhatsApp app), registered with a two-step PIN; **display name** "Sallimha / سلّمها" approved | Separate from the staging number |
+| B2 | **Production number** (dedicated, not on the WhatsApp app), registered with a two-step PIN; **display name** "Sallimhum / سلّمهم" approved (renamed 7 Dec 2026) | Separate from the staging number |
 | B3 | **Payment method** on the WABA (owner adds it in Meta Business Manager) | Meta charges per message since 1 July 2025; rates differ by recipient country (Saudi Arabia has its own rates). Per Meta's pricing page, service messages are charged beyond 1,000 free per number per month and utility templates sent inside an open window are charged from 1 October 2026 — confirm the current Saudi rate card before go-live |
 | B4 | Templates approved in the **production** WABA (approvals do not carry over from a separate staging WABA) | Same list as section C |
 | B5 | Quality rating and messaging-limit monitoring (Meta Business Manager) | Add to the on-call checklist |

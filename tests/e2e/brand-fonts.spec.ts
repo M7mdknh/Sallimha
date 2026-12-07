@@ -8,7 +8,7 @@ test("Arabic is the default and all four brand faces load without overflow", asy
   const faces = await page.evaluate(async () => {
     for (const spec of ['400 16px "Noto Sans Arabic"', '700 16px "Noto Sans Arabic"', '400 16px "Noto Sans"',
       '700 16px "Noto Sans"']) {
-      await document.fonts.load(spec, "سلّمها Sallimha");
+      await document.fonts.load(spec, "سلّمهم Sallimhum");
     }
     return [...document.fonts].map((f) => `${f.family}|${f.weight}|${f.status}`).sort();
   });
