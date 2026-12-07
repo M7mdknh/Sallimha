@@ -2,10 +2,10 @@ import { useLang, type Lang } from "./i18n";
 import { arApp, enApp } from "./strings.app";
 
 const ar = {
-  appName: "سلّمها",
+  appName: "سلّمهم",
   signIn: "دخول",
   signingIn: "جارٍ الدخول…",
-  signInTitle: "دخول فريق سلّمها",
+  signInTitle: "دخول فريق سلّمهم",
   signInHint: "برقم جوالك وكلمة المرور.",
   username: "اسم المستخدم",
   password: "كلمة المرور",
@@ -423,10 +423,10 @@ const ar = {
 export type StringKey = keyof typeof ar;
 
 const en: Record<StringKey, string> = {
-  appName: "Sallimha",
+  appName: "Sallimhum",
   signIn: "Sign in",
   signingIn: "Signing in…",
-  signInTitle: "Sallimha team sign-in",
+  signInTitle: "Sallimhum team sign-in",
   signInHint: "With your mobile number and password.",
   username: "Username",
   password: "Password",

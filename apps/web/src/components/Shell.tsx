@@ -32,7 +32,7 @@ export function Shell({ me, eventId, children }: { me: Me; eventId?: number; chi
     <div className="app">
       <header className="topbar">
         <a href="/" className="brand" onClick={(e) => { e.preventDefault(); navigate("/"); }}>
-          <img src="/brand/assets/mark-on-plum.svg" alt="" width={32} height={32} />
+          <img src="/brand/assets/sallimhum-mark-64.png" alt="" width={32} height={32} />
           <span className="brand-name">{t("appName")}</span>
         </a>
         <nav className="nav" aria-label={t("mainNav")}>
