@@ -51,5 +51,7 @@ def register() -> None:
     hooks.register("guest.ready", relevant=_code_still_valid)
     hooks.register("guest.car_ready", relevant=lambda row: _ticket_in(Ticket.State.READY)(row) and
                    bool(row.binding_id) and row.binding.revoked_at is None)  # ADR-0014: never for a delivered car
-    hooks.register("guest.parked", relevant=_ticket_in(Ticket.State.PARKED))
+    # Never to a number corrected while the message waited: it carries the car's photo (ADR-0016).
+    hooks.register("guest.parked", relevant=lambda row: _ticket_in(Ticket.State.PARKED)(row) and
+                   bool(row.binding_id) and row.binding.revoked_at is None)
     hooks.register("guest.ticket", relevant=_binding_active)

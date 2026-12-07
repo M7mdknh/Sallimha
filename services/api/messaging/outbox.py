@@ -104,8 +104,37 @@ def _resolve_params(row: MessageOutbox) -> dict:
     return params
 
 
+# Images Meta accepts as a header (JPEG or PNG, 5 MB; read 2026-12-07, to be confirmed on staging). The app's own photos
+# are JPEGs well under that; anything else is sent as the text version rather than refused by the provider.
+HEADER_IMAGE_TYPES = {"image/jpeg", "image/png"}
+HEADER_IMAGE_MAX_BYTES = 5 * 1024 * 1024
+TEXT_VERSION = {"guest.parked_photo": "guest.parked"}
+
+
+def _header_image(photo_id) -> tuple[bytes, str] | None:
+    """The photo's bytes, or None when it was deleted, cannot be read or would be refused. Never logs its content."""
+    from ops.models import Media
+    from ops.services.media import read_private
+
+    photo = Media.objects.filter(pk=photo_id, deleted_at__isnull=True).first()
+    if photo is None or photo.content_type not in HEADER_IMAGE_TYPES or photo.size > HEADER_IMAGE_MAX_BYTES:
+        return None
+    try:
+        return read_private(photo.storage_key), photo.content_type
+    except Exception:  # noqa: BLE001 - a missing file is sent as the text version, never as a dead message
+        log.warning("outbox photo %s unreadable; sending the text version", photo_id)
+        return None
+
+
 def render(row: MessageOutbox, now) -> OutboundPayload:
-    params = isolate_identifiers(_resolve_params(row))
+    raw = _resolve_params(row)
+    photo_id = raw.pop("__photo_id", None)
+    template, image = row.template, None
+    if template in TEXT_VERSION:
+        image = _header_image(photo_id) if photo_id is not None else None
+        if image is None:
+            template = TEXT_VERSION[template]
+    params = isolate_identifiers(raw)
     if row.staff_id:
         to_phone = row.staff.phone_e164
     elif row.binding_id:
@@ -114,9 +143,9 @@ def render(row: MessageOutbox, now) -> OutboundPayload:
         to_phone = decrypt_text(row.to_phone_enc)
     buttons = [(b[0], button_title(b[1], row.language, b[2] if len(b) > 2 else None)) for b in row.buttons]
     return OutboundPayload(
-        outbox_id=row.id, to_phone=to_phone, mode=choose_mode(row, now), template=row.template,
-        language=row.language, text=render_text(row.template, row.language, params, _overrides(row)), params=params,
-        buttons=buttons,
+        outbox_id=row.id, to_phone=to_phone, mode=choose_mode(row, now), template=template,
+        language=row.language, text=render_text(template, row.language, params, _overrides(row)), params=params,
+        buttons=buttons, image=image[0] if image else None, image_type=image[1] if image else "",
     )
 
 

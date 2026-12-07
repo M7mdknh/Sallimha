@@ -24,6 +24,8 @@ class OutboundPayload:
     text: str
     params: dict = field(default_factory=dict)
     buttons: list[tuple[str, str]] = field(default_factory=list)  # (payload, title)
+    image: bytes | None = None  # the image header of a photo template (ADR-0016); read from private storage at send
+    image_type: str = ""
 
 
 @dataclass(frozen=True)

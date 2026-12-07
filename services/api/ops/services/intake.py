@@ -122,6 +122,19 @@ def send_ticket(ticket, binding, now=None) -> None:
                    now=now)
 
 
+def send_parked(ticket, binding, now=None) -> None:
+    """"Your car is parked" with the Request my car button and, when there is one, the car's first drop-off photo
+    (ADR-0016). The photo is read only when the message is sent, so a photo deleted meanwhile is never sent."""
+    params = {"ticket": f"#{ticket.display_number:03d}"}
+    photo = Media.objects.filter(ticket=ticket, kind=Media.Kind.INTAKE, deleted_at__isnull=True).order_by("id").first()
+    if photo is not None:
+        params["__photo_id"] = photo.id
+    token = tokens.issue("guest_request", ticket=ticket, binding=binding)
+    outbox.enqueue("guest.parked", binding=binding, ticket=ticket,
+                   template="guest.parked_photo" if photo is not None else "guest.parked", params=params,
+                   buttons=[(token, "request_car")], dedupe_key=f"guest.parked:{ticket.id}", now=now)
+
+
 def confirm_guest_phone(valet, ticket, e164: str, language: str = "ar", now=None) -> GuestBinding:
     now = now or timezone.now()
     with transaction.atomic():
@@ -414,9 +427,7 @@ def complete_parking(valet, ticket, hook_number: int, key_station=None, now=None
                 state=RetrievalRequest.State.QUEUED, eligible_at=now)
             binding = ticket.bindings.filter(revoked_at__isnull=True).first()
             if binding is not None:
-                outbox.enqueue("guest.parked", binding=binding, ticket=ticket, template="guest.parked",
-                               params={"ticket": f"#{ticket.display_number:03d}"},
-                               dedupe_key=f"guest.parked:{ticket.id}", now=now)
+                send_parked(ticket, binding, now)
             _audit("ticket.parked", valet, ticket, hook=int(hook_number), zone=ticket.location_zone.code)
     except IntegrityError as exc:
         raise DomainError("hook_occupied") from exc
