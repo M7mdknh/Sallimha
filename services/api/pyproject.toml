@@ -28,6 +28,13 @@ dev = [
 [tool.uv]
 package = false
 
+# Vercel (ADR-0017; docs/staging/vercel-cloudflare.md). The Vercel project's Root Directory is services/api.
+[tool.vercel]
+entrypoint = "sallimha.wsgi:application"
+
+[tool.vercel.scripts]
+build = "sh ../../scripts/vercel-build.sh"
+
 [tool.vulture]
 # Dead-code report for the review. Django and DRF call much of the code by name (views, serializers, signals,
 # migrations, management commands), so the default here only reports names unused with high confidence.

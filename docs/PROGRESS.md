@@ -2,6 +2,39 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-08 — Low-cost staging on Vercel, Neon and Cloudflare (ADR-0017)
+- **Owner's choice:** Vercel, at the lowest cost. MongoDB was replaced by Neon's free PostgreSQL: the app's
+  row locks, constraints and audit trigger need a transactional PostgreSQL database (CLAUDE.md), so MongoDB would
+  be a rewrite. Cloudflare provides DNS, R2 for the private photos, and a Cron Trigger.
+- **Worker without a long-running process** (`WORKER_MODE=request`):
+  - A request that queued work runs one worker pass before it responds, plus one follow-up pass when that pass
+    queued a reply. A customer's **Request my car** tap is therefore handled, and its reply sent, within the webhook
+    request.
+  - A Cloudflare Worker calls `POST /internal/worker-tick` every minute with a shared secret, for deadlines, alerts
+    and retries. Without the secret the address answers 404.
+  - The default (`process`, the long-running worker) is unchanged.
+- **Settings:**
+  - `WORKER_TICK_SECRET`: 32+ characters, required in request mode outside local.
+  - `WORKER_HEARTBEAT_STALE_SECONDS`: 150 with the tick.
+  - `DATABASE_POOLED`: no server-side cursors through Neon's pooler.
+  - The release shown by `/healthz` falls back to Vercel's commit.
+- **Vercel build** (`scripts/vercel-build.sh`): builds the production staff app into `services/api/console_dist`,
+  and runs migrations on production deployments only, through the direct database URL.
+- **Guide:** docs/staging/vercel-cloudflare.md, step by step, with every key's source and where it goes.
+- **Checks:**
+  - Backend: 914 passed (26 new).
+  - Cloudflare Worker: 4 passed.
+  - Browser suite: 63 passed, 33 skipped by design, 0 failed.
+  - Lint, contract and dead code: clean.
+  - WhatsApp results are SIMULATED.
+- **NOT RUN / BLOCKED until the first deploy:**
+  - the Vercel build itself;
+  - the console served from the function;
+  - `TRUSTED_PROXY_COUNT=1` behind Vercel;
+  - R2 without the encryption header;
+  - Neon's variable names and free compute allowance against the per-minute tick;
+  - every real WhatsApp check.
+
 ## 2026-12-07 — Parked photo message, automatic pin, new name and logo (ADR-0016)
 - **Customer WhatsApp messages:**
   - The first message now says "we have received your car and are parking it" and keeps **Request my car**.
