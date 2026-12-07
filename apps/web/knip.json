@@ -1,0 +1,16 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "scripts/*.mjs"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "scripts/*.mjs"
+  ],
+  "ignore": [
+    "src/api/schema.ts"
+  ],
+  "ignoreDependencies": [
+    "google.maps"
+  ]
+}
