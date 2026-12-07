@@ -2,6 +2,34 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-07 — Parked photo message, automatic pin, new name and logo (ADR-0016)
+- **Customer WhatsApp messages:**
+  - The first message now says "we have received your car and are parking it" and keeps **Request my car**.
+  - When the car is parked, the customer gets "your car is parked" with the car's first drop-off photo and the
+    **Request my car** button.
+  - With no photo, the text version is sent with the button.
+  - The photo is uploaded to Meta privately and sent by id, never as a public link.
+  - The message is not sent to a number corrected meanwhile.
+  - New template: `guest_parked_photo`, with an IMAGE header.
+- **Parking pin:** follows the valet's phone while the parking form is open. It is dropped when the page is hidden.
+  Placing or removing the pin stops the automatic updates. **Parked** never waits for a position.
+- **Name and logo:** سلّمهم / Sallimhum — Valet Parking. The owner's logo is used on the sign-in card, the emblem in
+  the headers and as the tab icon, and the authenticator label is updated.
+- **Checks:**
+  - Backend: 888 passed (20 new tests), then the MFA label test.
+  - Lint, contract and dead code: clean.
+  - Browser suite (desktop and mobile, with the rename): 63 passed, 33 skipped by design, 0 failed.
+  - Two earlier full runs failed:
+    - In the first, a new test reused key hook 177, which another test needed; fixed by moving it to an unused
+      hook.
+    - In the second, the build was rebuilt while the tests were running; not a code problem.
+  - Every WhatsApp result is SIMULATED.
+- **BLOCKED until staging:**
+  - approval of the photo template and the template's image-header shape;
+  - how the photo and the button display on real phones;
+  - how often iPhone and Android deliver position updates to a web page, and whether the permission prompt
+    appears once.
+
 ## 2026-11-19 to 21 — Engineering review of the whole repository and production readiness
 Branch `review/engineering-2026-11-19` (local; nothing pushed or deployed; CI NOT RUN until pushed). Ledger,
 findings and fixes: [engineering-review/progress.md](engineering-review/progress.md); production setup:
