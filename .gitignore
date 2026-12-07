@@ -41,3 +41,7 @@ media/
 
 # Generated brand copy for the web console
 apps/web/public/brand/
+
+# Vercel build output (scripts/vercel-build.sh)
+services/api/console_dist/
+.vercel/

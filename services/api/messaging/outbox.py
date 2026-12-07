@@ -5,11 +5,12 @@ import time
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import connection, transaction
+from django.db import transaction
 from django.utils import timezone
 
 from core.context import correlated
 from core.crypto import decrypt_text, encrypt_text, keyed_hash
+from core.wake import wake
 from core.worker import STOP
 from messaging import hooks
 from messaging.catalogue import button_title, isolate_identifiers, render_text
@@ -36,8 +37,7 @@ SERVICE_WINDOW = timedelta(hours=24)
 
 
 def _notify_worker() -> None:
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT pg_notify('sallimha_work', 'outbox')")
+    wake("outbox")
 
 
 def enqueue(kind: str, *, staff=None, binding=None, to_phone: str | None = None, template: str, params: dict,

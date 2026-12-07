@@ -1,11 +1,12 @@
 """Guest retrieval requests, withdrawal and phone correction (docs/01 §4, docs/02, ADR-0005 C2)."""
 
-from django.db import IntegrityError, connection, transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.audit import audit
 from core.context import staff_channel
 from core.errors import DomainError
+from core.wake import wake
 from messaging import outbox
 from messaging.catalogue import REQUEST_STATUS
 from ops.models import OPEN_REQUEST_STATES, AssignmentAttempt, RetrievalRequest, Role, Task, Ticket
@@ -23,8 +24,7 @@ def _audit(action, actor, ticket, channel, **summary):
 
 
 def wake_dispatcher() -> None:
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT pg_notify('sallimha_work', 'dispatch')")
+    wake("dispatch")
 
 
 def open_request(ticket):

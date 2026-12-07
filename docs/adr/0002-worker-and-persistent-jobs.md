@@ -3,6 +3,8 @@
 - Status: **Accepted 2026-11-15**. Amended in the engineering review (19-20 Nov 2026): each worker step is isolated and
   reported in the heartbeat; the outbox claims one message at a time with a 60 s lease and a 10 s send budget; a dead
   inbox item raises an alert and is replayed with `manage.py inbox_dead` (docs/engineering-review/progress.md).
+- Amended by ADR-0017 (2026-12-08): on hosting without a long-running process (`WORKER_MODE=request`, Vercel), passes
+  run after a request that queued work and on a per-minute Cloudflare Cron Trigger instead of `run_worker`.
 - Date: 2026-11-15
 - Requirement basis: CLAUDE.md (no in-memory-only locks or timers; durable outbox; authenticated, deduplicated webhooks), docs/03 (durable messaging, recovery from stored deadlines, no external calls under long-lived locks).
 
