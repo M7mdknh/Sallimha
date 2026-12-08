@@ -36,8 +36,14 @@ code and the providers decided the shape:
 - `WORKER_HEARTBEAT_STALE_SECONDS` becomes configurable. With a one-minute tick, staging sets 150 so `/readyz` does
   not report a working setup as stale between ticks.
 - `DATABASE_POOLED=1` sets `DISABLE_SERVER_SIDE_CURSORS` for a transaction-mode pooler (Django 6.1 docs). Django
-  already uses client-side binding with psycopg 3, so no prepared statements reach the pooler. The advisory locks
-  are transaction-level (`pg_advisory_xact_lock`), which works through a transaction pooler.
+  already uses client-side binding with psycopg 3, so no prepared statements reach the pooler.
+- **All advisory locks are transaction-level** (`pg_advisory_xact_lock`), which works through a transaction pooler.
+  The inbox lock was session-level: through a pooler its unlock could run on another server connection, leaving it
+  held forever, or letting two passes process the inbox at once. It is now taken per message inside that message's
+  transaction, which keeps one-at-a-time, oldest-first processing in both worker modes. A test fails if a
+  session-level advisory lock appears in the app again.
+- In request mode, `/readyz` judges the worker by the tick's heartbeat (`cron`) only. Passes after requests also
+  write a heartbeat, but only the tick proves deadlines and alerts still run.
 - Outside local/test, `WORKER_MODE=request` requires a `WORKER_TICK_SECRET` of 32+ characters.
 
 ## Consequences

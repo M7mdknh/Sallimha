@@ -103,8 +103,14 @@ step 5 needs them once on your computer.
 | `MEDIA_S3_SSE` | **empty** (R2 does not document the AES256 header; R2 at-rest encryption to be confirmed) |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | the R2 token. The names say AWS; R2 uses the same format |
 
-**WhatsApp** (section 7). Until then, set only `WHATSAPP_TRANSPORT` = `cloud` and leave the other WhatsApp variables
-empty. Staging then starts with WhatsApp reported **not configured**.
+**WhatsApp.** The app does not start without these two, so do section 7, steps 1, 2 and 4, before the first deploy:
+
+| Variable | Value |
+|---|---|
+| `WHATSAPP_TRANSPORT` | `cloud` |
+| `WHATSAPP_APP_SECRET` | Meta App Dashboard → App settings → Basic → App secret (section 7, step 4) |
+
+The other WhatsApp variables can wait. Until they are set, staging reports WhatsApp **not configured**.
 
 **Optional:** `GOOGLE_MAPS_BROWSER_KEY` (docs/staging/google-maps.md).
 
@@ -145,7 +151,8 @@ Without this, offer deadlines and alerts never run.
    - Outside those hours, deadlines and alerts wait for the next tick. Customer taps and staff actions still run
      immediately.
 4. After a minute:
-   - `/readyz` shows `"worker": "ok"`;
+   - `/readyz` shows `"worker": "ok"`. In this setup it judges the per-minute tick only, so it turns `stale` if the
+     cron stops, even while staff keep working;
    - the Worker's **Logs** show successful runs. A run marked failed means the address or the secret is wrong.
 
 ## 7. WhatsApp
@@ -181,7 +188,8 @@ The full checklist with acceptance checks is [whatsapp-onboarding.md](whatsapp-o
 ## 8. What is still unconfirmed after this guide
 Each is marked PASS only when observed on staging:
 - the Vercel build (Node and Python in one build, `python` on the build path);
-- the console served from the function;
+- the console served from the function (served correctly when run locally from `services/api/console_dist`);
+- car photo uploads against Vercel's request-size limit (the app shrinks photos to 1600 px JPEG before upload);
 - `TRUSTED_PROXY_COUNT=1` behind Vercel;
 - R2 without the encryption header;
 - the Neon variable names;

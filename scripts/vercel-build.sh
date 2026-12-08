@@ -7,8 +7,9 @@
 # Preview deployments never migrate: they would change the shared staging database from an unmerged branch.
 set -eu
 
-api_dir=$(pwd)
-web_dir="$api_dir/../../apps/web"
+repo_dir=$(cd "$(dirname "$0")/.." && pwd)
+api_dir="$repo_dir/services/api"
+web_dir="$repo_dir/apps/web"
 
 echo "vercel-build: building the staff app"
 npm --prefix "$web_dir" ci --no-fund --no-audit
@@ -28,7 +29,7 @@ if [ "${VERCEL_ENV:-}" = "production" ]; then
     exit 1
   fi
   echo "vercel-build: applying migrations (production deployment)"
-  DATABASE_URL="$DATABASE_URL_UNPOOLED" python manage.py migrate --noinput
+  (cd "$api_dir" && DATABASE_URL="$DATABASE_URL_UNPOOLED" python manage.py migrate --noinput)
 else
   echo "vercel-build: ${VERCEL_ENV:-local} deployment, migrations skipped"
 fi

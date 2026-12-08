@@ -21,8 +21,17 @@ Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT 
 - **Vercel build** (`scripts/vercel-build.sh`): builds the production staff app into `services/api/console_dist`,
   and runs migrations on production deployments only, through the direct database URL.
 - **Guide:** docs/staging/vercel-cloudflare.md, step by step, with every key's source and where it goes.
+- **Found by the security review of the first commit, fixed:**
+  - The inbox lock was session-level. Through Neon's pooler it could stay held forever (no customer message
+    processed) or let two passes process at once.
+  - It is now taken per message inside that message's transaction, keeping one-at-a-time, oldest-first order.
+  - A test fails if a session-level advisory lock returns.
+- **`/readyz` in request mode** judges the per-minute tick only, so a stopped cron shows as `stale` even while
+  staff keep working.
+- **Build script run locally:** production console with no dev tools; `/`, a client route and an `/assets/` file
+  were served from `services/api/console_dist`, which was then removed.
 - **Checks:**
-  - Backend: 914 passed (26 new).
+  - Backend: 917 passed (29 new).
   - Cloudflare Worker: 4 passed.
   - Browser suite: 63 passed, 33 skipped by design, 0 failed.
   - Lint, contract and dead code: clean.

@@ -54,3 +54,16 @@ def test_the_release_comes_from_the_image_and_defaults_to_unknown():
     assert _import_settings(expr="s.RELEASE", SALLIMHA_ENV="staging").stdout.strip() == "unknown"
     assert _import_settings(expr="s.RELEASE", SALLIMHA_ENV="staging",
                             SALLIMHA_RELEASE="4f2a9c1").stdout.strip() == "4f2a9c1"
+
+
+@pytest.mark.django_db
+def test_request_mode_judges_the_worker_by_the_minute_tick_only(client, settings):
+    # ADR-0017: passes after requests also beat; only the tick proves deadlines and alerts still run.
+    settings.WORKER_MODE = "request"
+    WorkerHeartbeat.objects.create(worker_id="request", beat_at=timezone.now())
+    assert client.get("/readyz").json()["worker"] == "missing"
+    WorkerHeartbeat.objects.create(
+        worker_id="cron", beat_at=timezone.now() - timedelta(seconds=settings.WORKER_HEARTBEAT_STALE_SECONDS + 1))
+    assert client.get("/readyz").json()["worker"] == "stale"
+    WorkerHeartbeat.objects.filter(worker_id="cron").update(beat_at=timezone.now())
+    assert client.get("/readyz").json()["worker"] == "ok"
