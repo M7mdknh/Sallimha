@@ -165,6 +165,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "core.middleware.CorrelationIdMiddleware",
     "core.middleware.ServiceUnavailableMiddleware",
+    "core.middleware.RunWorkerAfterRequest",
 ]
 
 ROOT_URLCONF = "sallimha.urls"
@@ -213,6 +214,11 @@ _DATABASE_URL = os.environ.get("DATABASE_URL") or (
 if not _DATABASE_URL:
     raise ImproperlyConfigured("DATABASE_URL must be set outside local/test environments (postgres://user:pass@host/db)")
 DATABASES = {"default": _database_from_url(_DATABASE_URL)}
+# A transaction-mode pooler (Neon's pooled URL, PgBouncer) cannot keep a server-side cursor between transactions
+# (Django 6.1 docs). Django uses client-side binding with psycopg 3, so no prepared statements reach the pooler, and the
+# advisory locks are transaction-level (core.locks).
+if _env("DATABASE_POOLED", "0") == "1":
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_PASSWORD_VALIDATORS = [
@@ -229,7 +235,16 @@ DISPLAY_TIME_ZONE = "Asia/Riyadh"
 
 STATIC_URL = "static/"
 # The built console (apps/web/dist; /app/console in the image) is served from the same origin as the API.
-CONSOLE_DIST = _directory("CONSOLE_DIST", REPO_ROOT / "apps" / "web" / "dist")
+
+
+def _console_dist_default(api_dir: Path, repo_root: Path) -> Path:
+    """Vercel deploys services/api only (ADR-0017); its build step copies the console into services/api/console_dist.
+    Everywhere else the console is apps/web/dist, or CONSOLE_DIST (the image sets /app/console)."""
+    inside = api_dir / "console_dist"
+    return inside if inside.is_dir() else repo_root / "apps" / "web" / "dist"
+
+
+CONSOLE_DIST = _directory("CONSOLE_DIST", _console_dist_default(BASE_DIR, REPO_ROOT))
 WHITENOISE_ROOT = str(CONSOLE_DIST) if CONSOLE_DIST.is_dir() else None
 MEDIA_ROOT_PRIVATE = _directory("MEDIA_ROOT_PRIVATE", REPO_ROOT / "var" / "media")
 # Private evidence storage: "local" (development) or "s3" (any S3-compatible private bucket; credentials come from
@@ -333,10 +348,22 @@ if ENVIRONMENT == "production" and _MISSING_SENDER:
     raise ImproperlyConfigured(f"Production needs the WhatsApp sender: set {', '.join(_MISSING_SENDER)}")
 
 # A pass sends for at most messaging.outbox.SEND_BUDGET_S plus one in-flight send, so a working worker beats well
-# inside this; below it, a slow provider made /readyz report a working worker as stale (B05-06).
-WORKER_HEARTBEAT_STALE_SECONDS = 60
+# inside this; below it, a slow provider made /readyz report a working worker as stale (B05-06). With a per-minute
+# tick (WORKER_MODE=request) set it above the tick interval, e.g. 150.
+WORKER_HEARTBEAT_STALE_SECONDS = _whole("WORKER_HEARTBEAT_STALE_SECONDS", "60")
+# process: the long-running `manage.py run_worker` (ADR-0002). request: no long-running process (Vercel, ADR-0017);
+# a request that queued work runs one pass, and a Cron Trigger calls /internal/worker-tick every minute.
+WORKER_MODE = _env("WORKER_MODE", "process")
+if WORKER_MODE not in {"process", "request"}:
+    raise ImproperlyConfigured("WORKER_MODE must be process or request")
+# Shared with the Cloudflare Cron Trigger. Empty: /internal/worker-tick answers 404.
+WORKER_TICK_SECRET = os.environ.get("WORKER_TICK_SECRET", "")
+if WORKER_MODE == "request" and not IS_DEV and not WORKER_TICK_SECRET:
+    raise ImproperlyConfigured("WORKER_MODE=request needs WORKER_TICK_SECRET outside local/test (the per-minute tick)")
+if WORKER_TICK_SECRET:
+    _at_least("WORKER_TICK_SECRET", WORKER_TICK_SECRET, 32)
 # The git revision the image was built from (Dockerfile build argument), shown by /healthz for the smoke test.
-RELEASE = _env("SALLIMHA_RELEASE", "unknown")[:64]
+RELEASE = (_env("SALLIMHA_RELEASE", "") or _env("VERCEL_GIT_COMMIT_SHA", "") or "unknown")[:64]  # Vercel: ADR-0017
 # How long a message that keeps failing transiently (provider outage) stays queued before it becomes a dead letter.
 OUTBOX_TRANSIENT_RETRY_WINDOW_S = _whole("OUTBOX_TRANSIENT_RETRY_WINDOW_S", str(6 * 60 * 60))
 # Number of trusted reverse proxies appending X-Forwarded-For. Must be explicit outside local/test: a wrong

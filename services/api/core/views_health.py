@@ -27,7 +27,11 @@ def _db_status() -> str:
 
 def worker_status(now=None) -> str:
     now = now or timezone.now()
-    beat = WorkerHeartbeat.objects.order_by("-beat_at").first()
+    beats = WorkerHeartbeat.objects.all()
+    if settings.WORKER_MODE == "request":
+        # Passes after requests beat too, but only the per-minute tick runs deadlines and alerts (ADR-0017).
+        beats = beats.filter(worker_id="cron")
+    beat = beats.order_by("-beat_at").first()
     if beat is None:
         return "missing"
     if now - beat.beat_at > timedelta(seconds=settings.WORKER_HEARTBEAT_STALE_SECONDS):

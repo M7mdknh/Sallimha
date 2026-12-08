@@ -1,0 +1,10 @@
+# Cloudflare Worker that calls the app's /internal/worker-tick every minute (ADR-0017).
+# Deploy: docs/staging/vercel-cloudflare.md, step 6. TICK_URL and WORKER_TICK_SECRET are set in Cloudflare, not here.
+name = "sallimhum-worker-tick"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[triggers]
+# Every minute (the free plan's shortest interval). To save database hours, limit it to event hours in UTC,
+# e.g. "* 13-23 * * *" for 16:00-02:59 Riyadh time.
+crons = ["* * * * *"]

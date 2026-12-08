@@ -1,6 +1,8 @@
 # ADR-0004 — Deployment topology (provider-neutral)
 
 - Status: **Accepted 2026-11-15 (topology). Provider and region selection BLOCKED on inputs.**
+- Amended by ADR-0017 (2026-12-08): low-cost staging on Vercel (web), Neon (PostgreSQL), Cloudflare R2 (photos), DNS and
+  a Cron Trigger (worker passes). The image topology below stays the reference for a paying pilot.
 - Date: 2026-11-15
 - Requirement basis: docs/05 hosting requirements and release sequence; CLAUDE.md delivery rules.
 

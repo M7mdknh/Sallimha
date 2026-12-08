@@ -7,11 +7,12 @@ import logging
 from dataclasses import asdict
 
 from django.conf import settings
-from django.db import connection, transaction
+from django.db import transaction
 from django.http import HttpResponse, HttpResponseForbidden
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
+from core.wake import wake
 from messaging.models import WebhookInbox
 from messaging.parse import parse_inbound
 
@@ -51,8 +52,7 @@ def ingest_webhook(raw: bytes, signature_header: str | None) -> list[WebhookInbo
             if was_created:
                 created.append(row)
         if created:
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT pg_notify('sallimha_work', 'inbox')")
+            wake("inbox")
     return created
 
 

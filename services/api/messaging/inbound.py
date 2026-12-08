@@ -1,5 +1,8 @@
 """Inbox processing, one worker at a time (advisory lock), in id order. A message that keeps failing waits for its
-retry while later ones go ahead, so order holds only between messages that succeed first time."""
+retry while later ones go ahead, so order holds only between messages that succeed first time.
+
+The lock is transaction-level and taken again for each message (ADR-0017): a session-level lock does not survive a
+transaction-mode pooler, where the lock and its unlock can run on different server connections."""
 
 import logging
 from datetime import timedelta
@@ -75,21 +78,21 @@ def _process(row: WebhookInbox, now) -> None:
 
 
 def process_inbox(now=None, limit: int = 100) -> int:
+    """Each message in its own transaction, under the inbox lock, oldest due first: messages are still handled one at
+    a time and in id order across workers. A worker that finds the lock taken leaves the inbox to the holder."""
     now = now or timezone.now()
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT pg_try_advisory_lock(%s, %s)", _INBOX_LOCK)
-        if not cursor.fetchone()[0]:
-            return 0
-    try:
-        rows = list(
-            WebhookInbox.objects.filter(status=WebhookInbox.Status.RECEIVED)
-            .exclude(next_attempt_at__gt=now)
-            .order_by("id")[:limit]
-        )
-        for row in rows:
+    done = 0
+    while done < limit:
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_try_advisory_xact_lock(%s, %s)", _INBOX_LOCK)
+                if not cursor.fetchone()[0]:
+                    return done
+            row = (WebhookInbox.objects.filter(status=WebhookInbox.Status.RECEIVED)
+                   .exclude(next_attempt_at__gt=now).order_by("id").first())
+            if row is None:
+                return done
             with correlated():
                 _process(row, now)
-        return len(rows)
-    finally:
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT pg_advisory_unlock(%s, %s)", _INBOX_LOCK)
+        done += 1
+    return done
