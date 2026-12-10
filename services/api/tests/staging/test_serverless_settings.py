@@ -65,3 +65,14 @@ def test_vercel_reports_the_deployed_commit_as_the_release():
     assert _settings("s.RELEASE", VERCEL_GIT_COMMIT_SHA="abc123").stdout.strip() == "abc123"
     image = _settings("s.RELEASE", VERCEL_GIT_COMMIT_SHA="abc123", SALLIMHA_RELEASE="def456")
     assert image.stdout.strip() == "def456"
+
+
+def test_encryption_header_can_be_switched_off_with_none():
+    # Vercel may refuse an empty value; "none" means the same: send no header (R2 does not document it).
+    assert _settings("repr(s.MEDIA_S3_SSE)", MEDIA_S3_SSE="none").stdout.strip() == "''"
+    assert _settings("repr(s.MEDIA_S3_SSE)").stdout.strip() == "'AES256'"
+
+
+def test_the_bucket_keys_must_come_as_a_pair():
+    result = _settings("s.MEDIA_S3_ACCESS_KEY_ID", MEDIA_S3_ACCESS_KEY_ID="only-the-id")
+    assert result.returncode != 0 and "MEDIA_S3_ACCESS_KEY_ID and MEDIA_S3_SECRET_ACCESS_KEY" in result.stderr

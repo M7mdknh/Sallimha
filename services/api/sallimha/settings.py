@@ -253,8 +253,16 @@ MEDIA_STORAGE = _env("MEDIA_STORAGE", "local")
 MEDIA_S3_BUCKET = os.environ.get("MEDIA_S3_BUCKET", "")
 MEDIA_S3_REGION = os.environ.get("MEDIA_S3_REGION", "")
 MEDIA_S3_ENDPOINT_URL = os.environ.get("MEDIA_S3_ENDPOINT_URL", "")
-# Unset: AES256. Set to an empty value only for a provider that rejects the header (it then sends none).
+# Unset: AES256. Empty or "none" only for a provider that rejects the header (it then sends none).
 MEDIA_S3_SSE = os.environ.get("MEDIA_S3_SSE", "AES256").strip()
+if MEDIA_S3_SSE.lower() == "none":
+    MEDIA_S3_SSE = ""
+# The bucket's own key (ADR-0017). Empty: the standard AWS_* variables or workload identity. Needed where another
+# service already uses AWS_ACCESS_KEY_ID (Vercel's Neon integration); never logged.
+MEDIA_S3_ACCESS_KEY_ID = os.environ.get("MEDIA_S3_ACCESS_KEY_ID", "")
+MEDIA_S3_SECRET_ACCESS_KEY = os.environ.get("MEDIA_S3_SECRET_ACCESS_KEY", "")
+if bool(MEDIA_S3_ACCESS_KEY_ID) != bool(MEDIA_S3_SECRET_ACCESS_KEY):
+    raise ImproperlyConfigured("Set both MEDIA_S3_ACCESS_KEY_ID and MEDIA_S3_SECRET_ACCESS_KEY, or neither")
 # path | virtual | auto; defaults to path for custom (non-AWS) endpoints such as Oracle's S3-compatible API.
 MEDIA_S3_ADDRESSING_STYLE = os.environ.get("MEDIA_S3_ADDRESSING_STYLE", "")
 if MEDIA_STORAGE not in {"local", "s3"} or (MEDIA_STORAGE == "s3" and not MEDIA_S3_BUCKET):
