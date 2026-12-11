@@ -87,3 +87,11 @@ def onboard(admin, name, phone, role, password, username=None):
     from ops.services import staffdir
 
     return staffdir.create_staff(admin, name, phone, role, password=password, username=username)
+
+
+_cards = itertools.count(1)
+
+
+def next_card() -> int:
+    """A paired card number for a registration (ADR-0022): distinct within a test run, 1–999."""
+    return (next(_cards) - 1) % 999 + 1

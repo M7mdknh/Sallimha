@@ -11,7 +11,8 @@ export function SettingsTabs({ me }: { me: Me }) {
   const { t, lang } = useT();
   const path = usePath();
   const tabs: [string, string, string][] = [
-    ["/settings/operation", t("setOperation"), "pin"], ["/settings", t("setTimings"), "clock"]];
+    ["/settings/operation", t("setOperation"), "pin"], ["/settings", t("setTimings"), "clock"],
+    ["/settings/cards", t("cardsTitle"), "key"]];
   const advanced: [string, string, string][] = [
     ["/settings/delivery", t("setDelivery"), "send"], ["/settings/whatsapp", t("setIntegration"), "message"]];
   if (__SALLIMHA_DEV_TOOLS__ && me.simulator) advanced.push(["/dev/simulator", devText(lang, "setSimulator"), "refresh"]);

@@ -12,6 +12,7 @@ import { Manage } from "./pages/Manage";
 import { Operations } from "./pages/Operations";
 import { OpsHome } from "./pages/Ops";
 import { Outages } from "./pages/Outages";
+import { PrintCards } from "./pages/PrintCards";
 import { Project } from "./pages/Project";
 import { Report } from "./pages/Report";
 import { Requests } from "./pages/Requests";
@@ -39,6 +40,7 @@ export default function Console({ me, path }: { me: Me; path: string }) {
     "/dashboard": adminOnly(() => <Dashboard me={me} eventHint={lastEvent()} />),
     "/settings": adminOnly(() => <Settings me={me} />),
     "/settings/operation": adminOnly(() => <Manage me={me} />),
+    "/settings/cards": adminOnly(() => <PrintCards me={me} />),
     "/settings/delivery": adminOnly(() => <Operations me={me} />),
     "/settings/whatsapp": adminOnly(() => <Integrations me={me} />),
   };

@@ -9909,6 +9909,11 @@ components:
 
             * `ar` - ar
             * `en` - en
+        card_number:
+          type: integer
+          maximum: 999
+          minimum: 1
+          description: The paired card handed to the customer; the ticket takes it
         guest_phone:
           type: string
           minLength: 1
@@ -9929,6 +9934,7 @@ components:
           default: false
           description: Register although the same plate is active here
       required:
+      - card_number
       - guest_phone
       - plate_kind
     ValetIntakeResponse:

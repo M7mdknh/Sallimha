@@ -445,7 +445,9 @@ h3 { font-size: 16px; line-height: 1.5; color: var(--sl-plum); margin: 4px 0 0; 
 .send-to .phone-confirm { padding: 0; background: none; font-size: 24px; text-align: start; }
 .send-to .btn-quiet { min-height: 36px; padding-inline: 8px; }
 .duplicate { display: grid; gap: 8px; }
-.field-hint { font-size: 13px; }
+.field-hint { font-size: 14px; }
+.card-number-input { max-width: 8ch; font-size: 28px; font-weight: 700; letter-spacing: .08em; text-align: center;
+  font-variant-numeric: tabular-nums; }
 .field-hint.is-warning { color: var(--sl-warning); }
 
 /* --- phone field --- */

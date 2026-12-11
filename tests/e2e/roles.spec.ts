@@ -203,3 +203,16 @@ test("an admin adds a place with its location, opens a project inside it, and se
   await project.getByRole("button", { name: "تأكيد" }).click();
   await expect(project).toContainText(/مغلقة|مغلق|CLOSED/);
 });
+
+test("an admin prints paired cards: key tags and customer cards as A4 front and back sheets", async ({ page }) => {
+  await loginAs(page, "admin");
+  await page.goto("/settings/cards");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("بطاقات المطابقة");
+  await page.getByLabel("إلى رقم").fill("45");
+  await expect(page.locator(".pc-sheet")).toHaveCount(4); // 45 key tags: 2 sheets, each a front and a back
+  await expect(page.locator('.pc-sheet[data-side="back"]').first()).toContainText("001");
+  await page.getByRole("radio", { name: /بطاقات العملاء/ }).check();
+  await expect(page.locator(".pc-sheet")).toHaveCount(10); // 45 customer cards: 5 sheets
+  await expect(page.locator('.pc-sheet[data-side="back"] .pc-card-qr img').first())
+    .toHaveAttribute("src", "/brand/assets/qr-sallimhom.svg");
+});

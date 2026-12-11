@@ -8,7 +8,7 @@ import pytest
 
 from ops.models import Ticket, VehicleMake, VehicleModel
 from tests.console.conftest import login_as
-from tests.factories import open_shift
+from tests.factories import next_card, open_shift
 
 
 @pytest.fixture
@@ -30,7 +30,8 @@ def model(make_name, name):
 
 
 def register(client, **car):
-    body = {"guest_phone": "0501234567", "plate_kind": "OTHER", "plate_text": "CAT 1001", **car}
+    body = {"guest_phone": "0501234567", "card_number": next_card(), "plate_kind": "OTHER", "plate_text": "CAT 1001",
+            **car}
     return client.post("/api/valet/intake", body, format="json", HTTP_IDEMPOTENCY_KEY=uuid.uuid4().hex)
 
 

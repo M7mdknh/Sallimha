@@ -14,6 +14,9 @@ not vector tracings.
 - `og-image.png` (1200 × 630): `sallimhum-logo.webp` at its own size, centred on paper (#F7F4EE); the link preview
   WhatsApp and social apps show for the site (11 Dec 2026).
 
+- `qr-sallimhom.svg`: a QR code for https://www.sallimhom.app in plum, made with segno (error correction M) for the
+  printed customer cards (11 Dec 2026).
+
 For print or large signage, ask the owner for the original vector files. Larger, sharper versions of the emblem need
 those originals too.
 

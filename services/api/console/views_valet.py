@@ -153,7 +153,8 @@ class Intake(ValetCommand):
         data = validated(s.ValetIntakeRequest, request.data)
         ticket = intake.register_with_guest(staff, data["guest_phone"], vehicle_from(data), data.get("language", "ar"),
                                             region=data.get("guest_region") or "SA",
-                                            confirm_duplicate=data.get("confirm_duplicate", False))
+                                            confirm_duplicate=data.get("confirm_duplicate", False),
+                                            card_number=data["card_number"])
         return out(s.ValetIntakeResponse, {"id": ticket.id, "ticket": f"#{ticket.display_number:03d}"})
 
 

@@ -2,7 +2,7 @@
 // is not configured here: every location result in this file is SIMULATED, not a real-device Google Maps rehearsal.
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
-import {
+import { nextCard,
   cameraPhoto, CAMRY, customerRequests, customerThread, enterCar, loginAs, loginValet, openTicket, parkHere, PHONE, pickCar,
   takeFromList, taskStep, VALETS,
 } from "./helpers";
@@ -38,6 +38,7 @@ test("phone and Saudi plate entry; a denied location still parks with the descri
   const flow = valet.page.getByTestId("register");
   const phone = flow.getByLabel("رقم جوال العميل");
 
+  await flow.getByLabel("رقم البطاقة").fill(nextCard());
   await phone.fill("0501");
   await flow.getByLabel("الحروف").fill("أ ب ح");
   await flow.getByLabel("الأرقام").fill("٧٧١٢");
@@ -81,6 +82,7 @@ test("a Latin plate keeps its order in English; a possible duplicate is caught; 
     await loginValet(sara.page, "sara");
     await sara.page.getByRole("link", { name: "Register car" }).click();
     const flow = sara.page.getByTestId("register");
+    await flow.getByLabel("Card number").fill(nextCard());
     await flow.getByLabel("Customer's mobile number").fill("0501239882");
     await flow.getByLabel("Letters").fill("abj");
     await flow.getByLabel("Numbers").fill("4321");
@@ -107,6 +109,7 @@ test("a Latin plate keeps its order in English; a possible duplicate is caught; 
     await loginValet(fahad.page, "fahad");
     await fahad.page.getByRole("link", { name: "تسجيل سيارة" }).click();
     const other = fahad.page.getByTestId("register");
+    await other.getByLabel("رقم البطاقة").fill(nextCard());
     await other.getByLabel("رقم جوال العميل").fill("0501239883");
     await other.getByLabel("الحروف").fill("ا ب ح");
     await other.getByLabel("الأرقام").fill("4321");

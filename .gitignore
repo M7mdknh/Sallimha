@@ -45,3 +45,6 @@ apps/web/public/brand/
 # Vercel build output (scripts/vercel-build.sh)
 services/api/console_dist/
 .vercel/
+
+# Generated printable card PDFs (Settings → Paired cards makes them on demand)
+print/

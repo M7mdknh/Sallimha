@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 // Local runs may use the installed Chrome (PW_CHANNEL=chrome) to avoid a browser download;
 // CI installs Playwright's bundled Chromium. The backend runs with the simulated WhatsApp transport.
 const channel = process.env.PW_CHANNEL || undefined;
+// One id per run, inherited by every worker: the paired-card counter in helpers.ts is shared through it.
+process.env.E2E_RUN_ID ??= String(Date.now());
 const webOrigin = "http://127.0.0.1:5180";
 const databaseUrl =
   process.env.E2E_DATABASE_URL ?? "postgres://sallimha:sallimha-local-only@127.0.0.1:55432/sallimha_e2e";
