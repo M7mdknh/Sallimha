@@ -414,6 +414,8 @@ class SimSendRequest(serializers.Serializer):
     button_title = serializers.CharField(required=False, max_length=40)
     context_id = serializers.CharField(required=False, max_length=128)
     photo = serializers.BooleanField(required=False)
+    location = serializers.BooleanField(required=False, help_text="Share a synthetic location pin")
+    sample_form = serializers.BooleanField(required=False, help_text="Submit the booking form with synthetic answers")
 
 
 class SimSendResponse(serializers.Serializer):
@@ -1215,14 +1217,31 @@ class Dashboard(serializers.Serializer):
 BOOKING_STATUSES = ["NEW", "CONTACTED", "CONVERTED", "DECLINED"]
 
 
+class SharedLocation(serializers.Serializer):
+    """A pin the customer shared on WhatsApp (ADR-0020 amendment)."""
+
+    latitude = serializers.FloatField()
+    longitude = serializers.FloatField()
+    name = serializers.CharField(allow_blank=True)
+    address = serializers.CharField(allow_blank=True)
+    maps_url = serializers.URLField(help_text="Opens the pin in Google Maps (no key needed)")
+
+
 class BookingRow(serializers.Serializer):
     id = serializers.IntegerField()
+    reference = serializers.CharField(help_text="As told to the customer, e.g. B-12")
     contact_name = serializers.CharField()
     event_type = serializers.ChoiceField(choices=["wedding", "conference", "party", "hospitality", "other"])
     place_text = serializers.CharField()
     date_text = serializers.CharField()
     start_text = serializers.CharField()
     end_text = serializers.CharField()
+    event_date = serializers.DateField(allow_null=True, help_text="From the booking form; null when typed in the chat")
+    start_time = serializers.CharField(allow_null=True, help_text="HH:MM, from the booking form")
+    end_time = serializers.CharField(allow_null=True, help_text="HH:MM, from the booking form")
+    ends_next_day = serializers.BooleanField()
+    location = SharedLocation(allow_null=True)
+    location_text = serializers.CharField(allow_blank=True, help_text="A place typed instead of a pin")
     cars_range = serializers.ChoiceField(choices=["lt50", "50_150", "150_300", "300"])
     notes = serializers.CharField(allow_blank=True)
     status = serializers.ChoiceField(choices=BOOKING_STATUSES)
@@ -1255,7 +1274,9 @@ class CarHelpTicket(serializers.Serializer):
 
 class CarHelpRow(serializers.Serializer):
     id = serializers.IntegerField()
+    reference = serializers.CharField(help_text="As told to the customer, e.g. H-7")
     place = serializers.CharField()
+    location = SharedLocation(allow_null=True)
     plate_text = serializers.CharField()
     original_phone_masked = serializers.CharField()
     phone_masked = serializers.CharField(help_text="The number writing now")

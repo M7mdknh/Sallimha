@@ -17,6 +17,26 @@ function when(iso: string | null | undefined, lang: string) {
   return iso ? venueTime(iso, lang) : "";
 }
 
+/** A form booking's date in words, Gregorian (the form's calendar); a typed one as typed. */
+function bookingDate(b: Schemas["BookingRow"], lang: string) {
+  if (!b.event_date) return b.date_text;
+  return new Date(`${b.event_date}T12:00:00Z`).toLocaleDateString(lang === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-GB",
+    { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+
+/** The shared WhatsApp pin: its name or address, and a link that opens it in Google Maps (no key needed). */
+function MapLink({ loc }: { loc: Schemas["SharedLocation"] | null }) {
+  const { t } = useT();
+  if (!loc) return null;
+  const label = [loc.name, loc.address].filter(Boolean).join(" · ");
+  return (
+    <span className="map-link">
+      {label ? <bdi>{label}</bdi> : null}
+      <a href={loc.maps_url} target="_blank" rel="noopener noreferrer"><Icon name="pin" /> {t("openInMaps")}</a>
+    </span>
+  );
+}
+
 /** "Back" points the way the page reads: right in Arabic, left in English. */
 const back = (lang: string) => (lang === "ar" ? "→" : "←");
 
@@ -161,10 +181,11 @@ function CarHelpRow({ r, onChanged }: { r: Schemas["CarHelpRow"]; onChanged: () 
   const go = (href: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(href); };
   return (
     <li className="row" data-testid={`car-help-${r.id}`}>
-      <span className="row-title"><bdi>{r.place}</bdi> · <Id>{r.plate_text}</Id></span>
+      <span className="row-title"><Id>{r.reference}</Id> · <bdi>{r.place}</bdi> · <Id>{r.plate_text}</Id></span>
       <StatusPill tone={r.status === "NEW" ? "warning" : r.status === "MOVED" ? "success" : "neutral"}
         icon={r.status === "NEW" ? "alert" : "check"} label={t(statusLabel[r.status])} />
       <dl className="request-facts span-all">
+        {r.location ? <><dt>{t("locationLabel")}</dt><dd><MapLink loc={r.location} /></dd></> : null}
         <dt>{t("originalNumber")}</dt><dd><Id>{r.original_phone_masked}</Id></dd>
         <dt>{t("writingFrom")}</dt><dd><Id>{r.phone_masked}</Id></dd>
         <dt>{t("matchedTicket")}</dt>
@@ -231,7 +252,7 @@ function CarHelp() {
 function Convert({ b, places, onDone }: { b: Schemas["BookingRow"]; places: Schemas["VenueRow"][]; onDone: () => void }) {
   const { t } = useT();
   const [form, setForm] = useState({ name: `${b.contact_name} – ${t(`eventType_${b.event_type}` as StringKey)}`,
-    starts_at: "", venue_id: places[0] ? String(places[0].id) : "new", new_place_name: b.place_text, hooks: "100" });
+    starts_at: b.event_date && b.start_time ? `${b.event_date}T${b.start_time}` : "", venue_id: places[0] ? String(places[0].id) : "new", new_place_name: b.place_text, hooks: "100" });
   const { run, busy, problem, setProblem } = useCommand();
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
   function submit(e: FormEvent) {
@@ -284,13 +305,19 @@ function BookingRow({ b, places, onChanged }: { b: Schemas["BookingRow"]; places
   const go = (href: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(href); };
   return (
     <li className="row" data-testid={`booking-${b.id}`}>
-      <span className="row-title"><bdi>{b.contact_name}</bdi> · {t(`eventType_${b.event_type}` as StringKey)}</span>
+      <span className="row-title"><Id>{b.reference}</Id> · <bdi>{b.contact_name}</bdi> · {t(`eventType_${b.event_type}` as StringKey)}</span>
       <StatusPill tone={b.status === "NEW" ? "warning" : b.status === "CONVERTED" ? "success" : "neutral"}
         icon={b.status === "NEW" ? "alert" : "check"} label={t(labels[b.status])} />
       <dl className="request-facts span-all">
         <dt>{t("placeLabel")}</dt><dd><bdi>{b.place_text}</bdi></dd>
-        <dt>{t("dateLabel")}</dt><dd><bdi>{b.date_text}</bdi></dd>
-        <dt>{t("timeLabel")}</dt><dd><bdi>{b.start_text}</bdi> – <bdi>{b.end_text}</bdi></dd>
+        {b.location || b.location_text ? (
+          <><dt>{t("locationLabel")}</dt><dd>{b.location ? <MapLink loc={b.location} /> : <bdi>{b.location_text}</bdi>}</dd></>
+        ) : null}
+        <dt>{t("dateLabel")}</dt><dd><bdi>{bookingDate(b, lang)}</bdi></dd>
+        <dt>{t("timeLabel")}</dt>
+        <dd>{b.start_time && b.end_time ? (
+          <><Id>{b.start_time}</Id> – <Id>{b.end_time}</Id>{b.ends_next_day ? <> ({t("nextDay")})</> : null}</>
+        ) : <><bdi>{b.start_text}</bdi> – <bdi>{b.end_text}</bdi></>}</dd>
         <dt>{t("carsLabel")}</dt><dd>{t(`cars_${b.cars_range}` as StringKey)}</dd>
         {b.notes ? <><dt>{t("notesLabel")}</dt><dd><bdi>{b.notes}</bdi></dd></> : null}
         <dt>{t("contactName")}</dt><dd><Id>{b.phone_masked}</Id> · {when(b.created_at, lang)}</dd>

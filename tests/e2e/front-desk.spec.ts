@@ -31,7 +31,7 @@ test("a new customer asks for customer service on WhatsApp and the team answers 
   await openNewCustomer(page, phone);
   await customerTypes(page, "مرحبًا سلّمهم");
   await customerTaps(page, "العربية");
-  await customerTaps(page, "خدمة العملاء");
+  await customerTaps(page, "تواصل معنا");
   await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("اكتب رسالتك", { timeout: 30_000 });
   await customerTypes(page, "هل تعملون في جدة؟");
   await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("وصلت رسالتك", { timeout: 30_000 });
@@ -61,7 +61,7 @@ test("a new customer asks for customer service on WhatsApp and the team answers 
   await expect(page.getByTestId("conversation")).toContainText("منتهية");
 });
 
-test("a booking request collected on WhatsApp is turned into a project", async ({ page }, info) => {
+test("a booking request filled in on the WhatsApp form, with its location, is turned into a project", async ({ page }, info) => {
   test.setTimeout(150_000);
   const phone = info.project.name === "desktop" ? "+966550007711" : "+966550007712";
   const n = info.project.name === "desktop" ? "1" : "2";
@@ -69,26 +69,25 @@ test("a booking request collected on WhatsApp is turned into a project", async (
   await openNewCustomer(page, phone);
   await customerTypes(page, "مرحبًا سلّمهم");
   await customerTaps(page, "العربية");
-  await customerTaps(page, "حجز سلّمهم");
-  for (const answer of [`منظم تجريبي ${n}`]) await customerTypes(page, answer);
-  await customerTaps(page, "زواج");
-  for (const answer of ["قاعة تجريبية", "20 ديسمبر", "8 مساءً", "1 صباحًا"]) {
-    await expect(page.getByRole("log").locator(".bubble-out").last()).toBeVisible();
-    await customerTypes(page, answer);
-    await page.waitForTimeout(300);
-  }
-  await customerTaps(page, "50 – 150");
-  await customerTaps(page, "تخطي");
+  await customerTaps(page, "احجز سلّمهم");
+  await expect(page.getByRole("log").locator(".bubble-out").nth(-2)).toContainText("الخطوة 1 من 2", { timeout: 30_000 });
+  await customerTaps(page, "تعبئة الحجز"); // the simulator submits the form with synthetic answers
+  await expect(page.getByRole("log").locator(".bubble-out").nth(-2)).toContainText("أرسل موقع المناسبة", { timeout: 30_000 });
+  await customerTaps(page, "إرسال الموقع"); // a synthetic pin
   await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("راجع طلبك", { timeout: 30_000 });
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("Synthetic Hall");
   await customerTaps(page, "إرسال");
-  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("وصلنا طلبك", { timeout: 30_000 });
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText(/وصلنا طلبك رقم B-\d+/, { timeout: 30_000 });
 
   await page.goto("/requests");
   await page.getByRole("link", { name: "طلبات الحجز" }).click();
-  const booking = page.locator(".row", { hasText: `منظم تجريبي ${n}` }).first();
-  await expect(booking).toContainText("قاعة تجريبية");
+  const booking = page.locator(".row", { hasText: phone.slice(-3) }).first(); // numbers are masked: +966••••711
+  await expect(booking).toContainText("Synthetic Hall");
+  await expect(booking).toContainText("20:00");
+  await expect(booking.getByRole("link", { name: /خرائط/ })).toHaveAttribute("href", /google\.com\/maps\?q=24\.7136,46\.6753/);
   await booking.getByRole("button", { name: "إنشاء مشروع" }).first().click();
-  await booking.getByLabel("موعد البدء").fill("2026-12-20T20:00");
+  await expect(booking.getByLabel("موعد البدء")).toHaveValue(/T20:00$/); // filled in from the form
+  await booking.getByLabel("الاسم").fill(`مشروع تجريبي ${n}`);
   // A new place keeps the shared demo place to its single open project; the project is closed again below.
   await booking.getByLabel("المكان").selectOption({ label: "مكان جديد" });
   await booking.getByLabel("اسم المكان").fill(`قاعة تجريبية ${n}`);
@@ -96,8 +95,28 @@ test("a booking request collected on WhatsApp is turned into a project", async (
   await expect(booking.getByRole("link", { name: "فتح المشروع" })).toBeVisible();
 
   await page.goto("/settings/operation");
-  const project = page.getByTestId(/^event-/).filter({ hasText: `منظم تجريبي ${n}` });
+  const project = page.getByTestId(/^event-/).filter({ hasText: `مشروع تجريبي ${n}` });
   await project.getByRole("button", { name: "إغلاق المشروع" }).click();
   await project.getByRole("button", { name: "تأكيد" }).click();
   await expect(project).toContainText(/مغلقة|مغلق|CLOSED/);
+});
+
+test("a customer who picks the wrong place goes back, and can end a customer-service chat", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const phone = info.project.name === "desktop" ? "+966550007721" : "+966550007722";
+  await loginAs(page, "admin");
+  await openNewCustomer(page, phone);
+  await customerTypes(page, "مرحبًا سلّمهم");
+  await customerTaps(page, "العربية");
+  await customerTaps(page, "اطلب سيارتي");
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("في أي مكان ركنّا سيارتك", { timeout: 30_000 });
+  await customerTaps(page, "مكان آخر");
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("اخترت المكان الخطأ", { timeout: 30_000 });
+  await customerTaps(page, "رجوع");
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("في أي مكان ركنّا سيارتك", { timeout: 30_000 });
+  await customerTaps(page, "رجوع");
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("كيف نقدر نخدمك", { timeout: 30_000 });
+  await customerTaps(page, "تواصل معنا");
+  await customerTaps(page, "إنهاء المحادثة");
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("تم إنهاء المحادثة", { timeout: 30_000 });
 });

@@ -19,40 +19,64 @@ MESSAGES: dict[str, dict[str, str]] = {
         ),
     },
     "frontdesk.menu": {
-        "ar": 'كيف نقدر نخدمك؟',
-        "en": 'How can we help you?',
+        "ar": 'كيف نقدر نخدمك؟ اضغط «الخيارات» واختر.',
+        "en": 'How can we help you? Tap “Options” and choose.',
+    },
+    "frontdesk.cancelled": {
+        "ar": 'تم الإلغاء. كيف نقدر نخدمك؟',
+        "en": 'Cancelled. How can we help you?',
+    },
+    "frontdesk.book_form": {
+        "ar": '{progress}اضغط «تعبئة الحجز» واختر التاريخ والوقت وأدخل تفاصيل المناسبة.',
+        "en": '{progress}Tap “Fill in booking” to choose the date and time and add the event details.',
+    },
+    "frontdesk.book_form_alt": {
+        "ar": 'غيّرت رأيك؟ اضغط «رجوع» للعودة إلى القائمة.',
+        "en": 'Changed your mind? Tap “Back” to return to the menu.',
+    },
+    "frontdesk.book_form_invalid": {
+        "ar": 'لم تكتمل بيانات الحجز. اضغط «تعبئة الحجز» وأكمل الحقول المطلوبة.',
+        "en": 'Some booking details are missing. Tap “Fill in booking” and complete the required fields.',
     },
     "frontdesk.book_name": {
-        "ar": 'يسعدنا ذلك! ما الاسم الذي نسأل عنه عند التواصل؟',
-        "en": 'Great! What name should we ask for when we call?',
+        "ar": '{progress}يسعدنا ذلك! ما الاسم الذي نسأل عنه عند التواصل؟',
+        "en": '{progress}Great! What name should we ask for when we call?',
     },
     "frontdesk.book_type": {
-        "ar": 'ما نوع المناسبة؟',
-        "en": 'What type of event is it?',
+        "ar": '{progress}ما نوع المناسبة؟',
+        "en": '{progress}What type of event is it?',
     },
     "frontdesk.book_place": {
-        "ar": 'أين ستُقام؟ اكتب اسم المكان أو العنوان.',
-        "en": 'Where will it be? Type the venue name or address.',
+        "ar": '{progress}ما اسم المكان؟ (مثال: قاعة الريم، الرياض)',
+        "en": '{progress}What is the venue called? (for example: Al Reem Hall, Riyadh)',
+    },
+    "frontdesk.book_location": {
+        "ar": '{progress}أرسل موقع المناسبة: اضغط «إرسال الموقع» واختر المكان على الخريطة.',
+        "en": '{progress}Send the event location: tap “Send location” and pick the place on the map.',
+    },
+    "frontdesk.book_location_alt": {
+        "ar": 'لا تعرف الموقع الآن؟ اضغط «تخطي».',
+        "en": 'Not sure of the location yet? Tap “Skip”.',
     },
     "frontdesk.book_date": {
-        "ar": 'ما تاريخ المناسبة؟ (مثال: ٢٠ ديسمبر)',
-        "en": 'What is the date? (for example: 20 December)',
+        "ar": '{progress}ما تاريخ المناسبة؟ (مثال: ٢٠ ديسمبر)',
+        "en": '{progress}What is the date? (for example: 20 December)',
     },
     "frontdesk.book_start": {
-        "ar": 'متى تبدأ؟ (مثال: ٨ مساءً)',
-        "en": 'What time does it start? (for example: 8 pm)',
+        "ar": '{progress}متى تبدأ؟ (مثال: ٨ مساءً)',
+        "en": '{progress}What time does it start? (for example: 8 pm)',
     },
     "frontdesk.book_end": {
-        "ar": 'ومتى تنتهي تقريبًا؟',
-        "en": 'And about what time does it end?',
+        "ar": '{progress}ومتى تنتهي تقريبًا؟',
+        "en": '{progress}And about what time does it end?',
     },
     "frontdesk.book_cars": {
-        "ar": 'كم سيارة تتوقع تقريبًا؟',
-        "en": 'About how many cars do you expect?',
+        "ar": '{progress}كم سيارة تتوقع تقريبًا؟',
+        "en": '{progress}About how many cars do you expect?',
     },
     "frontdesk.book_notes": {
-        "ar": 'هل لديك ملاحظات أخرى؟ اكتبها، أو اضغط «تخطي».',
-        "en": 'Anything else we should know? Type it, or tap “Skip”.',
+        "ar": '{progress}هل لديك ملاحظات أخرى؟ اكتبها، أو اضغط «تخطي».',
+        "en": '{progress}Anything else we should know? Type it, or tap “Skip”.',
     },
     "frontdesk.book_summary": {
         "ar": (
@@ -60,8 +84,9 @@ MESSAGES: dict[str, dict[str, str]] = {
             "الاسم: {name}\n"
             "نوع المناسبة: {type}\n"
             "المكان: {place}\n"
+            "الموقع: {location}\n"
             "التاريخ: {date}\n"
-            "الوقت: {start} – {end}\n"
+            "الوقت: من {start} إلى {end}\n"
             "عدد السيارات: {cars}\n"
             "ملاحظات: {notes}"
         ),
@@ -70,50 +95,65 @@ MESSAGES: dict[str, dict[str, str]] = {
             "Name: {name}\n"
             "Event type: {type}\n"
             "Place: {place}\n"
+            "Location: {location}\n"
             "Date: {date}\n"
-            "Time: {start} – {end}\n"
+            "Time: from {start} to {end}\n"
             "Cars: {cars}\n"
             "Notes: {notes}"
         ),
     },
+    "frontdesk.location_shared": {
+        "ar": 'تم إرسال الموقع 📍',
+        "en": 'Location shared 📍',
+    },
     "frontdesk.book_sent": {
-        "ar": 'شكرًا لك! وصلنا طلبك، وسيتواصل معك فريقنا قريبًا بالسعر والتفاصيل.',
-        "en": 'Thank you! We have your request. Our team will contact you soon with a price and details.',
+        "ar": 'شكرًا لك! وصلنا طلبك رقم {ref}، وسيتواصل معك فريقنا قريبًا بالسعر والتفاصيل.',
+        "en": 'Thank you! We have your request {ref}. Our team will contact you soon with a price and details.',
     },
     "frontdesk.help_place": {
-        "ar": 'نأسف لذلك. في أي مكان ركنّا سيارتك؟',
-        "en": 'Sorry to hear that. Where did we park your car?',
+        "ar": '{progress}نأسف لذلك، سنساعدك. في أي مكان ركنّا سيارتك؟',
+        "en": '{progress}Sorry to hear that, we will help. Where did we park your car?',
     },
-    "frontdesk.help_place_type": {
-        "ar": 'اكتب اسم المكان الذي ركنّا فيه سيارتك.',
-        "en": 'Type the name of the place where we parked your car.',
+    "frontdesk.help_location": {
+        "ar": '{progress}أرسل موقعك: اضغط «إرسال الموقع»، أو اكتب اسم المكان.',
+        "en": '{progress}Send your location: tap “Send location”, or type the name of the place.',
+    },
+    "frontdesk.help_location_alt": {
+        "ar": 'اخترت المكان الخطأ؟ اضغط «رجوع».',
+        "en": 'Chose the wrong place? Tap “Back”.',
     },
     "frontdesk.help_phone": {
-        "ar": 'ما رقم الجوال الذي سجّلناه عند استلام سيارتك؟',
-        "en": 'What phone number did we register when we took your car?',
+        "ar": '{progress}ما رقم الجوال الذي سجّلناه عند استلام سيارتك؟',
+        "en": '{progress}What phone number did we register when we took your car?',
     },
     "frontdesk.help_phone_invalid": {
         "ar": 'لم نتعرف على الرقم. اكتبه كاملًا، مثل 05xxxxxxxx.',
         "en": "We couldn't read that number. Type it in full, like 05xxxxxxxx.",
     },
     "frontdesk.help_plate": {
-        "ar": 'ما رقم لوحة السيارة؟',
-        "en": "What is the car's plate number?",
+        "ar": '{progress}ما رقم لوحة السيارة؟',
+        "en": "{progress}What is the car's plate number?",
     },
     "frontdesk.help_sent": {
-        "ar": 'وصلنا طلبك. سيتحقق المشرف من هويتك عند نقطة التسليم، ثم تصلك تذكرتك على هذا الرقم لتطلب سيارتك.',
+        "ar": 'وصلنا طلبك رقم {ref}. سيتحقق المشرف من هويتك عند نقطة التسليم، ثم تصلك تذكرتك على هذا الرقم لتطلب '
+              'سيارتك.',
         "en": (
-            "We have your request. A supervisor will check your identity at the pickup point, then "
+            "We have your request {ref}. A supervisor will check your identity at the pickup point, then "
             "your ticket will come to this number so you can request your car."
         ),
     },
     "frontdesk.support_open": {
-        "ar": 'تفضل، اكتب رسالتك هنا وسيرد عليك أحد أفراد فريقنا.',
-        "en": 'Please type your message here and a member of our team will reply.',
+        "ar": 'تفضل، اكتب رسالتك هنا وسيرد عليك أحد أفراد فريقنا في أقرب وقت. لإنهاء المحادثة اضغط «إنهاء المحادثة».',
+        "en": 'Please type your message here and a member of our team will reply as soon as possible. '
+              'To end the conversation, tap “End chat”.',
     },
     "frontdesk.support_received": {
         "ar": 'وصلت رسالتك، وسيرد عليك فريقنا قريبًا.',
         "en": 'Your message has reached us. Our team will reply soon.',
+    },
+    "frontdesk.support_ended": {
+        "ar": 'تم إنهاء المحادثة، شكرًا لتواصلك معنا. كيف نقدر نخدمك؟',
+        "en": 'The conversation has ended, thank you for contacting us. How can we help you?',
     },
     "frontdesk.choose": {
         "ar": 'اختر من الخيارات أعلاه، أو اكتب «القائمة» للبدء من جديد.',
@@ -125,9 +165,9 @@ MESSAGES: dict[str, dict[str, str]] = {
                "If it is urgent, type “menu” for other options."),
     },
     "frontdesk.book_limit": {
-        "ar": "وصلتنا طلباتك السابقة، وسيتواصل معك فريقنا قريبًا. للاستفسار اختر «خدمة العملاء» من القائمة.",
+        "ar": "وصلتنا طلباتك السابقة، وسيتواصل معك فريقنا قريبًا. للاستفسار اختر «تواصل معنا» من القائمة.",
         "en": ("We already have your earlier requests and our team will contact you soon. "
-               "For questions, choose “Customer service” from the menu."),
+               "For questions, choose “Talk to us” from the menu."),
     },
     "frontdesk.reply": {
         "ar": '{text}',
@@ -407,9 +447,16 @@ TEMPLATE_IMAGE_HEADER: frozenset[str] = frozenset({"guest.parked_photo"})
 BUTTONS: dict[str, dict[str, str]] = {
     "lang_ar": {"ar": "العربية", "en": "العربية"},
     "lang_en": {"ar": "English", "en": "English"},
-    "menu_book": {"ar": "حجز سلّمهم", "en": "Book Sallimhum"},
-    "menu_help": {"ar": "جوالي مغلق", "en": "My phone died"},
-    "menu_support": {"ar": "خدمة العملاء", "en": "Customer service"},
+    "menu_request": {"ar": "اطلب سيارتي الآن", "en": "Request my car now"},
+    "menu_book": {"ar": "احجز سلّمهم", "en": "Book Sallimhum"},
+    "menu_help": {"ar": "اطلب سيارتي", "en": "Request my car"},
+    "menu_support": {"ar": "تواصل معنا", "en": "Talk to us"},
+    "back": {"ar": "رجوع", "en": "Back"},
+    "cancel": {"ar": "إلغاء", "en": "Cancel"},
+    "edit": {"ar": "تعديل", "en": "Edit"},
+    "end_chat": {"ar": "إنهاء المحادثة", "en": "End chat"},
+    "flow_cta": {"ar": "تعبئة الحجز", "en": "Fill in booking"},
+    "location_cta": {"ar": "إرسال الموقع", "en": "Send location"},
     "type_wedding": {"ar": "زواج", "en": "Wedding"},
     "type_conference": {"ar": "مؤتمر", "en": "Conference"},
     "type_party": {"ar": "حفلة خاصة", "en": "Private party"},
@@ -421,7 +468,6 @@ BUTTONS: dict[str, dict[str, str]] = {
     "cars_300": {"ar": "أكثر من 300", "en": "Over 300"},
     "skip": {"ar": "تخطي", "en": "Skip"},
     "send": {"ar": "إرسال", "en": "Send"},
-    "restart": {"ar": "البدء من جديد", "en": "Start over"},
     "place_choice": {"ar": "{place}", "en": "{place}"},
     "place_other": {"ar": "مكان آخر", "en": "Another place"},
     "request_car": {"ar": "اطلب سيارتي", "en": "Request my car"},
@@ -473,7 +519,23 @@ def render_text(template: str, language: str, params: dict, overrides: dict | No
 # The list's open button (WhatsApp: ≤20 characters) when a menu has more than three options.
 LIST_BUTTON = {"ar": "الخيارات", "en": "Options"}
 
+# A list row's second line (WhatsApp: ≤72 characters), by button key (ADR-0020 amendment).
+ROW_DESCRIPTIONS: dict[str, dict[str, str]] = {
+    "menu_request": {"ar": "تذكرتك على هذا الرقم", "en": "Your ticket is on this number"},
+    "menu_book": {"ar": "خدمة صف السيارات لمناسبتك", "en": "Valet parking for your event"},
+    "menu_help": {"ar": "جوالي خارج الخدمة", "en": "My phone is off"},
+    "menu_support": {"ar": "تحدّث مع فريقنا مباشرة", "en": "Chat with our team"},
+}
+
+# "Step 2 of 5" above each question of a front-desk journey.
+PROGRESS = {"ar": "الخطوة {i} من {n}\n", "en": "Step {i} of {n}\n"}
+
 
 def button_title(key: str, language: str, params: dict | None = None) -> str:
     entry = BUTTONS[key]
     return entry.get(language, entry["ar"]).format(**(params or {}))
+
+
+def row_description(key: str, language: str) -> str:
+    entry = ROW_DESCRIPTIONS.get(key)
+    return entry.get(language, entry["ar"]) if entry else ""

@@ -44,8 +44,9 @@ def _redact_contact_traces(cutoff) -> tuple[int, int]:
 
 def _redact_front_desk(cutoff) -> int:
     """Front desk records (ADR-0020) count as guest contact: finished bookings, resolved car-help requests and closed
-    conversations lose their numbers, names and texts after the period; open ones are kept whatever their age. The
-    bot's per-number state is deleted. Counts only are audited."""
+    conversations lose their numbers, names and texts after the period (a car-help request also loses the location the
+    person shared); open ones are kept whatever their age. The bot's per-number state is deleted. Counts only are
+    audited."""
     from messaging.models import Conversation
     from ops.models import BookingRequest, CarHelpRequest, SupportMessage, SupportThread
 
@@ -54,7 +55,8 @@ def _redact_front_desk(cutoff) -> int:
                 .exclude(phone_hash="").update(phone_enc=empty, phone_hash="", contact_name="redacted", notes=""))
     helps = (CarHelpRequest.objects.filter(status__in=["MOVED", "REJECTED"], resolved_at__lt=cutoff)
              .exclude(phone_hash="").update(phone_enc=empty, phone_hash="", original_phone_enc=empty,
-                                            original_phone_hash=""))
+                                            original_phone_hash="", latitude=None, longitude=None,
+                                            location_name="", location_address=""))
     closed = SupportThread.objects.filter(status="CLOSED", closed_at__lt=cutoff).exclude(phone_hash="")
     SupportMessage.objects.filter(thread__in=closed).delete()
     threads = closed.update(phone_enc=empty, phone_hash="")

@@ -97,3 +97,55 @@ Five independent reviews checked:
 - Retention counts from the last change and clears front-desk reply texts.
 - Failed front-desk replies appear among the failed messages.
 - Company wording applies to front-desk messages.
+
+## Amendment: front desk v2 (2026-12-11)
+- The owner's words:
+  - "display a calendar or time slots (from - to), because writing them is not efficient";
+  - "the location must be sent as well and shall appear appropriately in the web site";
+  - "(اطلب سيارتي (جوالي خارج الخدمة";
+  - "a go back button";
+  - "build A".
+- Design: docs/superpowers/specs/2026-12-11-front-desk-form-and-location-design.md.
+
+**Booking form**
+- Booking uses a **WhatsApp Flow**, `infra/whatsapp/booking-flow.json`, when `WHATSAPP_BOOKING_FLOW_ID` is set.
+  - Screen 1: name, event type, venue, expected cars.
+  - Screen 2: a calendar (today to a year ahead, sent with the form because a Flow without an endpoint has no clock),
+    **from** and **to** in 30-minute slots, and notes.
+  - A "to" at or before "from" is the next day.
+  - The answers are checked again on arrival. An incomplete or out-of-range form is sent back, with the typed
+    answers kept.
+- Without the setting, the chat questions remain, now with a location step.
+
+**Location**
+- After the form, or after a typed venue, the bot sends WhatsApp's **Send location** request, with a companion
+  message offering Skip, Back and Cancel. That message type carries only its own button.
+- Stored: the pin's coordinates, name and address. The team sees an **Open in Google Maps** link; no Maps key is used.
+- A pin shared during a customer-service conversation reaches the team as a Maps link.
+- A car-help request's pin is cleared with the other guest contact data at retention.
+
+**Menu**
+- The menu is always a list, so every option has a second line:
+  - ticket holders only: "اطلب سيارتي الآن", second line "تذكرتك على هذا الرقم";
+  - "احجز سلّمهم";
+  - "اطلب سيارتي", second line **جوالي خارج الخدمة**;
+  - "تواصل معنا".
+- WhatsApp limits list rows to 24 characters and second lines to 72.
+
+**Navigation**
+- Every question has **رجوع** (Back): to the previous question, or from the first question to the menu.
+- From the second question on, it also has **إلغاء** (Cancel): to the menu, with the answers cleared.
+- Every question shows "الخطوة n من m".
+- Customer service has **إنهاء المحادثة** (End chat), which closes the conversation by the customer.
+- Typed text, or an old button from an earlier question, asks the current question again with its buttons.
+- The place list is capped at 7 places, so it stays within WhatsApp's 10 rows.
+
+**References**
+- Confirmations carry a reference, `B-<id>` for bookings and `H-<id>` for car help. The team sees the same reference.
+
+**BLOCKED until observed on a real phone:**
+- the Flow published from `booking-flow.json` and validated by Meta's Flow Builder;
+- the location request;
+- list second lines.
+
+The simulator stands in for both the Flow and the location request (SIMULATED).

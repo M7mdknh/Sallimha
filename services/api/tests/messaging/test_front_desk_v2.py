@@ -1,0 +1,318 @@
+"""Front desk v2 (ADR-0020 amendment, 2026-12-11): the booking form (WhatsApp Flow), shared locations, the menu as a
+list with second lines, Back and Cancel on every question, progress, End chat and request references. Synthetic
+numbers; WhatsApp results are SIMULATED."""
+
+from datetime import date, time, timedelta
+
+import pytest
+
+from core.crypto import keyed_hash
+from messaging.models import Conversation, MessageOutbox
+from messaging.parse import parse_inbound
+from messaging.simulator import build_message_payload
+from messaging.transport import OutboundPayload, build_cloud_request
+from ops.models import BookingRequest, CarHelpRequest, SupportThread
+from tests.wa import PIN, say, share_location, submit_form, tap
+
+STRANGER = "+966551113344"
+
+
+def _out(phone=STRANGER):
+    return MessageOutbox.objects.filter(to_phone_hash=keyed_hash(phone, "phone")).order_by("-id")
+
+
+def _last(phone=STRANGER):
+    return _out(phone).first()
+
+
+def _payloads(row):
+    return [b[0] for b in row.buttons]
+
+
+def _conv(phone=STRANGER):
+    return Conversation.objects.get(party_key=f"guest:{keyed_hash(phone, 'phone')}")
+
+
+def _arabic(phone=STRANGER):
+    say(phone, "مرحبًا سلّمهم")
+    tap(phone, "desk:lang:ar")
+
+
+def _today():
+    from messaging.flows.front_desk import _today
+
+    return _today()
+
+
+def _answers(**changes):
+    day = (_today() + timedelta(days=9)).isoformat()
+    return {"name": "Synthetic Organiser", "type": "wedding", "place": "Synthetic Hall", "cars": "150_300",
+            "date": day, "start": "20:00", "end": "01:00", "notes": "Two entrances"} | changes
+
+
+@pytest.fixture
+def ops(world):
+    from tests.factories import open_shift
+
+    for v in world.valets:
+        open_shift(world.event, v, world.supervisor)
+    return world
+
+
+@pytest.fixture
+def form(settings):
+    settings.WHATSAPP_BOOKING_FLOW_ID = "1234567890"
+    return settings
+
+
+# --- menu ------------------------------------------------------------------------------------------------------------
+
+def test_the_menu_is_a_list_whose_options_have_a_second_line(db, world):
+    _arabic()
+    menu = _last()
+    assert menu.params["__ui"] == {"kind": "list"}
+    assert [b[1] for b in menu.buttons] == ["menu_book", "menu_help", "menu_support"]
+    from messaging.outbox import render
+
+    payload = render(menu, menu.next_attempt_at)
+    assert payload.buttons[1] == ("desk:menu:help", "اطلب سيارتي")
+    assert payload.descriptions[1] == "جوالي خارج الخدمة"
+    body = build_cloud_request(payload)["interactive"]
+    assert body["type"] == "list"
+    assert body["action"]["sections"][0]["rows"][1] == {"id": "desk:menu:help", "title": "اطلب سيارتي",
+                                                         "description": "جوالي خارج الخدمة"}
+
+
+# --- the booking form ------------------------------------------------------------------------------------------------
+
+def test_booking_opens_the_form_with_todays_range_and_the_customers_language(db, world, form):
+    _arabic()
+    tap(STRANGER, "desk:menu:book")
+    flow, alt = _out()[1], _out()[0]
+    assert flow.template == "frontdesk.book_form" and flow.params["progress"] == "الخطوة 1 من 2\n"
+    ui = flow.params["__ui"]
+    assert (ui["kind"], ui["flow_id"], ui["screen"]) == ("flow", "1234567890", "DETAILS")
+    assert ui["data"]["min_date"] == _today().isoformat()
+    assert ui["data"]["max_date"] == (_today() + timedelta(days=365)).isoformat()
+    assert {"id": "20:30", "title": "8:30 م"} in ui["data"]["times"] and len(ui["data"]["times"]) == 48
+    assert ui["data"]["types"][0] == {"id": "wedding", "title": "زواج"}
+    assert alt.template == "frontdesk.book_form_alt" and _payloads(alt) == ["desk:back"]
+
+
+def test_a_completed_form_asks_for_the_location_then_shows_the_summary_and_records_it(db, world, form):
+    _arabic()
+    tap(STRANGER, "desk:menu:book")
+    submit_form(STRANGER, _answers())
+    ask, alt = _out()[1], _out()[0]
+    assert ask.template == "frontdesk.book_location" and ask.params["__ui"]["kind"] == "location"
+    assert ask.params["progress"] == "الخطوة 2 من 2\n"
+    assert _payloads(alt) == ["desk:skip", "desk:back", "desk:cancel"]
+    share_location(STRANGER)
+    summary = _last()
+    assert summary.template == "frontdesk.book_summary"
+    assert summary.params["location"] == "Synthetic Hall"
+    assert summary.params["start"] == "8:00 م" and summary.params["end"] == "1:00 ص (اليوم التالي)"
+    assert not BookingRequest.objects.exists()
+    tap(STRANGER, "desk:send")
+    booking = BookingRequest.objects.get()
+    assert booking.event_date == _today() + timedelta(days=9)
+    assert (booking.start_time, booking.end_time, booking.ends_next_day) == (time(20), time(1), True)
+    assert (booking.latitude, booking.longitude, booking.location_address) == (
+        PIN["latitude"], PIN["longitude"], PIN["address"])
+    assert (booking.cars_range, booking.event_type, booking.notes) == ("150_300", "wedding", "Two entrances")
+    assert _last().params["ref"] == f"B-{booking.id}" and _conv().step == "menu"
+
+
+@pytest.mark.parametrize("change", [{"date": "2020-01-01"}, {"start": "20:15"}, {"type": "concert"}, {"name": ""},
+                                    {"cars": "1000"}])
+def test_an_incomplete_or_out_of_range_form_is_sent_back_filled_in(db, world, form, change):
+    _arabic()
+    tap(STRANGER, "desk:menu:book")
+    submit_form(STRANGER, _answers(**change))
+    flow = _out()[1]
+    assert flow.template == "frontdesk.book_form_invalid"
+    assert flow.params["__ui"]["data"]["init_place"] == "Synthetic Hall"  # what was valid is kept
+    assert _conv().step == "book_form" and not BookingRequest.objects.exists()
+
+
+def test_a_form_reply_that_is_not_json_is_an_empty_form(db, world, form):
+    raw = build_message_payload(from_phone=STRANGER, flow_response={})
+    raw["entry"][0]["changes"][0]["value"]["messages"][0]["interactive"]["nfm_reply"]["response_json"] = "not json"
+    assert parse_inbound(raw)[0].flow_data == {}
+
+
+def test_edit_reopens_the_form_filled_in_and_returns_to_the_summary(db, world, form):
+    _arabic()
+    tap(STRANGER, "desk:menu:book")
+    submit_form(STRANGER, _answers())
+    share_location(STRANGER)
+    tap(STRANGER, "desk:edit")
+    flow = _out()[1]
+    assert flow.template == "frontdesk.book_form" and flow.params["__ui"]["data"]["init_name"] == "Synthetic Organiser"
+    assert flow.params["__ui"]["data"]["init_notes"] == "Two entrances"
+    submit_form(STRANGER, _answers(cars="300"))
+    assert _last().template == "frontdesk.book_summary"  # the location was kept
+    tap(STRANGER, "desk:send")
+    assert BookingRequest.objects.get().cars_range == "300"
+
+
+def test_a_form_submitted_outside_a_booking_is_not_recorded(db, world, form):
+    _arabic()
+    submit_form(STRANGER, _answers())
+    assert not BookingRequest.objects.exists() and _last().template == "frontdesk.menu"
+
+
+def test_skipping_the_location_still_allows_sending(db, world, form):
+    _arabic()
+    tap(STRANGER, "desk:menu:book")
+    submit_form(STRANGER, _answers())
+    tap(STRANGER, "desk:skip")
+    assert _last().params["location"] == "—"
+    tap(STRANGER, "desk:send")
+    assert BookingRequest.objects.get().latitude is None
+
+
+# --- back, cancel and progress ---------------------------------------------------------------------------------------
+
+def test_back_returns_to_the_previous_question_and_from_the_first_to_the_menu(db, world):
+    _arabic()
+    tap(STRANGER, "desk:menu:book")
+    first = _last()
+    assert first.template == "frontdesk.book_name" and _payloads(first) == ["desk:back"]
+    assert first.params["progress"] == "الخطوة 1 من 9\n"
+    say(STRANGER, "Synthetic Organiser")
+    types = _last()
+    assert _payloads(types)[-2:] == ["desk:back", "desk:cancel"] and types.params["progress"] == "الخطوة 2 من 9\n"
+    tap(STRANGER, "desk:back")
+    assert _last().template == "frontdesk.book_name"
+    tap(STRANGER, "desk:back")
+    assert _last().template == "frontdesk.menu" and _conv().step == "menu"
+
+
+def test_cancel_clears_the_answers_and_shows_the_menu(db, world):
+    _arabic()
+    tap(STRANGER, "desk:menu:book")
+    say(STRANGER, "Synthetic Organiser")
+    tap(STRANGER, "desk:cancel")
+    assert _last().template == "frontdesk.cancelled" and _last().params["__ui"] == {"kind": "list"}
+    assert "name" not in _conv().data and _conv().data["lang"] == "ar"
+
+
+def test_back_after_choosing_the_wrong_place_offers_the_places_again(ops):
+    _arabic()
+    tap(STRANGER, "desk:menu:help")
+    tap(STRANGER, f"desk:place:{ops.event.venue_id}")
+    assert _last().template == "frontdesk.help_phone"
+    tap(STRANGER, "desk:back")
+    assert _last().template == "frontdesk.help_place" and _conv().step == "help_place"
+
+
+def test_an_old_button_from_an_earlier_question_asks_the_current_one_again(db, world):
+    _arabic()
+    tap(STRANGER, "desk:menu:book")
+    say(STRANGER, "Synthetic Organiser")
+    tap(STRANGER, "desk:cars:lt50")  # not the question being asked
+    assert _last().template == "frontdesk.book_type" and "cars" not in _conv().data
+
+
+# --- phone off: location ---------------------------------------------------------------------------------------------
+
+def test_another_place_asks_for_the_location_and_keeps_the_pin(ops):
+    _arabic()
+    tap(STRANGER, "desk:menu:help")
+    assert _payloads(_last())[-2:] == ["desk:place:other", "desk:back"]
+    tap(STRANGER, "desk:place:other")
+    assert _out()[1].params["__ui"] == {"kind": "location", "cta_key": "location_cta"}
+    share_location(STRANGER)
+    assert _last().template == "frontdesk.help_phone" and _last().params["progress"] == "الخطوة 3 من 4\n"
+    say(STRANGER, "0509998877")
+    say(STRANGER, "XYZ 9999")
+    req = CarHelpRequest.objects.get()
+    assert (req.latitude, req.location_name, req.venue) == (PIN["latitude"], PIN["name"], None)
+    assert _last().params["ref"] == f"H-{req.id}"
+
+
+def test_the_place_list_never_exceeds_whatsapps_ten_rows(ops):
+    from tests.factories import make_event
+
+    for n in range(9):
+        make_event(org=ops.org, name=f"Night {n}")
+    _arabic()
+    tap(STRANGER, "desk:menu:help")
+    rows = _payloads(_last())
+    assert len(rows) <= 10 and rows[-2:] == ["desk:place:other", "desk:back"]
+
+
+# --- customer service ------------------------------------------------------------------------------------------------
+
+def test_the_customer_can_end_the_conversation_and_return_to_the_menu(db, world):
+    _arabic()
+    tap(STRANGER, "desk:menu:support")
+    assert _payloads(_last()) == ["desk:end"]
+    tap(STRANGER, "desk:end")
+    thread = SupportThread.objects.get()
+    assert thread.status == "CLOSED" and thread.closed_by is None
+    assert _last().template == "frontdesk.support_ended"
+    say(STRANGER, "hello")
+    assert _last().template == "frontdesk.menu"
+
+
+def test_a_location_shared_in_a_conversation_reaches_the_team_as_a_maps_link(db, world):
+    _arabic()
+    tap(STRANGER, "desk:menu:support")
+    share_location(STRANGER)
+    text = SupportThread.objects.get().messages.get().text
+    assert "https://www.google.com/maps?q=24.7136,46.6753" in text and "Synthetic Hall" in text
+
+
+# --- WhatsApp shapes -------------------------------------------------------------------------------------------------
+
+def _payload(**kw):
+    return OutboundPayload(outbox_id=1, to_phone="+966551113344", mode="session", template="t", language="ar",
+                           text="body", **kw)
+
+
+def test_the_location_request_and_flow_messages_follow_metas_shapes():
+    loc = build_cloud_request(_payload(ui={"kind": "location"}))["interactive"]
+    assert loc == {"type": "location_request_message", "body": {"text": "body"}, "action": {"name": "send_location"}}
+    flow = build_cloud_request(_payload(ui={"kind": "flow", "flow_id": "99", "token": "tok", "cta": "تعبئة الحجز",
+                                            "screen": "DETAILS", "data": {"min_date": "2026-12-11"}}))["interactive"]
+    params = flow["action"]["parameters"]
+    assert flow["type"] == "flow" and flow["action"]["name"] == "flow"
+    assert (params["flow_message_version"], params["flow_id"], params["flow_action"]) == ("3", "99", "navigate")
+    assert params["flow_action_payload"] == {"screen": "DETAILS", "data": '{"min_date": "2026-12-11"}'}
+
+
+def test_a_location_message_is_parsed_and_a_bad_pin_ignored():
+    good = parse_inbound(build_message_payload(from_phone=STRANGER, location={"latitude": 24.7, "longitude": 46.6}))
+    assert good[0].location == {"latitude": 24.7, "longitude": 46.6, "name": "", "address": ""}
+    bad = parse_inbound(build_message_payload(from_phone=STRANGER, location={"latitude": 124.7, "longitude": 46.6}))
+    assert bad[0].location is None
+
+
+def test_dates_and_times_read_naturally_in_both_languages():
+    from messaging.flows.front_desk import show_date, show_time
+
+    assert show_date(date(2026, 12, 20).isoformat(), "en") == "Sunday 20 December 2026"
+    assert show_time("00:00", "en") == "12:00 am" and show_time("12:30", "ar") == "12:30 م"
+    assert show_time("8 pm", "en") == "8 pm"  # typed in the chat: shown as typed
+
+
+def test_the_published_flow_json_matches_what_the_front_desk_sends_and_reads():
+    """infra/whatsapp/booking-flow.json is what the owner publishes in WhatsApp Manager: its declared data must be
+    exactly what the form message sends, and its completion payload exactly what clean_form reads."""
+    import json
+    from pathlib import Path
+
+    from django.conf import settings as dj
+
+    from messaging.flows.front_desk import clean_form, form_data
+
+    flow = json.loads((Path(dj.BASE_DIR).parents[1] / "infra/whatsapp/booking-flow.json").read_text())
+    details, when = flow["screens"]
+    sent = set(form_data("ar", date(2026, 12, 11))) | {"init_name", "init_place", "init_notes"}
+    assert set(details["data"]) == sent
+    completed = when["layout"]["children"][-1]["on-click-action"]
+    assert completed["name"] == "complete" and when["terminal"] is True
+    answers, _ = clean_form({k: "x" for k in completed["payload"]}, today=date(2026, 12, 11))
+    assert set(completed["payload"]) == set(answers) | {"type", "cars", "date", "start", "end"}

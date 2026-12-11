@@ -13,7 +13,7 @@ from core.crypto import decrypt_text, encrypt_text, keyed_hash
 from core.wake import wake
 from core.worker import STOP
 from messaging import hooks
-from messaging.catalogue import button_title, isolate_identifiers, render_text
+from messaging.catalogue import button_title, isolate_identifiers, render_text, row_description
 from messaging.models import Conversation, MessageOutbox
 from messaging.transport import (
     OutboundPayload,
@@ -129,6 +129,9 @@ def _header_image(photo_id) -> tuple[bytes, str] | None:
 def render(row: MessageOutbox, now) -> OutboundPayload:
     raw = _resolve_params(row)
     photo_id = raw.pop("__photo_id", None)
+    ui = dict(raw.pop("__ui", None) or {})
+    if ui.get("cta_key"):  # the Flow or location button's wording, in the customer's language
+        ui["cta"] = button_title(ui.pop("cta_key"), row.language)
     template, image = row.template, None
     if template in TEXT_VERSION:
         image = _header_image(photo_id) if photo_id is not None else None
@@ -142,10 +145,12 @@ def render(row: MessageOutbox, now) -> OutboundPayload:
     else:
         to_phone = decrypt_text(row.to_phone_enc)
     buttons = [(b[0], button_title(b[1], row.language, b[2] if len(b) > 2 else None)) for b in row.buttons]
+    descriptions = [row_description(b[1], row.language) for b in row.buttons]
     return OutboundPayload(
         outbox_id=row.id, to_phone=to_phone, mode=choose_mode(row, now), template=template,
         language=row.language, text=render_text(template, row.language, params, _overrides(row)), params=params,
         buttons=buttons, image=image[0] if image else None, image_type=image[1] if image else "",
+        descriptions=descriptions if any(descriptions) else [], ui=ui,
     )
 
 

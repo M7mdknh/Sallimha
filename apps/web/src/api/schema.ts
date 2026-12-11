@@ -2130,12 +2130,27 @@ export interface components {
         BlankEnum: "";
         BookingRow: {
             id: number;
+            /** @description As told to the customer, e.g. B-12 */
+            reference: string;
             contact_name: string;
             event_type: components["schemas"]["EventTypeEnum"];
             place_text: string;
             date_text: string;
             start_text: string;
             end_text: string;
+            /**
+             * Format: date
+             * @description From the booking form; null when typed in the chat
+             */
+            event_date: string | null;
+            /** @description HH:MM, from the booking form */
+            start_time: string | null;
+            /** @description HH:MM, from the booking form */
+            end_time: string | null;
+            ends_next_day: boolean;
+            location: components["schemas"]["SharedLocation"] | null;
+            /** @description A place typed instead of a pin */
+            location_text: string;
             cars_range: components["schemas"]["CarsRangeEnum"];
             notes: string;
             status: components["schemas"]["BookingRowStatusEnum"];
@@ -2170,7 +2185,10 @@ export interface components {
         };
         CarHelpRow: {
             id: number;
+            /** @description As told to the customer, e.g. H-7 */
+            reference: string;
             place: string;
+            location: components["schemas"]["SharedLocation"] | null;
             plate_text: string;
             original_phone_masked: string;
             /** @description The number writing now */
@@ -3246,6 +3264,20 @@ export interface components {
          * @enum {string}
          */
         SeverityEnum: "warning" | "critical";
+        /** @description A pin the customer shared on WhatsApp (ADR-0020 amendment). */
+        SharedLocation: {
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            name: string;
+            address: string;
+            /**
+             * Format: uri
+             * @description Opens the pin in Google Maps (no key needed)
+             */
+            maps_url: string;
+        };
         ShiftResponse: {
             id: number;
             staff_id?: number;
@@ -3287,6 +3319,10 @@ export interface components {
             button_title?: string;
             context_id?: string;
             photo?: boolean;
+            /** @description Share a synthetic location pin */
+            location?: boolean;
+            /** @description Submit the booking form with synthetic answers */
+            sample_form?: boolean;
         };
         SimSendResponse: {
             ok: boolean;

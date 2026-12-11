@@ -81,6 +81,8 @@ p { margin: 0; }
 .request-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
 .request-facts dt { opacity: .75; }
 .request-facts dd { margin: 0; }
+.map-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.map-link a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
 .topbar-end { margin-inline-start: auto; display: flex; align-items: center; gap: 4px; }
 .who { font-size: 14px; opacity: 0.85; padding-inline-end: 8px; }
 

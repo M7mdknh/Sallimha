@@ -15,7 +15,7 @@ from ops.models import Alert, BookingRequest, CarHelpRequest, RetrievalRequest, 
 from ops.services import frontdesk
 from tests.factories import open_shift
 from tests.ops.intake_helpers import park
-from tests.wa import say, tap
+from tests.wa import say, share_location, tap
 
 STRANGER = "+966551112233"
 GUEST = "+966501234567"
@@ -96,6 +96,7 @@ def _book(phone=STRANGER, notes="Need 6 valets"):
     say(phone, "Synthetic Organiser")
     tap(phone, "desk:type:wedding")
     say(phone, "Hall 7, synthetic street")
+    share_location(phone)
     say(phone, "20 December")
     say(phone, "8 pm")
     say(phone, "1 am")
@@ -109,8 +110,10 @@ def _book(phone=STRANGER, notes="Need 6 valets"):
 def test_a_booking_is_collected_step_by_step_confirmed_and_sent(db, world):
     _book()
     summary = _last(STRANGER)
-    assert summary.template == "frontdesk.book_summary" and _payloads(summary) == ["desk:send", "desk:restart"]
+    assert summary.template == "frontdesk.book_summary"
+    assert _payloads(summary) == ["desk:send", "desk:edit", "desk:cancel"]
     assert summary.params["place"] == "Hall 7, synthetic street" and summary.params["cars"] == "50 – 150"
+    assert summary.params["location"] == "Synthetic Hall"
     assert not BookingRequest.objects.exists()  # nothing is sent before the customer taps Send
     tap(STRANGER, "desk:send")
     booking = BookingRequest.objects.get()
@@ -118,12 +121,16 @@ def test_a_booking_is_collected_step_by_step_confirmed_and_sent(db, world):
             booking.end_text, booking.cars_range, booking.notes, booking.status) == (
         "Synthetic Organiser", "wedding", "Hall 7, synthetic street", "20 December", "8 pm", "1 am", "50_150",
         "Need 6 valets", "NEW")
-    assert booking.org_id == world.org.id and _last(STRANGER).template == "frontdesk.book_sent"
+    assert (booking.latitude, booking.longitude, booking.location_name) == (24.7136, 46.6753, "Synthetic Hall")
+    assert booking.event_date is None  # typed in the chat: kept as typed
+    sent = _last(STRANGER)
+    assert booking.org_id == world.org.id and sent.template == "frontdesk.book_sent"
+    assert sent.params["ref"] == f"B-{booking.id}"
 
 
-def test_skip_leaves_the_notes_empty_and_start_over_starts_again(db, world):
+def test_skip_leaves_the_notes_empty_and_edit_starts_again(db, world):
     _book(notes=None)
-    tap(STRANGER, "desk:restart")
+    tap(STRANGER, "desk:edit")
     assert _last(STRANGER).template == "frontdesk.book_name"
     assert not BookingRequest.objects.exists()
 
@@ -132,8 +139,9 @@ def test_typing_where_a_choice_is_expected_asks_to_choose_without_moving_on(db, 
     _choose_arabic()
     tap(STRANGER, "desk:menu:book")
     say(STRANGER, "Synthetic Organiser")
-    say(STRANGER, "a wedding")  # a choice from the list is expected here
-    assert _last(STRANGER).template == "frontdesk.choose"
+    say(STRANGER, "a wedding")  # a choice from the list is expected here: the list is sent again
+    assert _last(STRANGER).template == "frontdesk.book_type"
+    assert not BookingRequest.objects.exists()
     tap(STRANGER, "desk:type:party")
     assert _last(STRANGER).template == "frontdesk.book_place"
 
@@ -170,7 +178,7 @@ def test_car_help_without_a_match_is_still_recorded_for_the_team(ops):
     _choose_arabic()
     tap(STRANGER, "desk:menu:help")
     tap(STRANGER, "desk:place:other")
-    assert _last(STRANGER).template == "frontdesk.help_place_type"
+    assert [r.template for r in _out(STRANGER)[:2]] == ["frontdesk.help_location_alt", "frontdesk.help_location"]
     say(STRANGER, "Synthetic hall")
     say(STRANGER, "0509998877")
     say(STRANGER, "XYZ 9999")

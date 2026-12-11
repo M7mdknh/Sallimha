@@ -94,9 +94,24 @@ class FrontDesk(Command):
 
 # --- bookings --------------------------------------------------------------------------------------------------------
 
+def _location(r) -> dict | None:
+    if r.latitude is None or r.longitude is None:
+        return None
+    return {"latitude": r.latitude, "longitude": r.longitude, "name": r.location_name, "address": r.location_address,
+            "maps_url": f"https://www.google.com/maps?q={r.latitude},{r.longitude}"}
+
+
+def _hhmm(value) -> str | None:
+    return value.strftime("%H:%M") if value else None
+
+
 def _booking(b) -> dict:
-    return {"id": b.id, "contact_name": b.contact_name, "event_type": b.event_type, "place_text": b.place_text,
+    return {"id": b.id, "reference": b.reference, "contact_name": b.contact_name, "event_type": b.event_type,
+            "place_text": b.place_text,
             "date_text": b.date_text, "start_text": b.start_text, "end_text": b.end_text, "cars_range": b.cars_range,
+            "event_date": b.event_date, "start_time": _hhmm(b.start_time), "end_time": _hhmm(b.end_time),
+            "ends_next_day": b.ends_next_day, "location": _location(b),
+            "location_text": b.location_name if b.latitude is None else "",
             "notes": b.notes, "status": b.status, "phone_masked": _masked(b.phone_enc), "language": b.language,
             "event_id": b.event_id, "created_at": b.created_at}
 
@@ -141,7 +156,8 @@ class ConvertBooking(Command):
 
 def _car_help(r) -> dict:
     t = r.ticket
-    return {"id": r.id, "place": r.venue.name if r.venue_id else r.place_text, "plate_text": r.plate_text,
+    return {"id": r.id, "reference": r.reference, "location": _location(r),
+            "place": r.venue.name if r.venue_id else (r.place_text or r.location_name), "plate_text": r.plate_text,
             "original_phone_masked": _masked(r.original_phone_enc), "phone_masked": _masked(r.phone_enc),
             "status": r.status, "note": r.note, "created_at": r.created_at,
             "ticket": ({"id": t.id, "number": f"#{t.display_number:03d}", "plate": t.vehicle_plate,

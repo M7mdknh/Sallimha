@@ -53,6 +53,32 @@ def _same_org(actor, org_id, role=Role.SUPERVISOR) -> None:
 
 # --- recorded by the bot ---------------------------------------------------------------------------------------------
 
+def _location_fields(location: dict | None, typed: str = "") -> dict:
+    if location:
+        return {"latitude": location["latitude"], "longitude": location["longitude"],
+                "location_name": (location.get("name") or "")[:160],
+                "location_address": (location.get("address") or "")[:300]}
+    return {"location_name": typed[:160]} if typed else {}
+
+
+def _form_when(data: dict) -> dict:
+    """A form booking's real date and times (ISO date, "HH:MM" slots); typed chat answers have none. An end at or
+    before the start is the next day."""
+    from datetime import date, time
+
+    from messaging.flows.front_desk import TIME_SLOT
+
+    try:
+        day = date.fromisoformat(data.get("date", ""))
+    except (TypeError, ValueError):
+        return {}
+    start, end = data.get("start", ""), data.get("end", "")
+    if not (TIME_SLOT.match(start) and TIME_SLOT.match(end)):
+        return {"event_date": day}
+    return {"event_date": day, "start_time": time.fromisoformat(start), "end_time": time.fromisoformat(end),
+            "ends_next_day": end <= start}
+
+
 def record_booking(phone: str, language: str, data: dict) -> BookingRequest | None:
     """None when this number already sent BOOKINGS_PER_DAY new requests in the last day."""
     org = owner_org()
@@ -64,7 +90,7 @@ def record_booking(phone: str, language: str, data: dict) -> BookingRequest | No
         org=org, language=language, contact_name=data["name"][:120], event_type=data["type"],
         place_text=data["place"][:160], date_text=data["date"][:60], start_text=data["start"][:60],
         end_text=data["end"][:60], cars_range=data["cars"], notes=(data.get("notes") or "")[:500],
-        **_phone_fields(phone))
+        **_form_when(data), **_location_fields(data.get("loc"), data.get("loc_text") or ""), **_phone_fields(phone))
     _audit("frontdesk.booking", None, "booking", booking.id, type=booking.event_type, cars=booking.cars_range)
     return booking
 
@@ -82,7 +108,7 @@ def find_ticket(venue, original_phone: str, plate: str):
 
 
 def record_car_help(phone: str, language: str, *, venue, place_text: str, original_phone: str,
-                    plate: str) -> CarHelpRequest:
+                    plate: str, location: dict | None = None) -> CarHelpRequest:
     """Never requests the car: supervisors are alerted to check the person (ADR-0020). Matched: that ticket's project.
     Unmatched: the place's open projects, or every open project when the place was typed. A number with an open
     request updates it instead of adding another (and alerting again)."""
@@ -91,7 +117,8 @@ def record_car_help(phone: str, language: str, *, venue, place_text: str, origin
     org = owner_org()
     ticket = find_ticket(venue, original_phone, plate)
     fields = {"language": language, "venue": venue, "place_text": place_text[:160], "plate_text": plate[:40],
-              "ticket": ticket, **_phone_fields(original_phone, "original_phone")}
+              "ticket": ticket, "latitude": None, "longitude": None, "location_name": "", "location_address": "",
+              **_location_fields(location), **_phone_fields(original_phone, "original_phone")}
     existing = CarHelpRequest.objects.filter(phone_hash=keyed_hash(phone, "phone"), status=CarHelpRequest.Status.NEW,
                                              created_at__gte=timezone.now() - MOVE_VALID_FOR).first()
     if existing is not None:
@@ -193,6 +220,14 @@ def reply(actor, thread, text: str, now=None) -> SupportMessage:
                        dedupe_key=f"frontdesk.reply:{message.id}", now=now)
         _audit("frontdesk.reply", actor, "support", thread.id)
     return message
+
+
+def end_thread_by_customer(phone: str) -> None:
+    """The customer tapped End chat: the conversation closes and the number returns to the bot."""
+    thread = open_thread_for(phone)
+    if thread is not None and SupportThread.objects.filter(pk=thread.pk, status=SupportThread.Status.OPEN).update(
+            status=SupportThread.Status.CLOSED, closed_at=timezone.now()):
+        _audit("frontdesk.support_ended_by_customer", None, "support", thread.id)
 
 
 def close_thread(actor, thread) -> SupportThread:

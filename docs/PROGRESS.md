@@ -2,6 +2,29 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-11 — Front desk v2: booking form, location, menu with second lines, Back and Cancel
+- **Real WhatsApp works.** The owner fixed the Meta webhook subscription, and messages now reach `/webhooks/whatsapp`.
+  - Before the fix, Vercel logs showed no request from Meta at all; the only 403s were my own probes.
+  - The owner then reported a confirmed booking missing from the website. The code path checked out: the booking
+    page exists in the deployed bundle, and the booking is saved on Send. The cause is still open: it may simply have
+    been hard to find (Requests → Booking requests). The owner's view is that the website needs a usability redesign.
+- **Built:** ADR-0020 amendment and design doc.
+  - The booking form as a WhatsApp Flow (`infra/whatsapp/booking-flow.json`; a test keeps it identical to what the
+    code sends and reads).
+  - WhatsApp's Send location request; inbound location and Flow replies parsed.
+  - Shared pins stored, with Open in Google Maps on bookings and car help.
+  - The menu is a list with second lines ("اطلب سيارتي" / "جوالي خارج الخدمة").
+  - Back and Cancel and progress on every question; End chat for customer service.
+  - B-/H- references told to the customer and shown to the team.
+  - The convert form takes its start time from the booking.
+  - The simulator can send a sample pin and a sample form.
+- **Tests:** 24 new backend tests (tests/messaging/test_front_desk_v2.py), the existing front-desk tests updated, and
+  the e2e booking test rewritten for the form path, plus a Back and End chat test.
+- **BLOCKED:** the Flow, published and validated in Meta's Flow Builder (onboarding A12); the location request and
+  list second lines on a real phone.
+- **Choice made in the build:** the form fills in only the typed fields again on Edit. An empty or stale value in a
+  list or the calendar could stop a Flow from opening.
+
 ## 2026-12-11 — Pre-push review: five independent reviewers, fixes
 - **Reviewers (read-only, each given only what it needed):**
   - backend file by file;

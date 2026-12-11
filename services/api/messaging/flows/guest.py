@@ -45,6 +45,10 @@ def handle(inb: Inbound) -> None:
     try:
         if inb.button_payload and inb.button_payload.startswith("desk:"):
             return front_desk.handle_button(inb)  # the front desk's own choices (ADR-0020)
+        if inb.flow_data is not None:
+            return front_desk.handle_flow(inb)  # the booking form (ADR-0020 amendment)
+        if inb.msg_type == "location":
+            return front_desk.handle_location(inb)
         if inb.button_payload:
             return _button(inb)
         return _text(inb)

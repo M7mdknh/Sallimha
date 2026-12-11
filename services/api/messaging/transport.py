@@ -26,6 +26,10 @@ class OutboundPayload:
     buttons: list[tuple[str, str]] = field(default_factory=list)  # (payload, title)
     image: bytes | None = None  # the image header of a photo template (ADR-0016); read from private storage at send
     image_type: str = ""
+    descriptions: list[str] = field(default_factory=list)  # list rows' second lines, parallel to `buttons`
+    # A special interactive message (ADR-0020 amendment): {"kind": "list"} forces a list even for ≤3 options,
+    # {"kind": "location"} asks for the customer's location, {"kind": "flow", ...} opens a WhatsApp Flow form.
+    ui: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -72,10 +76,14 @@ class FakeTransport:
 
             media_id = f"SIMMEDIA.{uuid.uuid4().hex}"
             SimulatedMedia.objects.create(media_id=media_id, content=payload.image, content_type=payload.image_type)
+        kind, buttons = payload.ui.get("kind"), [list(b) for b in payload.buttons]
+        if kind == "flow":  # the simulator shows the form's button; tapping it sends a sample completed form
+            buttons = [["__flow__", payload.ui["cta"]]]
+        elif kind == "location":
+            buttons = [["__location__", payload.ui.get("cta", "")]]
         SimulatedMessage.objects.create(
             direction="out", phone=payload.to_phone, kind=payload.mode, body=payload.text,
-            buttons=[list(b) for b in payload.buttons], provider_message_id=message_id, outbox_id=payload.outbox_id,
-            media_id=media_id,
+            buttons=buttons, provider_message_id=message_id, outbox_id=payload.outbox_id, media_id=media_id,
         )
         if injected == "unknown":
             raise UnknownSendOutcome("simulated lost response after provider acceptance")
@@ -152,11 +160,31 @@ def build_cloud_request(payload: OutboundPayload, template_name: str | None = No
         return base | {"type": "template", "template": {
             "name": template_name or payload.template.replace(".", "_"),
             "language": {"code": payload.language}, "components": components}}
-    if len(payload.buttons) > 3:
-        # A longer menu (ADR-0020): an interactive list, ≤10 rows, row titles ≤24, the open button ≤20 characters.
+    kind = payload.ui.get("kind")
+    if kind == "location":
+        # Meta location request messages (read 2026-12-11): body text and the one "Send location" button.
+        return base | {"type": "interactive", "interactive": {
+            "type": "location_request_message", "body": {"text": payload.text}, "action": {"name": "send_location"}}}
+    if kind == "flow":
+        # Meta "sending a Flow" (read 2026-12-11): a session message; `data` must be a non-empty JSON object string.
+        action_payload = {"screen": payload.ui["screen"]}
+        if payload.ui.get("data"):
+            action_payload["data"] = json.dumps(payload.ui["data"], ensure_ascii=False)
+        return base | {"type": "interactive", "interactive": {
+            "type": "flow", "body": {"text": payload.text},
+            "action": {"name": "flow", "parameters": {
+                "flow_message_version": "3", "flow_id": payload.ui["flow_id"], "flow_token": payload.ui["token"],
+                "flow_cta": payload.ui["cta"][:30], "flow_action": "navigate",
+                "flow_action_payload": action_payload}}}}
+    if len(payload.buttons) > 3 or kind == "list":
+        # A menu (ADR-0020): an interactive list, ≤10 rows, row titles ≤24 and descriptions ≤72 characters, the open
+        # button ≤20 characters.
         from messaging.catalogue import LIST_BUTTON
 
-        rows = [{"id": p, "title": t[:24]} for p, t in payload.buttons[:10]]
+        rows = []
+        for i, (p, t) in enumerate(payload.buttons[:10]):
+            description = payload.descriptions[i] if i < len(payload.descriptions) else ""
+            rows.append({"id": p, "title": t[:24], **({"description": description[:72]} if description else {})})
         return base | {"type": "interactive", "interactive": {
             "type": "list", "body": {"text": payload.text},
             "action": {"button": LIST_BUTTON.get(payload.language, LIST_BUTTON["ar"]), "sections": [{"rows": rows}]}}}
