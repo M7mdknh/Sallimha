@@ -152,6 +152,14 @@ def build_cloud_request(payload: OutboundPayload, template_name: str | None = No
         return base | {"type": "template", "template": {
             "name": template_name or payload.template.replace(".", "_"),
             "language": {"code": payload.language}, "components": components}}
+    if len(payload.buttons) > 3:
+        # A longer menu (ADR-0020): an interactive list, ≤10 rows, row titles ≤24, the open button ≤20 characters.
+        from messaging.catalogue import LIST_BUTTON
+
+        rows = [{"id": p, "title": t[:24]} for p, t in payload.buttons[:10]]
+        return base | {"type": "interactive", "interactive": {
+            "type": "list", "body": {"text": payload.text},
+            "action": {"button": LIST_BUTTON.get(payload.language, LIST_BUTTON["ar"]), "sections": [{"rows": rows}]}}}
     if payload.buttons:
         header = {"header": {"type": "image", "image": {"id": media_id}}} if media_id else {}
         return base | {"type": "interactive", "interactive": {

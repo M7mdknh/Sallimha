@@ -22,7 +22,7 @@ def test_every_message_has_both_languages_with_same_placeholders(key):
 @pytest.mark.parametrize("key", sorted(BUTTONS))
 def test_button_titles_fit_whatsapp_limit(key):
     for lang in ("ar", "en"):
-        assert len(button_title(key, lang, {"ticket": "#1024", "incident": "#1024"})) <= 20
+        assert len(button_title(key, lang, {"ticket": "#1024", "incident": "#1024", "place": "Main hall"})) <= 20
 
 
 def _payload(mode, buttons):
@@ -44,6 +44,17 @@ def test_cloud_template_request_carries_quick_reply_payloads():
     assert quick == [{"type": "button", "sub_type": "quick_reply", "index": "0",
                       "parameters": [{"type": "payload", "payload": "v1:a"}]}]
     assert body["template"]["language"] == {"code": "ar"}
+
+
+def test_more_than_three_options_go_as_a_list_message():
+    """ADR-0020: WhatsApp allows three reply buttons; a longer menu is an interactive list (≤10 rows, titles ≤24)."""
+    options = [(f"desk:o:{i}", f"Option {i} with a rather long title") for i in range(4)]
+    body = build_cloud_request(_payload("session", options))
+    interactive = body["interactive"]
+    assert interactive["type"] == "list" and interactive["action"]["button"] == "الخيارات"
+    rows = interactive["action"]["sections"][0]["rows"]
+    assert [r["id"] for r in rows] == [p for p, _t in options]
+    assert all(len(r["title"]) <= 24 for r in rows)
 
 
 def test_cloud_plain_text_without_buttons():

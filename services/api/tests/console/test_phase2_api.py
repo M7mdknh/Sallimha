@@ -181,7 +181,7 @@ def test_admin_operations_round_trip(ops, settings):
     assert post(adm, "/api/config/retention", days).status_code == 200
     assert adm.get("/api/config").json()["retention_days"]["guest_contact"] == 30
     assert set(post(adm, "/api/retention/apply").json()) == {"guest_contact", "intake_photos", "incident_evidence",
-                                                             "guest_inbox", "guest_replies"}
+                                                             "guest_inbox", "guest_replies", "front_desk"}
 
     copy = {"ar": "تم ركن مركبتك يا ضيفنا. تذكرتك {ticket}.", "en": "Parked. Ticket {ticket}."}
     override = {"version": _version(adm), "overrides": {"guest.parked": copy}}

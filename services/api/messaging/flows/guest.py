@@ -7,6 +7,7 @@ import logging
 from core.audit import audit
 from core.errors import DomainError
 from messaging import outbox
+from messaging.flows import front_desk
 from messaging.parse import Inbound
 from ops.services import guest_identity, retrieval, tokens
 from ops.services.alerts import raise_alert
@@ -42,6 +43,8 @@ def handle(inb: Inbound) -> None:
     for binding in guest_identity.bindings_for_sender(inb):
         outbox.note_inbound(binding=binding, at=inb.timestamp)
     try:
+        if inb.button_payload and inb.button_payload.startswith("desk:"):
+            return front_desk.handle_button(inb)  # the front desk's own choices (ADR-0020)
         if inb.button_payload:
             return _button(inb)
         return _text(inb)
@@ -98,13 +101,25 @@ def _text(inb: Inbound) -> None:
     text = " ".join((inb.text or "").strip().lower().split())
     bindings = list(guest_identity.bindings_for_sender(inb))
     authorized = [b for b in bindings if guest_identity.authorize(b, inb)]
-    if not authorized:
-        return _reply_raw(inb, "guest.no_active_ticket")
+    if not authorized or front_desk.is_menu_word(text):
+        return front_desk.handle_text(inb)  # no active ticket, or "menu": the front desk (ADR-0020)
     if text not in REQUEST_WORDS:
         if not text:
             return _reply(authorized[0], inb, "guest.help")
         _help_request(authorized[0], inb)
         return _reply(authorized[0], inb, "guest.help_received")
+    return _request_or_choose(authorized, inb)
+
+
+def request_for_sender(inb: Inbound) -> None:
+    """Request my car from the front desk menu: only through the sender's own active ticket binding."""
+    authorized = [b for b in guest_identity.bindings_for_sender(inb) if guest_identity.authorize(b, inb)]
+    if not authorized:
+        return _reply_raw(inb, "guest.no_active_ticket")
+    return _request_or_choose(authorized, inb)
+
+
+def _request_or_choose(authorized, inb: Inbound) -> None:
     if len(authorized) == 1:
         binding = authorized[0]
         return _request(binding, binding.ticket, inb)

@@ -1,0 +1,103 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { loginAs, mainNav } from "./helpers";
+
+// The WhatsApp front desk (ADR-0020), through the development simulator: every message here is SIMULATED.
+
+async function openNewCustomer(page: Page, phone: string) {
+  await page.goto("/dev/simulator");
+  await page.getByLabel(/رقم ضيف|Guest number/).fill(phone);
+  await page.getByRole("button", { name: /فتح المحادثة|Open conversation/ }).click();
+  await expect(page.getByRole("heading", { level: 2, name: phone })).toBeVisible();
+}
+
+async function customerTypes(page: Page, text: string) {
+  await page.getByLabel(/^(رسالة|Message)$/).fill(text);
+  await page.getByRole("button", { name: /^(إرسال|Send)$/ }).click();
+}
+
+async function customerTaps(page: Page, title: string) {
+  const log = page.getByRole("log");
+  await expect(log.getByRole("button", { name: title }).last()).toBeVisible({ timeout: 30_000 });
+  await log.getByRole("button", { name: title }).last().click();
+}
+
+test("a new customer asks for customer service on WhatsApp and the team answers from the app", async ({ page }, info) => {
+  test.setTimeout(150_000);
+  const phone = info.project.name === "desktop" ? "+966550007701" : "+966550007702";
+  await loginAs(page, "admin");
+
+  // The customer: ready message → language → Customer service → a question.
+  await openNewCustomer(page, phone);
+  await customerTypes(page, "مرحبًا سلّمهم");
+  await customerTaps(page, "العربية");
+  await customerTaps(page, "خدمة العملاء");
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("اكتب رسالتك", { timeout: 30_000 });
+  await customerTypes(page, "هل تعملون في جدة؟");
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("وصلت رسالتك", { timeout: 30_000 });
+
+  // The team: Requests → the conversation → a reply.
+  await page.goto("/operations");
+  await mainNav(page).getByRole("link", { name: /^الطلبات/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("الطلبات");
+  const mine = page.locator(".row", { hasText: phone.slice(-3) }).first(); // numbers are masked: +966••••701
+  const row = mine;
+  await row.getByRole("button", { name: "فتح" }).click();
+  const conversation = page.getByTestId("conversation");
+  await expect(conversation.locator(".thread")).toContainText("هل تعملون في جدة؟");
+  await conversation.getByLabel("ردّك").fill("نعم، نعمل في جدة كل يوم.");
+  await conversation.getByRole("button", { name: "إرسال الرد" }).click();
+  await expect(conversation.locator(".thread")).toContainText("نعم، نعمل في جدة كل يوم.");
+
+  // The customer receives it on WhatsApp.
+  await openNewCustomer(page, phone);
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("نعم، نعمل في جدة كل يوم.",
+    { timeout: 30_000 });
+
+  // The team closes the conversation; the number goes back to the menu.
+  await page.goto("/requests");
+  await page.locator(".row", { hasText: phone.slice(-3) }).first().getByRole("button", { name: "فتح" }).click();
+  await page.getByTestId("conversation").getByRole("button", { name: "إنهاء المحادثة" }).click();
+  await expect(page.getByTestId("conversation")).toContainText("منتهية");
+});
+
+test("a booking request collected on WhatsApp is turned into a project", async ({ page }, info) => {
+  test.setTimeout(150_000);
+  const phone = info.project.name === "desktop" ? "+966550007711" : "+966550007712";
+  const n = info.project.name === "desktop" ? "1" : "2";
+  await loginAs(page, "admin");
+  await openNewCustomer(page, phone);
+  await customerTypes(page, "مرحبًا سلّمهم");
+  await customerTaps(page, "العربية");
+  await customerTaps(page, "حجز سلّمهم");
+  for (const answer of [`منظم تجريبي ${n}`]) await customerTypes(page, answer);
+  await customerTaps(page, "زواج");
+  for (const answer of ["قاعة تجريبية", "20 ديسمبر", "8 مساءً", "1 صباحًا"]) {
+    await expect(page.getByRole("log").locator(".bubble-out").last()).toBeVisible();
+    await customerTypes(page, answer);
+    await page.waitForTimeout(300);
+  }
+  await customerTaps(page, "50 – 150");
+  await customerTaps(page, "تخطي");
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("راجع طلبك", { timeout: 30_000 });
+  await customerTaps(page, "إرسال");
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("وصلنا طلبك", { timeout: 30_000 });
+
+  await page.goto("/requests");
+  await page.getByRole("link", { name: "طلبات الحجز" }).click();
+  const booking = page.locator(".row", { hasText: `منظم تجريبي ${n}` }).first();
+  await expect(booking).toContainText("قاعة تجريبية");
+  await booking.getByRole("button", { name: "إنشاء مشروع" }).first().click();
+  await booking.getByLabel("موعد البدء").fill("2026-12-20T20:00");
+  // A new place keeps the shared demo place to its single open project; the project is closed again below.
+  await booking.getByLabel("المكان").selectOption({ label: "مكان جديد" });
+  await booking.getByLabel("اسم المكان").fill(`قاعة تجريبية ${n}`);
+  await booking.getByRole("button", { name: "إنشاء مشروع" }).last().click();
+  await expect(booking.getByRole("link", { name: "فتح المشروع" })).toBeVisible();
+
+  await page.goto("/settings/operation");
+  const project = page.getByTestId(/^event-/).filter({ hasText: `منظم تجريبي ${n}` });
+  await project.getByRole("button", { name: "إغلاق المشروع" }).click();
+  await project.getByRole("button", { name: "تأكيد" }).click();
+  await expect(project).toContainText(/مغلقة|مغلق|CLOSED/);
+});

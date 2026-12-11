@@ -1,0 +1,250 @@
+"""WhatsApp front desk records and the team's actions on them (ADR-0020). The bot conversation itself lives in
+messaging.flows.front_desk; this module stores what it collected and lets admins and supervisors act on it."""
+
+from datetime import timedelta
+
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+
+from core.audit import audit
+from core.crypto import decrypt_text, encrypt_text, keyed_hash
+from core.errors import DomainError
+from core.plate import search_key
+from ops.models import (
+    BookingRequest,
+    CarHelpRequest,
+    Event,
+    Organization,
+    Role,
+    SupportMessage,
+    SupportThread,
+    Ticket,
+)
+from ops.permissions import actor_label, has_role, require
+
+CUSTOMER_WINDOW = timedelta(hours=24)  # WhatsApp: free-form replies only within 24 h of the customer's last message
+EVENT_TYPES = ("wedding", "conference", "party", "hospitality", "other")
+CAR_RANGES = {"lt50": "< 50", "50_150": "50 – 150", "150_300": "150 – 300", "300": "300+"}
+
+
+def owner_org():
+    """One organisation per installation owns the WhatsApp number (ADR-0020)."""
+    return Organization.objects.order_by("id").first()
+
+
+def _phone_fields(phone: str, prefix: str = "phone") -> dict:
+    return {f"{prefix}_enc": encrypt_text(phone), f"{prefix}_hash": keyed_hash(phone, "phone")}
+
+
+def _audit(action, actor, entity_type, entity_id, event_id=None, **summary):
+    audit(action, actor_id=actor.id if actor else None, actor_label=actor_label(actor) if actor else "whatsapp",
+          channel="console" if actor else "whatsapp", entity_type=entity_type, entity_id=entity_id,
+          event_id=event_id, summary=summary)
+
+
+def _same_org(actor, org_id, role=Role.SUPERVISOR) -> None:
+    if not (has_role(actor, role) and actor.org_id == org_id):
+        raise DomainError("forbidden")
+
+
+# --- recorded by the bot ---------------------------------------------------------------------------------------------
+
+def record_booking(phone: str, language: str, data: dict) -> BookingRequest:
+    org = owner_org()
+    booking = BookingRequest.objects.create(
+        org=org, language=language, contact_name=data["name"][:120], event_type=data["type"],
+        place_text=data["place"][:160], date_text=data["date"][:60], start_text=data["start"][:60],
+        end_text=data["end"][:60], cars_range=data["cars"], notes=(data.get("notes") or "")[:500],
+        **_phone_fields(phone))
+    _audit("frontdesk.booking", None, "booking", booking.id, type=booking.event_type, cars=booking.cars_range)
+    return booking
+
+
+def find_ticket(venue, original_phone: str, plate: str):
+    """An active ticket in an open project with this plate whose current number is the original one."""
+    from ops.services.intake import ACTIVE_STATES
+
+    tickets = Ticket.objects.filter(state__in=ACTIVE_STATES, event__status=Event.Status.OPEN,
+                                    plate_key=search_key(plate)[:40], bindings__revoked_at__isnull=True,
+                                    bindings__phone_hash=keyed_hash(original_phone, "phone"))
+    if venue is not None:
+        tickets = tickets.filter(event__venue=venue)
+    return tickets.select_related("event").order_by("-id").first()
+
+
+def record_car_help(phone: str, language: str, *, venue, place_text: str, original_phone: str,
+                    plate: str) -> CarHelpRequest:
+    """Never requests the car: the matched project's supervisors are alerted to check the person (ADR-0020)."""
+    from ops.services.alerts import raise_alert
+
+    org = owner_org()
+    ticket = find_ticket(venue, original_phone, plate)
+    req = CarHelpRequest.objects.create(
+        org=org, language=language, venue=venue, place_text=place_text[:160], plate_text=plate[:40], ticket=ticket,
+        **_phone_fields(phone), **_phone_fields(original_phone, "original_phone"))
+    event = ticket.event if ticket else (venue.events.filter(status=Event.Status.OPEN).order_by("-starts_at").first()
+                                          if venue else None)
+    if event is not None:
+        raise_alert(event, "car_help", ticket=ticket, severity="critical", dedupe_key=f"car_help:{req.id}",
+                    detail={"car_help_id": req.id, "matched": ticket is not None})
+    _audit("frontdesk.car_help", None, "car_help", req.id, event_id=event.id if event else None,
+           matched=ticket is not None)
+    return req
+
+
+def open_thread(phone: str, language: str) -> SupportThread:
+    """One open conversation per number; while open, the bot stays quiet for that number."""
+    existing = open_thread_for(phone)
+    if existing is not None:
+        return existing
+    try:
+        with transaction.atomic():
+            thread = SupportThread.objects.create(org=owner_org(), language=language, last_inbound_at=timezone.now(),
+                                                  **_phone_fields(phone))
+    except IntegrityError:
+        return open_thread_for(phone)
+    _audit("frontdesk.support_opened", None, "support", thread.id)
+    return thread
+
+
+def open_thread_for(phone: str):
+    return SupportThread.objects.filter(phone_hash=keyed_hash(phone, "phone"), status=SupportThread.Status.OPEN).first()
+
+
+def add_customer_message(thread, text: str, provider_message_id: str, at) -> bool:
+    """Returns False for a repeat delivery of the same WhatsApp message."""
+    try:
+        with transaction.atomic():
+            SupportMessage.objects.create(thread=thread, source=SupportMessage.Source.CUSTOMER, text=text[:2000],
+                                          provider_message_id=provider_message_id)
+    except IntegrityError:
+        return False
+    SupportThread.objects.filter(pk=thread.pk).update(last_inbound_at=at)
+    return True
+
+
+def record_echo(to_phone: str, text: str, provider_message_id: str) -> None:
+    """A reply typed in the WhatsApp Business app on our number (coexistence, ADR-0020): shown in the conversation,
+    which it opens if needed, so the bot stays quiet while people talk."""
+    if not to_phone or SupportMessage.objects.filter(provider_message_id=provider_message_id).exists():
+        return
+    thread = open_thread_for(to_phone) or open_thread(to_phone, "ar")
+    try:
+        with transaction.atomic():
+            SupportMessage.objects.create(thread=thread, source=SupportMessage.Source.BUSINESS_APP, text=text[:2000],
+                                          provider_message_id=provider_message_id)
+    except IntegrityError:
+        return
+
+
+# --- the team's actions ----------------------------------------------------------------------------------------------
+
+def window_open(thread, now=None) -> bool:
+    now = now or timezone.now()
+    return bool(thread.last_inbound_at and now - thread.last_inbound_at < CUSTOMER_WINDOW)
+
+
+def reply(actor, thread, text: str, now=None) -> SupportMessage:
+    """Admins and supervisors answer from the app, inside WhatsApp's 24-hour customer window only."""
+    from messaging import outbox
+
+    _same_org(actor, thread.org_id)
+    text = (text or "").strip()
+    if not text:
+        raise DomainError("invalid_input")
+    now = now or timezone.now()
+    with transaction.atomic():
+        thread = SupportThread.objects.select_for_update().get(pk=thread.pk)
+        if thread.status != SupportThread.Status.OPEN:
+            raise DomainError("conversation_closed")
+        if not window_open(thread, now):
+            raise DomainError("window_closed")
+        message = SupportMessage.objects.create(thread=thread, source=SupportMessage.Source.APP, text=text[:2000],
+                                                staff=actor)
+        outbox.enqueue("frontdesk.reply", to_phone=decrypt_text(thread.phone_enc), template="frontdesk.reply",
+                       params={"text": text[:2000]}, language=thread.language,
+                       dedupe_key=f"frontdesk.reply:{message.id}", now=now)
+        _audit("frontdesk.reply", actor, "support", thread.id)
+    return message
+
+
+def close_thread(actor, thread) -> SupportThread:
+    _same_org(actor, thread.org_id)
+    SupportThread.objects.filter(pk=thread.pk, status=SupportThread.Status.OPEN).update(
+        status=SupportThread.Status.CLOSED, closed_at=timezone.now(), closed_by=actor)
+    _audit("frontdesk.support_closed", actor, "support", thread.id)
+    thread.refresh_from_db()
+    return thread
+
+
+def move_ticket(actor, req, reason: str, ticket=None) -> CarHelpRequest:
+    """After checking the person in person, a supervisor of the ticket's project moves it to the new number: the old
+    number's links stop working and a new ticket message goes to the new one (the existing phone correction)."""
+    from ops.services.retrieval import correct_guest_phone
+
+    ticket = ticket or req.ticket
+    if ticket is None:
+        raise DomainError("ticket_required")
+    if ticket.event.org_id != req.org_id:
+        raise DomainError("forbidden")
+    require(actor, Role.SUPERVISOR, ticket.event)
+    if req.status != CarHelpRequest.Status.NEW:
+        raise DomainError("invalid_state")
+    correct_guest_phone(actor, ticket, decrypt_text(req.phone_enc), reason, language=req.language)
+    CarHelpRequest.objects.filter(pk=req.pk).update(status=CarHelpRequest.Status.MOVED, ticket=ticket,
+                                                    resolved_by=actor, resolved_at=timezone.now(),
+                                                    note=reason.strip()[:200])
+    _audit("frontdesk.car_help_moved", actor, "car_help", req.id, event_id=ticket.event_id)
+    req.refresh_from_db()
+    return req
+
+
+def reject_car_help(actor, req, note: str) -> CarHelpRequest:
+    _same_org(actor, req.org_id)
+    if not (note or "").strip():
+        raise DomainError("reason_required")
+    CarHelpRequest.objects.filter(pk=req.pk, status=CarHelpRequest.Status.NEW).update(
+        status=CarHelpRequest.Status.REJECTED, resolved_by=actor, resolved_at=timezone.now(), note=note.strip()[:200])
+    _audit("frontdesk.car_help_rejected", actor, "car_help", req.id)
+    req.refresh_from_db()
+    return req
+
+
+def set_booking_status(actor, booking, status: str) -> BookingRequest:
+    _same_org(actor, booking.org_id, Role.ADMIN)
+    if status not in (BookingRequest.Status.NEW, BookingRequest.Status.CONTACTED, BookingRequest.Status.DECLINED):
+        raise DomainError("invalid_input")  # CONVERTED only by turning it into a project
+    BookingRequest.objects.filter(pk=booking.pk).update(status=status, handled_by=actor)
+    _audit("frontdesk.booking_status", actor, "booking", booking.id, status=status)
+    booking.refresh_from_db()
+    return booking
+
+
+def convert_booking(actor, booking, *, name: str, starts_at, venue=None, new_place: dict | None = None) -> Event:
+    """A booking becomes a project in an existing place or in a new one (name and key hooks) (ADR-0019, ADR-0020)."""
+    from ops.services import events, places
+
+    _same_org(actor, booking.org_id, Role.ADMIN)
+    if booking.status == BookingRequest.Status.CONVERTED:
+        raise DomainError("invalid_state")
+    with transaction.atomic():
+        if venue is None:
+            if not new_place:
+                raise DomainError("invalid_input")
+            venue = places.create_place(actor, new_place.get("name", ""), new_place.get("time_zone", "Asia/Riyadh"),
+                                        new_place.get("hooks"), new_place.get("pickup_point_ar", ""),
+                                        new_place.get("pickup_point_en", ""))
+        elif venue.org_id != actor.org_id:
+            raise DomainError("forbidden")
+        event = events.create_event(actor, venue, name, starts_at)
+        BookingRequest.objects.filter(pk=booking.pk).update(status=BookingRequest.Status.CONVERTED, event=event,
+                                                            handled_by=actor)
+        _audit("frontdesk.booking_converted", actor, "booking", booking.id, event_id=event.id)
+    return event
+
+
+def contact_number(actor, record) -> str:
+    """The full number, on request, audited (like Contact customer)."""
+    _same_org(actor, record.org_id)
+    _audit("frontdesk.contact_revealed", actor, type(record).__name__.lower(), record.id)
+    return decrypt_text(record.phone_enc)

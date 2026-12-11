@@ -55,6 +55,10 @@ def _process(row: WebhookInbox, now) -> None:
         with transaction.atomic():
             if inb.kind == "status":
                 apply_status(inb.provider_message_id, inb.status, int(inb.timestamp.timestamp()), inb.errors)
+            elif inb.kind == "echo":
+                from ops.services.frontdesk import record_echo
+
+                record_echo(inb.recipient_phone, inb.text or "", inb.provider_message_id)
             else:
                 handle_message(inb)
             row.status = WebhookInbox.Status.PROCESSED

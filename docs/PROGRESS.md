@@ -2,6 +2,35 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-11 — WhatsApp front desk (ADR-0020)
+- **One number, a front desk:**
+  - A wa.me link and QR with a ready message (Settings → WhatsApp) leads to a language choice, then a menu.
+  - The menu offers **Book Sallimhum**, **My phone died**, **Customer service**, and **Request my car** for ticket
+    holders.
+  - Menus of more than three options go as WhatsApp lists. "menu"/"القائمة" works at any time; unfinished steps
+    expire after 24 h.
+- **Bookings:**
+  - Collected step by step: name, event type, place, date, start and end, expected cars, notes. The customer sees a
+    summary and taps **Send**.
+  - Admins mark a booking contacted or declined, or **Create project** in an existing or new place.
+- **Phone died:**
+  - The place, original number and plate find the active ticket, and the project's supervisor is alerted. The car is
+    never requested from the claim.
+  - **Move ticket to this number** (after checking the person) reissues the ticket to the new phone.
+- **Customer service:**
+  - A conversation opens and the bot stays quiet for that number.
+  - Admins and supervisors reply from **Requests**, only inside WhatsApp's 24-hour window; otherwise they call.
+  - Replies typed in the WhatsApp Business app (coexistence) are parsed from `smb_message_echoes` and shown. Turning
+    coexistence on needs a Meta partner: **BLOCKED** until observed.
+- **Retention:** finished front-desk records lose numbers, names and texts after the guest-contact period.
+- **Checks:**
+  - Backend: 994 passed (68 new since places and projects).
+  - Browser suite: 69 passed, 33 skipped by design, 0 failed. This includes the support journey through the
+    simulator and a booking turned into a project.
+  - Lint, types, contract and dead code: clean.
+  - Every WhatsApp result is SIMULATED.
+- **Not pushed** (with places and projects), at the owner's request.
+
 ## 2026-12-11 — Places and projects (ADR-0019); password-only sign-in (ADR-0018)
 - **Places and projects** (owner: "projects inside a place, like a parent and sub-sections"):
   - A place holds the key board, the time zone, its zones and the default pickup point, timings and message wording.

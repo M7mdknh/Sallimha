@@ -26,7 +26,7 @@ test("English switches the console to LTR", async ({ page }) => {
   await loginAs(page, "supervisor");
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Operations", "Team"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Operations", "Team", /^Requests/]);
   await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(/Needs you/);
   await page.getByRole("button", { name: "العربية" }).click();
 });

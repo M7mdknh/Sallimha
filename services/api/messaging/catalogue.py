@@ -5,6 +5,124 @@ button *key* (not its title) is what the outbox stores (AT-47). Titles are ≤ 2
 """
 
 MESSAGES: dict[str, dict[str, str]] = {
+    # WhatsApp front desk (ADR-0020): session messages only, answering a customer who just wrote.
+    "frontdesk.welcome": {
+        "ar": (
+            "أهلًا بك في سلّمهم لخدمة صف السيارات 👋\n"
+            "Welcome to Sallimhum Valet Parking.\n"
+            "اختر لغتك / Choose your language."
+        ),
+        "en": (
+            "أهلًا بك في سلّمهم لخدمة صف السيارات 👋\n"
+            "Welcome to Sallimhum Valet Parking.\n"
+            "اختر لغتك / Choose your language."
+        ),
+    },
+    "frontdesk.menu": {
+        "ar": 'كيف نقدر نخدمك؟',
+        "en": 'How can we help you?',
+    },
+    "frontdesk.book_name": {
+        "ar": 'يسعدنا ذلك! ما الاسم الذي نسأل عنه عند التواصل؟',
+        "en": 'Great! What name should we ask for when we call?',
+    },
+    "frontdesk.book_type": {
+        "ar": 'ما نوع المناسبة؟',
+        "en": 'What type of event is it?',
+    },
+    "frontdesk.book_place": {
+        "ar": 'أين ستُقام؟ اكتب اسم المكان أو العنوان.',
+        "en": 'Where will it be? Type the venue name or address.',
+    },
+    "frontdesk.book_date": {
+        "ar": 'ما تاريخ المناسبة؟ (مثال: ٢٠ ديسمبر)',
+        "en": 'What is the date? (for example: 20 December)',
+    },
+    "frontdesk.book_start": {
+        "ar": 'متى تبدأ؟ (مثال: ٨ مساءً)',
+        "en": 'What time does it start? (for example: 8 pm)',
+    },
+    "frontdesk.book_end": {
+        "ar": 'ومتى تنتهي تقريبًا؟',
+        "en": 'And about what time does it end?',
+    },
+    "frontdesk.book_cars": {
+        "ar": 'كم سيارة تتوقع تقريبًا؟',
+        "en": 'About how many cars do you expect?',
+    },
+    "frontdesk.book_notes": {
+        "ar": 'هل لديك ملاحظات أخرى؟ اكتبها، أو اضغط «تخطي».',
+        "en": 'Anything else we should know? Type it, or tap “Skip”.',
+    },
+    "frontdesk.book_summary": {
+        "ar": (
+            "راجع طلبك:\n"
+            "الاسم: {name}\n"
+            "نوع المناسبة: {type}\n"
+            "المكان: {place}\n"
+            "التاريخ: {date}\n"
+            "الوقت: {start} – {end}\n"
+            "عدد السيارات: {cars}\n"
+            "ملاحظات: {notes}"
+        ),
+        "en": (
+            "Please check your request:\n"
+            "Name: {name}\n"
+            "Event type: {type}\n"
+            "Place: {place}\n"
+            "Date: {date}\n"
+            "Time: {start} – {end}\n"
+            "Cars: {cars}\n"
+            "Notes: {notes}"
+        ),
+    },
+    "frontdesk.book_sent": {
+        "ar": 'شكرًا لك! وصلنا طلبك، وسيتواصل معك فريقنا قريبًا بالسعر والتفاصيل.',
+        "en": 'Thank you! We have your request. Our team will contact you soon with a price and details.',
+    },
+    "frontdesk.help_place": {
+        "ar": 'نأسف لذلك. في أي مكان ركنّا سيارتك؟',
+        "en": 'Sorry to hear that. Where did we park your car?',
+    },
+    "frontdesk.help_place_type": {
+        "ar": 'اكتب اسم المكان الذي ركنّا فيه سيارتك.',
+        "en": 'Type the name of the place where we parked your car.',
+    },
+    "frontdesk.help_phone": {
+        "ar": 'ما رقم الجوال الذي سجّلناه عند استلام سيارتك؟',
+        "en": 'What phone number did we register when we took your car?',
+    },
+    "frontdesk.help_phone_invalid": {
+        "ar": 'لم نتعرف على الرقم. اكتبه كاملًا، مثل 05xxxxxxxx.',
+        "en": "We couldn't read that number. Type it in full, like 05xxxxxxxx.",
+    },
+    "frontdesk.help_plate": {
+        "ar": 'ما رقم لوحة السيارة؟',
+        "en": "What is the car's plate number?",
+    },
+    "frontdesk.help_sent": {
+        "ar": 'وصلنا طلبك. سيتحقق المشرف من هويتك عند نقطة التسليم، ثم تصلك تذكرتك على هذا الرقم لتطلب سيارتك.',
+        "en": (
+            "We have your request. A supervisor will check your identity at the pickup point, then "
+            "your ticket will come to this number so you can request your car."
+        ),
+    },
+    "frontdesk.support_open": {
+        "ar": 'تفضل، اكتب رسالتك هنا وسيرد عليك أحد أفراد فريقنا.',
+        "en": 'Please type your message here and a member of our team will reply.',
+    },
+    "frontdesk.support_received": {
+        "ar": 'وصلت رسالتك، وسيرد عليك فريقنا قريبًا.',
+        "en": 'Your message has reached us. Our team will reply soon.',
+    },
+    "frontdesk.choose": {
+        "ar": 'اختر من الخيارات أعلاه، أو اكتب «القائمة» للبدء من جديد.',
+        "en": 'Please choose one of the options above, or type “menu” to start again.',
+    },
+    "frontdesk.reply": {
+        "ar": '{text}',
+        "en": '{text}',
+    },
     # --- Guest -----------------------------------------------------------------------------
     "guest.ticket": {
         "ar": "استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم {ticket} لدى {venue}. سنرسل لك صورتها عند اكتمال "
@@ -277,6 +395,25 @@ TEMPLATE_PARAMS: dict[str, tuple[str, ...]] = {
 TEMPLATE_IMAGE_HEADER: frozenset[str] = frozenset({"guest.parked_photo"})
 
 BUTTONS: dict[str, dict[str, str]] = {
+    "lang_ar": {"ar": "العربية", "en": "العربية"},
+    "lang_en": {"ar": "English", "en": "English"},
+    "menu_book": {"ar": "حجز سلّمهم", "en": "Book Sallimhum"},
+    "menu_help": {"ar": "جوالي مغلق", "en": "My phone died"},
+    "menu_support": {"ar": "خدمة العملاء", "en": "Customer service"},
+    "type_wedding": {"ar": "زواج", "en": "Wedding"},
+    "type_conference": {"ar": "مؤتمر", "en": "Conference"},
+    "type_party": {"ar": "حفلة خاصة", "en": "Private party"},
+    "type_hospitality": {"ar": "فندق أو مطعم", "en": "Hotel or restaurant"},
+    "type_other": {"ar": "أخرى", "en": "Other"},
+    "cars_lt50": {"ar": "أقل من 50", "en": "Under 50"},
+    "cars_50_150": {"ar": "50 – 150", "en": "50 – 150"},
+    "cars_150_300": {"ar": "150 – 300", "en": "150 – 300"},
+    "cars_300": {"ar": "أكثر من 300", "en": "Over 300"},
+    "skip": {"ar": "تخطي", "en": "Skip"},
+    "send": {"ar": "إرسال", "en": "Send"},
+    "restart": {"ar": "البدء من جديد", "en": "Start over"},
+    "place_choice": {"ar": "{place}", "en": "{place}"},
+    "place_other": {"ar": "مكان آخر", "en": "Another place"},
     "request_car": {"ar": "اطلب سيارتي", "en": "Request my car"},
     "rate_excellent": {"ar": "ممتازة", "en": "Excellent"},
     "rate_okay": {"ar": "عادية", "en": "Okay"},
@@ -321,6 +458,10 @@ def render_text(template: str, language: str, params: dict, overrides: dict | No
     """Approved wording overrides (admin configuration) change text only, never actions."""
     entry = (overrides or {}).get(template) or MESSAGES[template]
     return entry.get(language, entry["ar"]).format(**params)
+
+
+# The list's open button (WhatsApp: ≤20 characters) when a menu has more than three options.
+LIST_BUTTON = {"ar": "الخيارات", "en": "Options"}
 
 
 def button_title(key: str, language: str, params: dict | None = None) -> str:

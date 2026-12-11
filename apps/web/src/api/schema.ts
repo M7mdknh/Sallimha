@@ -635,6 +635,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/front-desk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The ready-message link and its QR code, to print or share (ADR-0020). */
+        get: operations["front_desk_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_id}": {
         parameters: {
             query?: never;
@@ -811,6 +828,203 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["outages_whatsapp_end_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{kind}/{record_id}/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The full number of a booking, car-help or conversation, on request and audited. */
+        post: operations["requests_contact_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requests_bookings_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/bookings/{booking_id}/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requests_bookings_convert_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/bookings/{booking_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requests_bookings_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/car-help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requests_car_help_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/car-help/{request_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requests_car_help_move_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/car-help/{request_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requests_car_help_reject_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requests_conversations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/conversations/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requests_conversations_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/conversations/{thread_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requests_conversations_close_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/conversations/{thread_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Not replay-stored: a repeated tap must not send the customer the same text twice; the outbox dedupes per
+         *     stored message, and a retry after a lost response shows the message already in the thread.
+         */
+        post: operations["requests_conversations_reply_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requests_summary_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1914,9 +2128,74 @@ export interface components {
         };
         /** @enum {unknown} */
         BlankEnum: "";
+        BookingRow: {
+            id: number;
+            contact_name: string;
+            event_type: components["schemas"]["EventTypeEnum"];
+            place_text: string;
+            date_text: string;
+            start_text: string;
+            end_text: string;
+            cars_range: components["schemas"]["CarsRangeEnum"];
+            notes: string;
+            status: components["schemas"]["BookingRowStatusEnum"];
+            phone_masked: string;
+            language: string;
+            /** @description The project it became */
+            event_id: number | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @description * `NEW` - NEW
+         *     * `CONTACTED` - CONTACTED
+         *     * `CONVERTED` - CONVERTED
+         *     * `DECLINED` - DECLINED
+         * @enum {string}
+         */
+        BookingRowStatusEnum: "NEW" | "CONTACTED" | "CONVERTED" | "DECLINED";
+        BookingStatusRequestRequest: {
+            status: components["schemas"]["BookingStatusRequestStatusEnum"];
+        };
+        /**
+         * @description * `NEW` - NEW
+         *     * `CONTACTED` - CONTACTED
+         *     * `DECLINED` - DECLINED
+         * @enum {string}
+         */
+        BookingStatusRequestStatusEnum: "NEW" | "CONTACTED" | "DECLINED";
         CancelRequestRequest: {
             reason: string;
             guest_has_vehicle_and_keys: boolean;
+        };
+        CarHelpRow: {
+            id: number;
+            place: string;
+            plate_text: string;
+            original_phone_masked: string;
+            /** @description The number writing now */
+            phone_masked: string;
+            status: components["schemas"]["CarHelpRowStatusEnum"];
+            /** @description The matching active ticket, if found */
+            ticket: components["schemas"]["CarHelpTicket"] | null;
+            note: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @description * `NEW` - NEW
+         *     * `MOVED` - MOVED
+         *     * `REJECTED` - REJECTED
+         * @enum {string}
+         */
+        CarHelpRowStatusEnum: "NEW" | "MOVED" | "REJECTED";
+        CarHelpTicket: {
+            id: number;
+            number: string;
+            plate: string;
+            event_id: number;
+            event_name: string;
+            state: string;
         };
         CarryoverRow: {
             id: number;
@@ -1939,6 +2218,14 @@ export interface components {
          * @enum {string}
          */
         CarryoverStatusEnum: "PROPOSED" | "APPROVED" | "RELEASED";
+        /**
+         * @description * `lt50` - lt50
+         *     * `50_150` - 50_150
+         *     * `150_300` - 150_300
+         *     * `300` - 300
+         * @enum {string}
+         */
+        CarsRangeEnum: "lt50" | "50_150" | "150_300" | "300";
         CatalogueColour: {
             code: string;
             ar: string;
@@ -2031,6 +2318,57 @@ export interface components {
         ContactStateResponse: {
             id: number;
             contact_state: components["schemas"]["ContactStateEnum"];
+        };
+        ConversationDetail: {
+            id: number;
+            phone_masked: string;
+            language: string;
+            status: components["schemas"]["EventStatusEnum"];
+            /** @description WhatsApp allows typed replies for 24 h after the customer wrote */
+            window_open: boolean;
+            last_text: string;
+            /** Format: date-time */
+            last_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            messages: components["schemas"]["ConversationMessage"][];
+        };
+        ConversationMessage: {
+            id: number;
+            source: components["schemas"]["ConversationMessageSourceEnum"];
+            text: string;
+            staff_name: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @description * `CUSTOMER` - CUSTOMER
+         *     * `APP` - APP
+         *     * `BUSINESS_APP` - BUSINESS_APP
+         * @enum {string}
+         */
+        ConversationMessageSourceEnum: "CUSTOMER" | "APP" | "BUSINESS_APP";
+        ConversationRow: {
+            id: number;
+            phone_masked: string;
+            language: string;
+            status: components["schemas"]["EventStatusEnum"];
+            /** @description WhatsApp allows typed replies for 24 h after the customer wrote */
+            window_open: boolean;
+            last_text: string;
+            /** Format: date-time */
+            last_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ConvertBookingRequestRequest: {
+            name: string;
+            /** @description Place wall-clock time, e.g. 2026-12-20T19:00 */
+            starts_at_local: string;
+            /** @description An existing place, or */
+            venue_id?: number | null;
+            new_place_name?: string;
+            new_place_hooks?: number;
         };
         CorrectPhoneRequestRequest: {
             reason: string;
@@ -2225,6 +2563,15 @@ export interface components {
             time_zone: string;
         };
         /**
+         * @description * `wedding` - wedding
+         *     * `conference` - conference
+         *     * `party` - party
+         *     * `hospitality` - hospitality
+         *     * `other` - other
+         * @enum {string}
+         */
+        EventTypeEnum: "wedding" | "conference" | "party" | "hospitality" | "other";
+        /**
          * @description * `photos` - photos
          *     * `vehicle` - vehicle
          * @enum {string}
@@ -2233,6 +2580,14 @@ export interface components {
         ExceptIntakeRequestRequest: {
             reason: string;
             kind: components["schemas"]["ExceptIntakeRequestKindEnum"];
+        };
+        FrontDeskEntry: {
+            /** @description Empty until WHATSAPP_DISPLAY_NUMBER is set */
+            number: string;
+            /** @description The ready message customers send */
+            text: string;
+            link: string;
+            qr_svg_data_uri: string;
         };
         GuestMessageOut: {
             text: string;
@@ -2489,6 +2844,12 @@ export interface components {
          * @enum {string}
          */
         MoveBriefStatusEnum: "OFFERED" | "ACCEPTED";
+        MoveTicketRequestRequest: {
+            /** @description How the person was checked */
+            reason: string;
+            /** @description Only when no ticket matched and staff found it themselves */
+            ticket_id?: number | null;
+        };
         NoteRequestRequest: {
             text: string;
         };
@@ -2799,6 +3160,9 @@ export interface components {
             reason: string;
             to_staff_id: number;
         };
+        ReplyRequestRequest: {
+            text: string;
+        };
         /**
          * @description * `WAITING_FOR_PARKING` - WAITING_FOR_PARKING
          *     * `QUEUED` - QUEUED
@@ -2812,6 +3176,11 @@ export interface components {
         RequestStateResponse: {
             request_id: number;
             state: components["schemas"]["RequestStateEnum"];
+        };
+        RequestsSummary: {
+            bookings_new: number;
+            car_help_new: number;
+            conversations_open: number;
         };
         ResolveRequestRequest: {
             outcome: string;
@@ -2840,6 +3209,8 @@ export interface components {
             guest_inbox: number;
             /** @description Replies to senders without a ticket whose number was removed */
             guest_replies: number;
+            /** @description Bookings, car-help requests and conversations emptied (ADR-0020) */
+            front_desk: number;
         };
         /**
          * @description * `VALET` - VALET
@@ -5261,6 +5632,40 @@ export interface operations {
             };
         };
     };
+    front_desk_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrontDeskEntry"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     incidents_retrieve: {
         parameters: {
             query?: never;
@@ -5763,6 +6168,644 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    requests_contact_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                record_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requests_bookings_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRow"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requests_bookings_convert_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertBookingRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ConvertBookingRequestRequest"];
+                "multipart/form-data": components["schemas"]["ConvertBookingRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requests_bookings_status_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingStatusRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BookingStatusRequestRequest"];
+                "multipart/form-data": components["schemas"]["BookingStatusRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requests_car_help_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarHelpRow"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requests_car_help_move_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveTicketRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MoveTicketRequestRequest"];
+                "multipart/form-data": components["schemas"]["MoveTicketRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requests_car_help_reject_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReasonRequestRequest"];
+                "multipart/form-data": components["schemas"]["ReasonRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requests_conversations_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationRow"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requests_conversations_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requests_conversations_close_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requests_conversations_reply_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReplyRequestRequest"];
+                "multipart/form-data": components["schemas"]["ReplyRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requests_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestsSummary"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

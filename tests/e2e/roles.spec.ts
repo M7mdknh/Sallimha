@@ -21,7 +21,7 @@ test("a valet has My work and Register car only; console pages and APIs are refu
 
 test("a supervisor has Operations and Team; admin pages are refused", async ({ page }) => {
   await loginAs(page, "supervisor");
-  await expect(mainNav(page).getByRole("link")).toHaveText(["التشغيل", "الفريق"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["التشغيل", "الفريق", /^الطلبات/]);
   await expect(page).toHaveURL(/\/events\/\d+$/); // the open operation opens directly
   for (const path of ["/dashboard", "/settings", "/settings/delivery", "/carryover"]) {
     await page.goto(path);
@@ -38,7 +38,7 @@ test("an admin has Dashboard, Operations, Team and Settings, with technical tool
   { page }, info) => {
   await loginAs(page, "admin");
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(mainNav(page).getByRole("link")).toHaveText(["لوحة المتابعة", "التشغيل", "الفريق", "الإعدادات"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["لوحة المتابعة", "التشغيل", "الفريق", /^الطلبات/, "الإعدادات"]);
   await expect(page.getByTestId("request-to-ready-def")).toContainText(/من طلب العميل حتى يبلّغ الفاليه/);
   await page.getByTestId("add-staff").click(); // Add staff opens the Team page with the add form open
   await expect(page.getByTestId("add-person")).toHaveAttribute("open", "");

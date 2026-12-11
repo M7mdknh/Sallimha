@@ -1,8 +1,39 @@
+import { useState } from "react";
+
 import { api, type Me } from "../api/client";
-import { PageData, StatusPill } from "../components/States";
+import { Icon } from "../components/Icon";
+import { Id, PageData, StatusPill } from "../components/States";
 import { useT } from "../strings";
 import { usePoll } from "../usePoll";
 import { SettingsTabs } from "./SettingsTabs";
+
+/** The wa.me link with the ready message and its QR code, to share or print (ADR-0020). */
+function FrontDeskEntry() {
+  const { t } = useT();
+  const poll = usePoll(api.frontDesk, 300_000, []);
+  const [copied, setCopied] = useState(false);
+  return (
+    <section className="card" aria-labelledby="fd-h" data-testid="front-desk">
+      <h2 id="fd-h"><Icon name="message" /> {t("frontDeskTitle")}</h2>
+      <PageData poll={poll}>
+        {(f) => f.link ? (
+          <>
+            <p className="muted">{t("frontDeskHint")}</p>
+            <p><Id>{f.number}</Id> · <bdi>{f.text}</bdi></p>
+            <p className="row-actions start">
+              <a className="btn btn-secondary" href={f.link} target="_blank" rel="noreferrer" dir="ltr">{f.link}</a>
+              <button type="button" className="btn btn-quiet" onClick={async () => {
+                try { await navigator.clipboard.writeText(f.link); setCopied(true); } catch { setCopied(false); }
+              }}>{t("copyLink")}</button>
+              {copied ? <span className="muted" role="status">{t("copied")}</span> : null}
+            </p>
+            <img className="qr-code" src={f.qr_svg_data_uri} alt={t("qrAlt")} width={220} height={220} />
+          </>
+        ) : <p className="muted">{t("frontDeskMissing")}</p>}
+      </PageData>
+    </section>
+  );
+}
 
 /** Readiness flags only. Credential values are never sent to the browser and are never entered here. */
 export function Integrations({ me }: { me: Me }) {
@@ -15,6 +46,7 @@ export function Integrations({ me }: { me: Me }) {
     <main className="page">
       <h1>{t("integrationsTitle")}</h1>
       <SettingsTabs me={me} />
+      <FrontDeskEntry />
       <PageData poll={poll}>
         {(w) => (
           <section className="card" aria-labelledby="wa-h">

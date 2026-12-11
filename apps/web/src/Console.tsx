@@ -14,6 +14,7 @@ import { OpsHome } from "./pages/Ops";
 import { Outages } from "./pages/Outages";
 import { Project } from "./pages/Project";
 import { Report } from "./pages/Report";
+import { Requests } from "./pages/Requests";
 import { Settings } from "./pages/Settings";
 import { Team } from "./pages/Team";
 import { lastEvent, rememberEvent } from "./session";
@@ -31,6 +32,7 @@ export default function Console({ me, path }: { me: Me; path: string }) {
   const pages: Record<string, () => ReactElement> = {
     "/operations": () => <OpsHome me={me} />,
     "/team": () => <Team me={me} eventHint={lastEvent()} />,
+    "/requests": () => <Requests me={me} />,
     "/staff": () => <Team me={me} eventHint={lastEvent()} />,
     "/outages": () => <Outages me={me} eventId={lastEvent()} />,
     "/carryover": adminOnly(() => <Carryover me={me} eventId={lastEvent()} />),

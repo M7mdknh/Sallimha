@@ -210,6 +210,28 @@ export const api = {
   staffAction: (id: number, action: "role" | "deactivate" | "reactivate", body: Record<string, unknown>, key: string) =>
     call<Schemas["IdResponse"]>("POST", `/api/staff/${id}/${action}`, body, key),
   // Not replay-stored on the server: the URI is a secret shown once.
+  // WhatsApp front desk requests (ADR-0020).
+  requestsSummary: () => call<Schemas["RequestsSummary"]>("GET", "/api/requests/summary"),
+  bookings: () => call<Schemas["BookingRow"][]>("GET", "/api/requests/bookings"),
+  bookingStatus: (id: number, status: "NEW" | "CONTACTED" | "DECLINED", key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/requests/bookings/${id}/status`, { status }, key),
+  convertBooking: (id: number, body: Schemas["ConvertBookingRequestRequest"], key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/requests/bookings/${id}/convert`, body, key),
+  carHelp: () => call<Schemas["CarHelpRow"][]>("GET", "/api/requests/car-help"),
+  moveTicket: (id: number, reason: string, key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/requests/car-help/${id}/move`, { reason }, key),
+  rejectCarHelp: (id: number, reason: string, key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/requests/car-help/${id}/reject`, { reason }, key),
+  conversations: () => call<Schemas["ConversationRow"][]>("GET", "/api/requests/conversations"),
+  conversation: (id: number) => call<Schemas["ConversationDetail"]>("GET", `/api/requests/conversations/${id}`),
+  // Not replay-stored: a reply is a message to a customer (the server keeps one stored message per send).
+  replyConversation: (id: number, text: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/requests/conversations/${id}/reply`, { text }),
+  closeConversation: (id: number, key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/requests/conversations/${id}/close`, {}, key),
+  requestContact: (kind: "bookings" | "car-help" | "conversations", id: number) =>
+    call<Schemas["ContactResponse"]>("POST", `/api/requests/${kind}/${id}/contact`),
+  frontDesk: () => call<Schemas["FrontDeskEntry"]>("GET", "/api/front-desk"),
   // Places and projects (ADR-0019): a place's defaults; a project's own changes over its place.
   venues: () => call<Schemas["VenueRow"][]>("GET", "/api/venues"),
   createPlace: (body: Schemas["CreatePlaceRequestRequest"], key: string) =>

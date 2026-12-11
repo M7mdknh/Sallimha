@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { api, isAdmin, type Me } from "../api/client";
 import { setLang } from "../i18n";
 import { navigate, usePath } from "../router";
+import { usePoll } from "../usePoll";
 import { useT, type StringKey } from "../strings";
 import { Icon } from "./Icon";
 
@@ -10,8 +11,9 @@ import { Icon } from "./Icon";
  *  Supervisors: Operations and Team. Admins add Dashboard and Settings. Valets use their own app (ValetApp). */
 function navLinks(me: Me, eventId?: number): [string, StringKey][] {
   const operations: [string, StringKey] = [eventId ? `/events/${eventId}` : "/operations", "navOps"];
-  if (!isAdmin(me)) return [operations, ["/team", "navTeam"]];
-  return [["/dashboard", "navDashboard"], operations, ["/team", "navTeam"], ["/settings", "navSettings"]];
+  if (!isAdmin(me)) return [operations, ["/team", "navTeam"], ["/requests", "navRequests"]];
+  return [["/dashboard", "navDashboard"], operations, ["/team", "navTeam"], ["/requests", "navRequests"],
+    ["/settings", "navSettings"]];
 }
 
 /** Which top-level section a path belongs to, so sub-pages keep their section highlighted. */
@@ -29,6 +31,10 @@ export function Shell({ me, eventId, children }: { me: Me; eventId?: number; chi
   const path = usePath();
   const links = navLinks(me, eventId);
   const current = section(path, links);
+  // New front-desk requests (ADR-0020): bookings (admins), phone-died car help and open conversations.
+  const summary = usePoll(api.requestsSummary, 30_000, []);
+  const pending = summary.data
+    ? summary.data.bookings_new + summary.data.car_help_new + summary.data.conversations_open : 0;
   return (
     <div className="app">
       <header className="topbar">
@@ -41,6 +47,9 @@ export function Shell({ me, eventId, children }: { me: Me; eventId?: number; chi
             <a key={href} href={href} className="nav-link" aria-current={href === current ? "page" : undefined}
               onClick={(e) => { e.preventDefault(); navigate(href); }}>
               {t(label)}
+              {label === "navRequests" && pending > 0 ? (
+                <span className="nav-badge" aria-label={`${pending}`}>{pending}</span>
+              ) : null}
             </a>
           ))}
         </nav>

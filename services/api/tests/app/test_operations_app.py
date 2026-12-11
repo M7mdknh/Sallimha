@@ -237,7 +237,7 @@ def test_a_staff_members_own_phone_is_just_a_customer_phone_on_whatsapp(ops):
     say(ops.valets[0].phone_e164, "مركبة جديدة")
     assert not Ticket.objects.exists()
     assert not MessageOutbox.objects.filter(staff__isnull=False).exists()
-    assert MessageOutbox.objects.get().kind == "guest.no_active_ticket"
+    assert MessageOutbox.objects.get().kind == "frontdesk.welcome"  # the front desk (ADR-0020)
 
 
 def test_customer_request_word_still_requests_the_car(ops):

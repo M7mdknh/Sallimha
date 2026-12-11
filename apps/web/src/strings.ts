@@ -335,6 +335,7 @@ const ar = {
   ret_incident_evidence: "أدلة البلاغات",
   ret_guest_inbox: "رسائل واتساب المستلمة",
   ret_guest_replies: "ردود على أرقام غير مرتبطة",
+  ret_front_desk: "طلبات ومحادثات واتساب",
   eligible: "مستحقة للحذف الآن",
   applyRetention: "تطبيق الحذف الآن",
   applyRetentionHint: "يحذف نهائيًا ما تجاوز المدة، عدا ما يخص بلاغًا مفتوحًا أو إيقافًا نشطًا.",
@@ -742,6 +743,7 @@ const en: Record<StringKey, string> = {
   ret_incident_evidence: "Incident evidence",
   ret_guest_inbox: "Received WhatsApp messages",
   ret_guest_replies: "Replies to unknown numbers",
+  ret_front_desk: "WhatsApp requests and conversations",
   eligible: "Eligible for deletion now",
   applyRetention: "Apply retention now",
   applyRetentionHint: "Permanently removes data past its period, except anything tied to an open incident or active hold.",
@@ -837,7 +839,7 @@ const STATES: Record<Lang, Record<string, string>> = {
 const ALERTS: Record<Lang, Record<string, string>> = {
   ar: {
     wait_warning: "طلب تجاوز ٤ دقائق", wait_critical: "طلب تجاوز ٦ دقائق", offer_failures: "عروض متكررة لم تُقبل",
-    offer_send_pending: "عرض لم يظهر على جهاز الفاليه بعد (قد يكون التطبيق مغلقًا)", guest_help: "عميل يطلب المساعدة", accepted_overdue: "إحضار مقبول متأخر", ready_waiting: "مركبة جاهزة ولم تُستلم",
+    offer_send_pending: "عرض لم يظهر على جهاز الفاليه بعد (قد يكون التطبيق مغلقًا)", guest_help: "عميل يطلب المساعدة", car_help: "عميل جواله مغلق يطلب سيارته (تحقق منه)", accepted_overdue: "إحضار مقبول متأخر", ready_waiting: "مركبة جاهزة ولم تُستلم",
     guest_contact_unconfirmed: "لم يُؤكد استلام الضيف للتذكرة", guest_identity_mismatch: "محاولة طلب من رقم غير مرتبط",
     guest_message_failed: "لم تصل رسالة إلى العميل — تحقّق من الرقم",
     guest_message_unprocessed: "رسالة من العميل لم تُعالج — تواصل معه؛ يمكن للدعم الفني إعادة معالجتها",
@@ -849,7 +851,7 @@ const ALERTS: Record<Lang, Record<string, string>> = {
   },
   en: {
     wait_warning: "Request waiting over 4 min", wait_critical: "Request waiting over 6 min",
-    offer_failures: "Repeated unaccepted offers", offer_send_pending: "Offer not yet shown on the valet's device (app may be closed)", guest_help: "A customer is asking for help",
+    offer_failures: "Repeated unaccepted offers", offer_send_pending: "Offer not yet shown on the valet's device (app may be closed)", guest_help: "A customer is asking for help", car_help: "Phone-died customer asks for their car (check them)",
     accepted_overdue: "Accepted retrieval overdue", ready_waiting: "Car ready, guest not collected",
     guest_contact_unconfirmed: "Guest ticket receipt not confirmed", guest_identity_mismatch: "Request from an unbound number",
     guest_message_failed: "A customer message was not delivered — check the number",
