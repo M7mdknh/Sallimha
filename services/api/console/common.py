@@ -141,6 +141,9 @@ def domain_response(fn):
     return wrapper
 
 
+SECRET_FIELDS = frozenset({"password"})
+
+
 def idempotent_post(fn):
     """Requires an Idempotency-Key; replays the stored result for a repeated key (AT-34)."""
 
@@ -151,7 +154,10 @@ def idempotent_post(fn):
             raise PreconditionRequired()
         actor = actor_of(request)
         scope = f"staff:{actor.id}:{request.path}"
-        body = json.dumps(request.data, sort_keys=True, separators=(",", ":"), default=str)
+        # Secrets never enter the stored fingerprint: an unsalted hash of a short password could be guessed offline.
+        data = {k: v for k, v in request.data.items() if k not in SECRET_FIELDS} if hasattr(request.data, "items") \
+            else request.data
+        body = json.dumps(data, sort_keys=True, separators=(",", ":"), default=str)
         fingerprint = hashlib.sha256(body.encode()).hexdigest()
 
         def run() -> dict:

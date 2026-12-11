@@ -113,3 +113,20 @@ def test_a_deactivated_person_cannot_be_given_a_password(world):
     client = login_as(world.manager)
     response = post(client, f"/api/staff/{valet.id}/password", {"password": "harbour77"})
     assert response.status_code == 409 and response.json()["code"] == "staff_disabled"
+
+
+def test_the_password_never_reaches_the_stored_request_fingerprint(world):
+    """The replay record keeps a hash of the request; an unsalted hash of a short password could be guessed offline."""
+    import hashlib
+    import json
+
+    from core.models import IdempotencyRecord
+
+    admin = login_as(world.manager)
+    body = {"full_name": "Synthetic Valet", "phone": "0551230097", "role": "VALET", "password": VALET_PASSWORD}
+    assert post(admin, "/api/staff", body).status_code == 200
+    stored = IdempotencyRecord.objects.filter(scope__endswith="/api/staff").latest("id").fingerprint
+    with_password = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    assert stored and stored != with_password
+    without = {k: v for k, v in body.items() if k != "password"}
+    assert stored == hashlib.sha256(json.dumps(without, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
