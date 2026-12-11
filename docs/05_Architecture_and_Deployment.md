@@ -41,7 +41,7 @@ brand/                  # assets and tokens
 Use a conventional Django admin only as a tightly restricted engineering/admin aid, not a replacement for the operational supervisor experience. No unrestricted model editor that bypasses domain state rules.
 
 ## Security and data handling
-- Same-origin web/API cookies with secure attributes and CSRF protection; no privileged credential stored in frontend bundles. MFA for manager/admin/super-admin as proposed default.
+- Same-origin web/API cookies with secure attributes and CSRF protection; no privileged credential stored in frontend bundles. MFA was the proposed default; the owner chose password-only sign-in for a controlled team (ADR-0018).
 - Hash console passwords with a supported framework password hasher. Rate-limit login, account recovery, collection verification and guest actions.
 - Authorize object access against organization/event scope before reading or changing records, including media download and report export.
 - Encrypt transport; use managed secrets and encrypted storage. Mask phones by default. Do not log codes, tokens or raw provider secrets.

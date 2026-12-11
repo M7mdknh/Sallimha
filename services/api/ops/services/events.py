@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from core.audit import audit
 from core.errors import DomainError
-from ops.models import LIVE_TASK_STATUSES, OPEN_REQUEST_STATES, Event, Role, Shift, Task, Ticket
+from ops.models import LIVE_TASK_STATUSES, OPEN_REQUEST_STATES, Event, EventAssignment, Role, Shift, Task, Ticket
 from ops.permissions import actor_label, require
 
 UNRESOLVED_TICKET_STATES = [Ticket.State.RECEIVED, Ticket.State.PARKED, Ticket.State.RETRIEVING, Ticket.State.READY]
@@ -15,10 +15,17 @@ def create_event(actor, venue, name: str, starts_at, timings: dict | None = None
     require(actor, Role.ADMIN)
     if venue.org_id != actor.org_id or not name.strip():
         raise DomainError("invalid_input")
-    event = Event.objects.create(org=venue.org, venue=venue, name=name.strip()[:160], starts_at=starts_at,
-                                 timings=timings or {})
-    audit("event.create", actor_id=actor.id, actor_label=actor_label(actor), channel="console", entity_type="event",
-          entity_id=event.id, event_id=event.id)
+    with transaction.atomic():
+        event = Event.objects.create(org=venue.org, venue=venue, name=name.strip()[:160], starts_at=starts_at,
+                                     timings=timings or {})
+        # A project starts with the team of the last project at its place; the admin adds or removes people (ADR-0019).
+        previous = Event.objects.filter(venue=venue).exclude(pk=event.pk).order_by("-starts_at", "-id").first()
+        team = [] if previous is None else list(
+            EventAssignment.objects.filter(event=previous, staff__enabled=True).values_list("staff_id", flat=True))
+        EventAssignment.objects.bulk_create([EventAssignment(event=event, staff_id=s, assigned_by=actor) for s in team])
+        audit("event.create", actor_id=actor.id, actor_label=actor_label(actor), channel="console",
+              entity_type="event", entity_id=event.id, event_id=event.id,
+              summary={"team_from": previous.id if previous else None, "team": len(team)})
     return event
 
 

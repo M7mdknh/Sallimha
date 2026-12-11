@@ -1044,6 +1044,70 @@ paths:
           description: ''
         '404':
           description: Not found or out of scope
+  /api/events/{event_id}/pickup:
+    post:
+      operationId: events_pickup_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickupRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PickupRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PickupRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OkResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/events/{event_id}/reconcile-intake:
     post:
       operationId: events_reconcile_intake_create
@@ -1136,6 +1200,34 @@ paths:
           description: ''
         '404':
           description: Not found or out of scope
+  /api/events/{event_id}/settings:
+    get:
+      operationId: events_settings_retrieve
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - events
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSettings'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
   /api/events/{event_id}/shifts:
     post:
       operationId: events_shifts_create
@@ -1200,6 +1292,70 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/events/{event_id}/templates:
+    post:
+      operationId: events_templates_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScopedTemplatesRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScopedTemplatesRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScopedTemplatesRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OkResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/events/{event_id}/tickets:
     get:
       operationId: events_tickets_list
@@ -1227,6 +1383,228 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/TicketSearchRow'
+          description: ''
+        '404':
+          description: Not found or out of scope
+  /api/events/{event_id}/timings:
+    post:
+      operationId: events_timings_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScopedTimingsRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScopedTimingsRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScopedTimingsRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OkResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/events/{event_id}/zones:
+    post:
+      operationId: events_zones_create
+      description: An extra zone for this project only.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZoneRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ZoneRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ZoneRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/events/{event_id}/zones/{zone_id}/hidden:
+    post:
+      operationId: events_zones_hidden_create
+      description: Hide or show one of the place's zones in this project.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: zone_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HiddenRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HiddenRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HiddenRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OkResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/front-desk:
+    get:
+      operationId: front_desk_retrieve
+      description: The ready-message link and its QR code, to print or share (ADR-0020).
+      tags:
+      - front-desk
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrontDeskEntry'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
           description: Not found or out of scope
@@ -1660,6 +2038,556 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/requests/{kind}/{record_id}/contact:
+    post:
+      operationId: requests_contact_create
+      description: The full number of a booking, car-help or conversation, on request
+        and audited.
+      parameters:
+      - in: path
+        name: kind
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: record_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/requests/bookings:
+    get:
+      operationId: requests_bookings_list
+      tags:
+      - requests
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookingRow'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+  /api/requests/bookings/{booking_id}/convert:
+    post:
+      operationId: requests_bookings_convert_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: booking_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConvertBookingRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConvertBookingRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConvertBookingRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/requests/bookings/{booking_id}/status:
+    post:
+      operationId: requests_bookings_status_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: booking_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingStatusRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BookingStatusRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BookingStatusRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/requests/car-help:
+    get:
+      operationId: requests_car_help_list
+      tags:
+      - requests
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CarHelpRow'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+  /api/requests/car-help/{request_id}/move:
+    post:
+      operationId: requests_car_help_move_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveTicketRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MoveTicketRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MoveTicketRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/requests/car-help/{request_id}/reject:
+    post:
+      operationId: requests_car_help_reject_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/requests/conversations:
+    get:
+      operationId: requests_conversations_list
+      tags:
+      - requests
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConversationRow'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+  /api/requests/conversations/{thread_id}:
+    get:
+      operationId: requests_conversations_retrieve
+      parameters:
+      - in: path
+        name: thread_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationDetail'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+  /api/requests/conversations/{thread_id}/close:
+    post:
+      operationId: requests_conversations_close_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: thread_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/requests/conversations/{thread_id}/reply:
+    post:
+      operationId: requests_conversations_reply_create
+      description: |-
+        Replay-stored by Idempotency-Key: a repeated tap or a retry after a lost response returns the first result and
+        never sends the customer the same text twice.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: thread_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplyRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReplyRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReplyRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/requests/summary:
+    get:
+      operationId: requests_summary_retrieve
+      tags:
+      - requests
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestsSummary'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
   /api/retention/apply:
     post:
       operationId: retention_apply_create
@@ -4974,6 +5902,127 @@ paths:
           description: ''
         '404':
           description: Not found or out of scope
+    post:
+      operationId: venues_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      tags:
+      - venues
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePlaceRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreatePlaceRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreatePlaceRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/venues/{venue_id}:
+    post:
+      operationId: venues_update
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: venue_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - venues
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePlaceRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UpdatePlaceRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UpdatePlaceRequestRequest'
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/venues/{venue_id}/map-centre:
     post:
       operationId: venues_map_centre_create
@@ -5040,11 +6089,139 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/venues/{venue_id}/templates:
+    post:
+      operationId: venues_templates_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: venue_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - venues
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScopedTemplatesRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScopedTemplatesRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScopedTemplatesRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OkResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/venues/{venue_id}/timings:
+    post:
+      operationId: venues_timings_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: venue_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - venues
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScopedTimingsRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScopedTimingsRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScopedTimingsRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OkResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/venues/{venue_id}/zones:
     post:
       operationId: venues_zones_create
-      description: Add a parking zone to a venue (ADR-0015). Admin only; audited.
-        Valets see it at once.
+      description: Add a zone to a place; every project there shows it unless it hides
+        it.
       parameters:
       - in: header
         name: Idempotency-Key
@@ -5071,6 +6248,71 @@ paths:
             schema:
               $ref: '#/components/schemas/ZoneRequestRequest'
         required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/zones/{zone_id}:
+    post:
+      operationId: zones_create
+      description: Rename a zone or turn it off/on (a place zone, or a project's extra
+        zone). Never deleted.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: zone_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - zones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZoneUpdateRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ZoneUpdateRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ZoneUpdateRequestRequest'
       security:
       - sessionCookie: []
       responses:
@@ -5210,6 +6452,84 @@ components:
     BlankEnum:
       enum:
       - ''
+    BookingRow:
+      type: object
+      properties:
+        id:
+          type: integer
+        contact_name:
+          type: string
+        event_type:
+          $ref: '#/components/schemas/EventTypeEnum'
+        place_text:
+          type: string
+        date_text:
+          type: string
+        start_text:
+          type: string
+        end_text:
+          type: string
+        cars_range:
+          $ref: '#/components/schemas/CarsRangeEnum'
+        notes:
+          type: string
+        status:
+          $ref: '#/components/schemas/BookingRowStatusEnum'
+        phone_masked:
+          type: string
+        language:
+          type: string
+        event_id:
+          type: integer
+          nullable: true
+          description: The project it became
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - cars_range
+      - contact_name
+      - created_at
+      - date_text
+      - end_text
+      - event_id
+      - event_type
+      - id
+      - language
+      - notes
+      - phone_masked
+      - place_text
+      - start_text
+      - status
+    BookingRowStatusEnum:
+      enum:
+      - NEW
+      - CONTACTED
+      - CONVERTED
+      - DECLINED
+      type: string
+      description: |-
+        * `NEW` - NEW
+        * `CONTACTED` - CONTACTED
+        * `CONVERTED` - CONVERTED
+        * `DECLINED` - DECLINED
+    BookingStatusRequestRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/BookingStatusRequestStatusEnum'
+      required:
+      - status
+    BookingStatusRequestStatusEnum:
+      enum:
+      - NEW
+      - CONTACTED
+      - DECLINED
+      type: string
+      description: |-
+        * `NEW` - NEW
+        * `CONTACTED` - CONTACTED
+        * `DECLINED` - DECLINED
     CancelRequestRequest:
       type: object
       properties:
@@ -5222,6 +6542,74 @@ components:
       required:
       - guest_has_vehicle_and_keys
       - reason
+    CarHelpRow:
+      type: object
+      properties:
+        id:
+          type: integer
+        place:
+          type: string
+        plate_text:
+          type: string
+        original_phone_masked:
+          type: string
+        phone_masked:
+          type: string
+          description: The number writing now
+        status:
+          $ref: '#/components/schemas/CarHelpRowStatusEnum'
+        ticket:
+          allOf:
+          - $ref: '#/components/schemas/CarHelpTicket'
+          nullable: true
+          description: The matching active ticket, if found
+        note:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - id
+      - note
+      - original_phone_masked
+      - phone_masked
+      - place
+      - plate_text
+      - status
+      - ticket
+    CarHelpRowStatusEnum:
+      enum:
+      - NEW
+      - MOVED
+      - REJECTED
+      type: string
+      description: |-
+        * `NEW` - NEW
+        * `MOVED` - MOVED
+        * `REJECTED` - REJECTED
+    CarHelpTicket:
+      type: object
+      properties:
+        id:
+          type: integer
+        number:
+          type: string
+        plate:
+          type: string
+        event_id:
+          type: integer
+        event_name:
+          type: string
+        state:
+          type: string
+      required:
+      - event_id
+      - event_name
+      - id
+      - number
+      - plate
+      - state
     CarryoverRow:
       type: object
       properties:
@@ -5271,6 +6659,18 @@ components:
         * `PROPOSED` - PROPOSED
         * `APPROVED` - APPROVED
         * `RELEASED` - RELEASED
+    CarsRangeEnum:
+      enum:
+      - lt50
+      - '50_150'
+      - '150_300'
+      - '300'
+      type: string
+      description: |-
+        * `lt50` - lt50
+        * `50_150` - 50_150
+        * `150_300` - 150_300
+        * `300` - 300
     CatalogueColour:
       type: object
       properties:
@@ -5446,6 +6846,132 @@ components:
       required:
       - contact_state
       - id
+    ConversationDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        phone_masked:
+          type: string
+        language:
+          type: string
+        status:
+          $ref: '#/components/schemas/EventStatusEnum'
+        window_open:
+          type: boolean
+          description: WhatsApp allows typed replies for 24 h after the customer wrote
+        last_text:
+          type: string
+        last_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConversationMessage'
+      required:
+      - created_at
+      - id
+      - language
+      - last_at
+      - last_text
+      - messages
+      - phone_masked
+      - status
+      - window_open
+    ConversationMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        source:
+          $ref: '#/components/schemas/ConversationMessageSourceEnum'
+        text:
+          type: string
+        staff_name:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - id
+      - source
+      - staff_name
+      - text
+    ConversationMessageSourceEnum:
+      enum:
+      - CUSTOMER
+      - APP
+      - BUSINESS_APP
+      type: string
+      description: |-
+        * `CUSTOMER` - CUSTOMER
+        * `APP` - APP
+        * `BUSINESS_APP` - BUSINESS_APP
+    ConversationRow:
+      type: object
+      properties:
+        id:
+          type: integer
+        phone_masked:
+          type: string
+        language:
+          type: string
+        status:
+          $ref: '#/components/schemas/EventStatusEnum'
+        window_open:
+          type: boolean
+          description: WhatsApp allows typed replies for 24 h after the customer wrote
+        last_text:
+          type: string
+        last_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - id
+      - language
+      - last_at
+      - last_text
+      - phone_masked
+      - status
+      - window_open
+    ConvertBookingRequestRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        starts_at_local:
+          type: string
+          minLength: 1
+          description: Place wall-clock time, e.g. 2026-12-20T19:00
+          maxLength: 32
+        venue_id:
+          type: integer
+          nullable: true
+          description: An existing place, or
+        new_place_name:
+          type: string
+          maxLength: 120
+        new_place_hooks:
+          type: integer
+          maximum: 5000
+          minimum: 1
+      required:
+      - name
+      - starts_at_local
     CorrectPhoneRequestRequest:
       type: object
       properties:
@@ -5495,6 +7021,34 @@ components:
       - name
       - starts_at_local
       - venue_id
+    CreatePlaceRequestRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        time_zone:
+          type: string
+          minLength: 1
+          default: Asia/Riyadh
+          maxLength: 64
+        hooks:
+          type: integer
+          maximum: 5000
+          minimum: 1
+          description: Hooks on the key board
+        pickup_point_ar:
+          type: string
+          default: ''
+          maxLength: 120
+        pickup_point_en:
+          type: string
+          default: ''
+          maxLength: 120
+      required:
+      - hooks
+      - name
     CreateStaffRequestRequest:
       type: object
       description: The admin gives the person this password in person (ADR-0018).
@@ -5857,6 +7411,9 @@ components:
           type: string
         venue:
           type: string
+        venue_id:
+          type: integer
+          description: The project's place (ADR-0019)
         status:
           $ref: '#/components/schemas/EventStatusEnum'
         starts_at:
@@ -5872,6 +7429,21 @@ components:
       - status
       - time_zone
       - venue
+      - venue_id
+    EventTypeEnum:
+      enum:
+      - wedding
+      - conference
+      - party
+      - hospitality
+      - other
+      type: string
+      description: |-
+        * `wedding` - wedding
+        * `conference` - conference
+        * `party` - party
+        * `hospitality` - hospitality
+        * `other` - other
     ExceptIntakeRequestKindEnum:
       enum:
       - photos
@@ -5892,6 +7464,24 @@ components:
       required:
       - kind
       - reason
+    FrontDeskEntry:
+      type: object
+      properties:
+        number:
+          type: string
+          description: Empty until WHATSAPP_DISPLAY_NUMBER is set
+        text:
+          type: string
+          description: The ready message customers send
+        link:
+          type: string
+        qr_svg_data_uri:
+          type: string
+      required:
+      - link
+      - number
+      - qr_svg_data_uri
+      - text
     GuestMessageOut:
       type: object
       properties:
@@ -5938,6 +7528,13 @@ components:
       required:
       - whatsapp
       - worker
+    HiddenRequestRequest:
+      type: object
+      properties:
+        hidden:
+          type: boolean
+      required:
+      - hidden
     HoldBrief:
       type: object
       properties:
@@ -6463,6 +8060,24 @@ components:
       description: |-
         * `OFFERED` - OFFERED
         * `ACCEPTED` - ACCEPTED
+    MoveTicketRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          description: How the person was checked
+          maxLength: 200
+        identity_checked:
+          type: boolean
+          description: The supervisor confirms ID and car key were checked in person
+        ticket_id:
+          type: integer
+          nullable: true
+          description: Only when no ticket matched and staff found it themselves
+      required:
+      - identity_checked
+      - reason
     NoteRequestRequest:
       type: object
       properties:
@@ -6728,6 +8343,18 @@ components:
       required:
       - count
       - required
+    PickupRequestRequest:
+      type: object
+      properties:
+        pickup_point_ar:
+          type: string
+          maxLength: 120
+        pickup_point_en:
+          type: string
+          maxLength: 120
+      required:
+      - pickup_point_ar
+      - pickup_point_en
     PinSourceEnum:
       enum:
       - gps
@@ -6798,6 +8425,26 @@ components:
       - lng
       - recorded_at
       - source
+    PlaceZone:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        label_ar:
+          type: string
+        label_en:
+          type: string
+        active:
+          type: boolean
+          description: 'Off: no new car is parked there; parked cars keep it'
+      required:
+      - active
+      - code
+      - id
+      - label_ar
+      - label_en
     PlateKindEnum:
       enum:
       - SAUDI
@@ -6808,6 +8455,107 @@ components:
         * `SAUDI` - SAUDI
         * `OTHER` - OTHER
         * `NONE` - NONE
+    ProjectSettings:
+      type: object
+      description: 'A project''s own values and what it follows from its place (ADR-0019).
+        Empty or absent: follows the place.'
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        status:
+          $ref: '#/components/schemas/EventStatusEnum'
+        venue_id:
+          type: integer
+        venue_name:
+          type: string
+        pickup_point_ar:
+          type: string
+        pickup_point_en:
+          type: string
+        place_pickup_point_ar:
+          type: string
+        place_pickup_point_en:
+          type: string
+        timings:
+          type: object
+          additionalProperties:
+            type: integer
+          description: This project's own changes
+        place_timings:
+          type: object
+          additionalProperties:
+            type: integer
+          description: What it follows otherwise
+        template_overrides:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/TemplateCopyOut'
+        place_templates:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/TemplateCopyOut'
+          description: Company and place texts this project follows otherwise
+        zones:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectZone'
+      required:
+      - id
+      - name
+      - pickup_point_ar
+      - pickup_point_en
+      - place_pickup_point_ar
+      - place_pickup_point_en
+      - place_templates
+      - place_timings
+      - status
+      - template_overrides
+      - timings
+      - venue_id
+      - venue_name
+      - zones
+    ProjectZone:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        label_ar:
+          type: string
+        label_en:
+          type: string
+        active:
+          type: boolean
+          description: 'Off: no new car is parked there; parked cars keep it'
+        source:
+          $ref: '#/components/schemas/ProjectZoneSourceEnum'
+        hidden:
+          type: boolean
+          description: A place zone hidden in this project
+        parked:
+          type: integer
+          description: This project's cars parked there now (shown before hiding a
+            zone)
+      required:
+      - active
+      - code
+      - hidden
+      - id
+      - label_ar
+      - label_en
+      - parked
+      - source
+    ProjectZoneSourceEnum:
+      enum:
+      - place
+      - project
+      type: string
+      description: |-
+        * `place` - place
+        * `project` - project
     ProposeUnclaimedRequestRequest:
       type: object
       properties:
@@ -7042,6 +8790,15 @@ components:
       required:
       - reason
       - to_staff_id
+    ReplyRequestRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - text
     RequestStateEnum:
       enum:
       - WAITING_FOR_PARKING
@@ -7068,6 +8825,19 @@ components:
       required:
       - request_id
       - state
+    RequestsSummary:
+      type: object
+      properties:
+        bookings_new:
+          type: integer
+        car_help_new:
+          type: integer
+        conversations_open:
+          type: integer
+      required:
+      - bookings_new
+      - car_help_new
+      - conversations_open
     ResolveRequestRequest:
       type: object
       properties:
@@ -7130,7 +8900,11 @@ components:
         guest_replies:
           type: integer
           description: Replies to senders without a ticket whose number was removed
+        front_desk:
+          type: integer
+          description: Bookings, car-help requests and conversations emptied (ADR-0020)
       required:
+      - front_desk
       - guest_contact
       - guest_inbox
       - guest_replies
@@ -7151,8 +8925,36 @@ components:
       properties:
         role:
           $ref: '#/components/schemas/RoleEnum'
+        password:
+          type: string
+          minLength: 1
+          description: Required when a valet becomes a supervisor or admin (12+ characters)
+          maxLength: 512
       required:
       - role
+    ScopedTemplatesRequestRequest:
+      type: object
+      properties:
+        overrides:
+          type: object
+          additionalProperties:
+            allOf:
+            - $ref: '#/components/schemas/TemplateCopyInRequest'
+            nullable: true
+          description: 'null: follow the parent again (ADR-0019)'
+      required:
+      - overrides
+    ScopedTimingsRequestRequest:
+      type: object
+      properties:
+        timings:
+          type: object
+          additionalProperties:
+            type: integer
+            nullable: true
+          description: 'null: follow the parent again (ADR-0019)'
+      required:
+      - timings
     SeverityEnum:
       enum:
       - warning
@@ -7516,6 +9318,30 @@ components:
       required:
       - ar
       - en
+    TemplateCopyInRequest:
+      type: object
+      properties:
+        ar:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        en:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - ar
+      - en
+    TemplateCopyOut:
+      type: object
+      properties:
+        ar:
+          type: string
+        en:
+          type: string
+      required:
+      - ar
+      - en
     TemplateCopyRequest:
       type: object
       properties:
@@ -7777,6 +9603,26 @@ components:
         * `INTAKE` - INTAKE
         * `RETRIEVAL` - RETRIEVAL
         * `RELOCATION` - RELOCATION
+    UpdatePlaceRequestRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        pickup_point_ar:
+          type: string
+          minLength: 1
+          maxLength: 120
+        pickup_point_en:
+          type: string
+          minLength: 1
+          maxLength: 120
+        hooks:
+          type: integer
+          maximum: 5000
+          minimum: 1
+          description: Lowered only while no key hangs above the new count
     ValetAssigned:
       type: object
       properties:
@@ -8369,6 +10215,7 @@ components:
       - lng
     VenueRow:
       type: object
+      description: A place (ADR-0019) with the defaults its projects follow.
       properties:
         id:
           type: integer
@@ -8379,10 +10226,25 @@ components:
         zones:
           type: array
           items:
-            $ref: '#/components/schemas/ZoneRow'
-          description: 'Active parking zones (ADR-0015: admins add them)'
+            $ref: '#/components/schemas/PlaceZone'
+          description: The place's zones, on and off (a project's extra zones are
+            not listed)
         key_hooks:
           type: integer
+        pickup_point_ar:
+          type: string
+        pickup_point_en:
+          type: string
+        timings:
+          type: object
+          additionalProperties:
+            type: integer
+          description: The place's own timing changes
+        template_overrides:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/TemplateCopyOut'
+          description: The place's own text changes
         centre:
           allOf:
           - $ref: '#/components/schemas/LatLng'
@@ -8393,7 +10255,11 @@ components:
       - id
       - key_hooks
       - name
+      - pickup_point_ar
+      - pickup_point_en
+      - template_overrides
       - time_zone
+      - timings
       - zones
     WhatsAppIntegration:
       type: object
@@ -8493,19 +10359,19 @@ components:
       - code
       - label_ar
       - label_en
-    ZoneRow:
+    ZoneUpdateRequestRequest:
       type: object
       properties:
-        code:
-          type: string
         label_ar:
           type: string
+          minLength: 1
+          maxLength: 80
         label_en:
           type: string
-      required:
-      - code
-      - label_ar
-      - label_en
+          minLength: 1
+          maxLength: 80
+        active:
+          type: boolean
   securitySchemes:
     sessionCookie:
       type: apiKey

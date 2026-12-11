@@ -32,7 +32,8 @@ def test_an_admin_adds_a_zone_and_valets_can_park_in_it_at_once(ops):
     assert (zone.label_ar, zone.label_en, zone.active) == ("الموقف الخارجي", "Outside lot", True)
     rows = login_as(ops.admin).get("/api/venues").json()
     (row,) = [v for v in rows if v["id"] == venue.id]
-    assert {"code": "P2", "label_ar": "الموقف الخارجي", "label_en": "Outside lot"} in row["zones"]
+    assert {"id": zone.id, "code": "P2", "label_ar": "الموقف الخارجي", "label_en": "Outside lot",
+            "active": True} in row["zones"]  # ADR-0019: ids and on/off for renaming and turning off
     app = login_as(ops.valets[0])
     assert "P2" in [z["code"] for z in work(app)["venue"]["zones"]]
     ticket_id = register(app)

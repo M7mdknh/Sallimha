@@ -209,10 +209,52 @@ export const api = {
     call<Schemas["IdResponse"]>("POST", "/api/staff", body, key),
   staffAction: (id: number, action: "role" | "deactivate" | "reactivate", body: Record<string, unknown>, key: string) =>
     call<Schemas["IdResponse"]>("POST", `/api/staff/${id}/${action}`, body, key),
-  // Not replay-stored on the server: the URI is a secret shown once.
+  // WhatsApp front desk requests (ADR-0020).
+  requestsSummary: () => call<Schemas["RequestsSummary"]>("GET", "/api/requests/summary"),
+  bookings: () => call<Schemas["BookingRow"][]>("GET", "/api/requests/bookings"),
+  bookingStatus: (id: number, status: "NEW" | "CONTACTED" | "DECLINED", key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/requests/bookings/${id}/status`, { status }, key),
+  convertBooking: (id: number, body: Schemas["ConvertBookingRequestRequest"], key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/requests/bookings/${id}/convert`, body, key),
+  carHelp: () => call<Schemas["CarHelpRow"][]>("GET", "/api/requests/car-help"),
+  moveTicket: (id: number, reason: string, identityChecked: boolean, key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/requests/car-help/${id}/move`, { reason, identity_checked: identityChecked }, key),
+  rejectCarHelp: (id: number, reason: string, key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/requests/car-help/${id}/reject`, { reason }, key),
+  conversations: () => call<Schemas["ConversationRow"][]>("GET", "/api/requests/conversations"),
+  conversation: (id: number) => call<Schemas["ConversationDetail"]>("GET", `/api/requests/conversations/${id}`),
+  replyConversation: (id: number, text: string, key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/requests/conversations/${id}/reply`, { text }, key),
+  closeConversation: (id: number, key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/requests/conversations/${id}/close`, {}, key),
+  requestContact: (kind: "bookings" | "car-help" | "conversations", id: number) =>
+    call<Schemas["ContactResponse"]>("POST", `/api/requests/${kind}/${id}/contact`),
+  frontDesk: () => call<Schemas["FrontDeskEntry"]>("GET", "/api/front-desk"),
+  // Places and projects (ADR-0019): a place's defaults; a project's own changes over its place.
   venues: () => call<Schemas["VenueRow"][]>("GET", "/api/venues"),
+  createPlace: (body: Schemas["CreatePlaceRequestRequest"], key: string) =>
+    call<Schemas["IdResponse"]>("POST", "/api/venues", body, key),
+  updatePlace: (venueId: number, body: Schemas["UpdatePlaceRequestRequest"], key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/venues/${venueId}`, body, key),
   venueZone: (venueId: number, body: Schemas["ZoneRequestRequest"], key: string) =>
     call<Schemas["IdResponse"]>("POST", `/api/venues/${venueId}/zones`, body, key),
+  updateZone: (zoneId: number, body: Schemas["ZoneUpdateRequestRequest"], key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/zones/${zoneId}`, body, key),
+  placeTimings: (venueId: number, timings: Record<string, number | null>, key: string) =>
+    call<Schemas["OkResponse"]>("POST", `/api/venues/${venueId}/timings`, { timings }, key),
+  placeTemplates: (venueId: number, overrides: Record<string, Schemas["TemplateCopyInRequest"] | null>, key: string) =>
+    call<Schemas["OkResponse"]>("POST", `/api/venues/${venueId}/templates`, { overrides }, key),
+  projectSettings: (eventId: number) => call<Schemas["ProjectSettings"]>("GET", `/api/events/${eventId}/settings`),
+  projectPickup: (eventId: number, body: Schemas["PickupRequestRequest"], key: string) =>
+    call<Schemas["OkResponse"]>("POST", `/api/events/${eventId}/pickup`, body, key),
+  projectTimings: (eventId: number, timings: Record<string, number | null>, key: string) =>
+    call<Schemas["OkResponse"]>("POST", `/api/events/${eventId}/timings`, { timings }, key),
+  projectTemplates: (eventId: number, overrides: Record<string, Schemas["TemplateCopyInRequest"] | null>, key: string) =>
+    call<Schemas["OkResponse"]>("POST", `/api/events/${eventId}/templates`, { overrides }, key),
+  projectZone: (eventId: number, body: Schemas["ZoneRequestRequest"], key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/events/${eventId}/zones`, body, key),
+  projectZoneHidden: (eventId: number, zoneId: number, hidden: boolean, key: string) =>
+    call<Schemas["OkResponse"]>("POST", `/api/events/${eventId}/zones/${zoneId}/hidden`, { hidden }, key),
   venueCentre: (venueId: number, body: Schemas["VenueCentreRequestRequest"], key: string) =>
     call<Schemas["IdResponse"]>("POST", `/api/venues/${venueId}/map-centre`, body, key),
   mapsConfig: () => call<Schemas["MapsConfig"]>("GET", "/api/maps/config"),

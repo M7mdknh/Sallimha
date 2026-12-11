@@ -108,7 +108,7 @@ Proposed default: unclaimed vehicles require a manager-approved custody plan and
 
 ## Preserved administrative capabilities
 - Unified people directory; deactivate rather than delete historical staff records.
-- Username/password console login; WhatsApp staff identity uses a registered number. Protect privileged console accounts with MFA as a proposed security requirement.
+- Username/password console login; WhatsApp staff identity uses a registered number. Protect privileged console accounts with MFA as a proposed security requirement (superseded by ADR-0018: password-only, set by an admin).
 - Working hours measured from actual shift start/end, not assignment. This is a payroll input report, not a payroll processing engine.
 - Event, shift, wait-time, incident and satisfaction reports; exports respect active filters.
 - Admin configuration of timings, message copy, public information and retention. Changing button wording must not change its operation.

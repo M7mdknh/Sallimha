@@ -38,8 +38,28 @@ def _redact_contact_traces(cutoff) -> tuple[int, int]:
     # The outbox requires a recipient (staff, binding or a number), so the number becomes an encrypted empty value.
     replies = (MessageOutbox.objects.filter(binding__isnull=True, staff__isnull=True, created_at__lt=cutoff)
                .exclude(status__in=[MessageOutbox.Status.PENDING, MessageOutbox.Status.SENDING])
-               .exclude(to_phone_hash="").update(to_phone_enc=encrypt_text(""), to_phone_hash=""))
+               .exclude(to_phone_hash="").update(to_phone_enc=encrypt_text(""), to_phone_hash="", params={}))
     return inbox, replies
+
+
+def _redact_front_desk(cutoff) -> int:
+    """Front desk records (ADR-0020) count as guest contact: finished bookings, resolved car-help requests and closed
+    conversations lose their numbers, names and texts after the period; open ones are kept whatever their age. The
+    bot's per-number state is deleted. Counts only are audited."""
+    from messaging.models import Conversation
+    from ops.models import BookingRequest, CarHelpRequest, SupportMessage, SupportThread
+
+    empty = encrypt_text("")
+    bookings = (BookingRequest.objects.filter(status__in=["CONVERTED", "DECLINED", "CONTACTED"], updated_at__lt=cutoff)
+                .exclude(phone_hash="").update(phone_enc=empty, phone_hash="", contact_name="redacted", notes=""))
+    helps = (CarHelpRequest.objects.filter(status__in=["MOVED", "REJECTED"], resolved_at__lt=cutoff)
+             .exclude(phone_hash="").update(phone_enc=empty, phone_hash="", original_phone_enc=empty,
+                                            original_phone_hash=""))
+    closed = SupportThread.objects.filter(status="CLOSED", closed_at__lt=cutoff).exclude(phone_hash="")
+    SupportMessage.objects.filter(thread__in=closed).delete()
+    threads = closed.update(phone_enc=empty, phone_hash="")
+    Conversation.objects.filter(party_key__startswith="guest:", updated_at__lt=cutoff).delete()
+    return bookings + helps + threads
 
 
 def _protected_tickets():
@@ -90,10 +110,11 @@ def apply(actor, org, now=None) -> dict:
     with transaction.atomic():
         days, qs = _querysets(org, now)
         result = {"guest_contact": 0, "intake_photos": 0, "incident_evidence": 0, "guest_inbox": 0,
-                  "guest_replies": 0}
+                  "guest_replies": 0, "front_desk": 0}
         if days["guest_contact"]:
             result["guest_inbox"], result["guest_replies"] = _redact_contact_traces(
                 now - timedelta(days=days["guest_contact"]))
+            result["front_desk"] = _redact_front_desk(now - timedelta(days=days["guest_contact"]))
         if "guest_contact" in qs:
             GuestMessage.objects.filter(binding_id__in=list(qs["guest_contact"].values_list("id", flat=True))).delete()
             result["guest_contact"] = qs["guest_contact"].update(

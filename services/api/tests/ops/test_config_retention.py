@@ -91,7 +91,7 @@ def test_retention_skips_held_evidence_and_audits(ops):
         retention.apply(ops.supervisor, ops.org)
     result = retention.apply(ops.admin, ops.org)
     assert result == {"guest_contact": 1, "intake_photos": 4, "incident_evidence": 0, "guest_inbox": 0,
-                      "guest_replies": 0}
+                      "guest_replies": 0, "front_desk": 0}
     assert GuestBinding.objects.get(ticket=old).phone_masked == "redacted"
     assert GuestBinding.objects.get(ticket=disputed).phone_masked != "redacted"
     assert GuestBinding.objects.get(ticket=recent).phone_masked != "redacted"
@@ -99,7 +99,7 @@ def test_retention_skips_held_evidence_and_audits(ops):
     assert Media.objects.filter(ticket=disputed, deleted_at__isnull=True).count() == 4
     entry = AuditEvent.objects.get(action="retention.apply")
     assert entry.summary == {"guest_contact": 1, "intake_photos": 4, "incident_evidence": 0, "guest_inbox": 0,
-                             "guest_replies": 0}
+                             "guest_replies": 0, "front_desk": 0}
 
 
 def test_hold_protects_evidence_from_retention(ops):

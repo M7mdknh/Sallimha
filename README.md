@@ -26,11 +26,11 @@ three valets on shift), runs the API and the worker, builds the app and serves i
 to stop PostgreSQL. Each start reseeds the demo database.
 
 ### Accounts (synthetic, local-only)
-| Sign in with | Role | Second factor |
-|---|---|---|
-| `admin` | Admin | `make demo-code` prints the current code |
-| `supervisor` | Supervisor | — |
-| `0550000101` (ماجد), `0550000102` (سارة), `0550000103` (فهد) | Valet | — |
+| Sign in with | Role |
+|---|---|
+| `admin` | Admin |
+| `supervisor` | Supervisor |
+| `0550000101` (ماجد), `0550000102` (سارة), `0550000103` (فهد) | Valet |
 
 Passwords are in `DEMO_PASSWORDS` in [services/api/ops/management/commands/seed_demo.py](services/api/ops/management/commands/seed_demo.py).
 They exist only in local/test databases. Real people get their password from an admin, who adds them on the Team
@@ -53,7 +53,7 @@ The app opens in Arabic; **English** switches language (valets: menu at the top)
      and what you typed stays. The same plate still active in this operation is flagged before anything is registered.
    - **الصور وبدء الركن** (Photos, then parking): take four photos (front, back, both sides); the customer's ticket
      message shows its real status (waiting to send, sent, delivered, read, not delivered). Then **بدء الركن**.
-   - **مكان السيارة والمفتاح** (Where the car is, and the key): zone (an admin adds zones in Settings → Parking zones),
+   - **مكان السيارة والمفتاح** (Where the car is, and the key): zone (the project's zones; an admin manages them in Settings → Places and projects),
      spot and a short description (`بجانب العمود 12`); optionally **استخدم موقعي** beside the car for a pin (shown with its accuracy; too approximate or old
      positions are not saved; the map shows only when a Google Maps key is configured), then the key hook `15` and
      **تم الركن** (Parked). There is no question about whether the ticket arrived (ADR-0013).
@@ -101,7 +101,7 @@ are delivered; nothing stale (an expired offer, a ticket message for a car alrea
 the outage in Operations → **الأعطال** (Outages); supervisors report it.
 
 ### Walkthrough: admin
-Sign in as `admin` with the code from `make demo-code`.
+Sign in as `admin` with its demo password.
 - **لوحة المتابعة** (Dashboard): the operation and its period, four counts (parked, waiting with the oldest wait,
   delivered, request-to-ready median — defined on the screen), activity by hour from recorded times, unresolved
   problems, the team, and **إضافة موظف** (Add staff). **التقرير الكامل والتصدير** opens the full report and CSV exports.

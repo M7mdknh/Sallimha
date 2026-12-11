@@ -1,3 +1,4 @@
+from ops.models.frontdesk import BookingRequest, CarHelpRequest, SupportMessage, SupportThread
 from ops.models.incidents import AssistedVerification, CarryoverCase, Incident, IncidentNote, SafetyHold
 from ops.models.org import Event, KeyStation, OperatingConfig, Organization, ParkingZone, Venue
 from ops.models.outage import OutageWindow, Reconciliation
@@ -25,7 +26,7 @@ from ops.models.work import (
 
 __all__ = [
     "LIVE_TASK_STATUSES", "OPEN_REQUEST_STATES", "ROLE_RANK", "AccountSetup", "ActionToken", "Alert",
-    "AssignmentAttempt", "GuestMessage",
+    "AssignmentAttempt", "BookingRequest", "CarHelpRequest", "GuestMessage", "SupportMessage", "SupportThread",
     "AssistedVerification", "CarryoverCase", "Incident", "IncidentNote", "SafetyHold",
     "CollectionCode", "CustodyTransfer", "Event", "EventAssignment", "GuestBinding", "KeyOccupancy",
     "KeyStation", "Media", "OperatingConfig", "Organization", "OutageWindow", "ParkingZone", "Rating",

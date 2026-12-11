@@ -2,6 +2,82 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-11 — Pre-push review: five independent reviewers, fixes
+- **Reviewers (read-only, each given only what it needed):**
+  - backend file by file;
+  - cross-file connections;
+  - frontend;
+  - feature and business, against the owner's own words;
+  - security.
+- **Security:** no exploitable issue. The controls were traced to specific lines.
+- **Fixed, with 27 new tests:**
+  - **Front desk:** ticket holders could not complete the front-desk flows; unfinished steps never expired; phone-less senders shared one conversation; echoes claimed the customer window.
+  - **Phone died:** unmatched requests alerted nobody.
+  - **Races and limits:** move ticket and convert booking could race; a reply could be sent twice; bookings and car-help requests were unlimited.
+  - **Data:** retention used the wrong date and kept reply texts; failed front-desk replies were invisible.
+  - **Wording and timings:** company wording did not apply to bot messages; a company timing change could break a place's limits.
+  - **Staff accounts:** a promoted valet kept an 8-character password; number-shaped sign-in names could never sign in; a retried Add person ignored a new password.
+  - **Zones:** two open projects at one place could share an extra zone code, and the retired valet channel used place zones.
+  - **Screens:** forms remounted and lost "Saved"; the message editor jumped back; dates could show Hijri and the browser's zone; double taps; long messages overflowed; the own-password message was wrong; Arabic back arrows pointed the wrong way; screen-reader labels; a Requests list that kept polling.
+  - **New on screen:** an identity-check box, a password field on promotion, a warning for a project with no team, and parked-car counts per zone.
+- **Docs:** the leftovers of the removed second factor and setup codes were cleaned (Makefile, README, staging steps, test plan, traceability, runbooks, comments).
+- **Not changed (older code, noted for later):**
+  - photo-storage errors reported as "not found";
+  - a valet-list query per open request;
+  - an inbox row that cannot be rebuilt stalls the inbox.
+- **Checks:**
+  - Backend: 1020 passed.
+  - Lint, types, contract and dead code: clean.
+  - Browser suite: 69 passed, 33 skipped by design, 0 failed. WhatsApp results are SIMULATED.
+
+## 2026-12-11 — WhatsApp front desk (ADR-0020)
+- **One number, a front desk:**
+  - A wa.me link and QR with a ready message (Settings → WhatsApp) leads to a language choice, then a menu.
+  - The menu offers **Book Sallimhum**, **My phone died**, **Customer service**, and **Request my car** for ticket
+    holders.
+  - Menus of more than three options go as WhatsApp lists. "menu"/"القائمة" works at any time; unfinished steps
+    expire after 24 h.
+- **Bookings:**
+  - Collected step by step: name, event type, place, date, start and end, expected cars, notes. The customer sees a
+    summary and taps **Send**.
+  - Admins mark a booking contacted or declined, or **Create project** in an existing or new place.
+- **Phone died:**
+  - The place, original number and plate find the active ticket, and the project's supervisor is alerted. The car is
+    never requested from the claim.
+  - **Move ticket to this number** (after checking the person) reissues the ticket to the new phone.
+- **Customer service:**
+  - A conversation opens and the bot stays quiet for that number.
+  - Admins and supervisors reply from **Requests**, only inside WhatsApp's 24-hour window; otherwise they call.
+  - Replies typed in the WhatsApp Business app (coexistence) are parsed from `smb_message_echoes` and shown. Turning
+    coexistence on needs a Meta partner: **BLOCKED** until observed.
+- **Retention:** finished front-desk records lose numbers, names and texts after the guest-contact period.
+- **Checks:**
+  - Backend: 994 passed (68 new since places and projects).
+  - Browser suite: 69 passed, 33 skipped by design, 0 failed. This includes the support journey through the
+    simulator and a booking turned into a project.
+  - Lint, types, contract and dead code: clean.
+  - Every WhatsApp result is SIMULATED.
+- **Not pushed** (with places and projects), at the owner's request.
+
+## 2026-12-11 — Places and projects (ADR-0019); password-only sign-in (ADR-0018)
+- **Places and projects** (owner: "projects inside a place, like a parent and sub-sections"):
+  - A place holds the key board, the time zone, its zones and the default pickup point, timings and message wording.
+  - Each project (operation) follows its place, except what is changed for that project:
+    - its own team, copied from the last project at that place when created;
+    - extra zones for that project only, and place zones hidden in it;
+    - its own pickup point, timings and wording, each with a reset back to the place.
+  - Zones can be renamed and turned off or on, never deleted; cars already parked keep their zone.
+  - Admins can add more places.
+  - Every server-side parking, move and outage entry checks the project's zones.
+  - Timings and wording resolve company ← place ← project.
+- **Password-only sign-in** (merged as PR #5, live): admins give and change every password; no second factor.
+- **Checks:**
+  - Backend: 926 passed (21 new for places and projects).
+  - Browser suite: 65 passed, 33 skipped by design, 0 failed (2 new tests: place zones, project settings).
+  - Lint, types, contract and dead code: clean.
+  - Both new screens checked at 390 px and desktop width in Arabic.
+- **Not pushed,** at the owner's request: it ships together with the next addition.
+
 ## 2026-12-08 — Low-cost staging on Vercel, Neon and Cloudflare (ADR-0017)
 - **Owner's choice:** Vercel, at the lowest cost. MongoDB was replaced by Neon's free PostgreSQL: the app's
   row locks, constraints and audit trigger need a transactional PostgreSQL database (CLAUDE.md), so MongoDB would

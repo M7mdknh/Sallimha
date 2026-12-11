@@ -473,6 +473,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{event_id}/pickup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["events_pickup_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{event_id}/reconcile-intake": {
         parameters: {
             query?: never;
@@ -505,6 +521,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{event_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["events_settings_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{event_id}/shifts": {
         parameters: {
             query?: never;
@@ -521,6 +553,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{event_id}/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["events_templates_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{event_id}/tickets": {
         parameters: {
             query?: never;
@@ -529,6 +577,73 @@ export interface paths {
             cookie?: never;
         };
         get: operations["events_tickets_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/timings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["events_timings_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description An extra zone for this project only. */
+        post: operations["events_zones_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/zones/{zone_id}/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Hide or show one of the place's zones in this project. */
+        post: operations["events_zones_hidden_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/front-desk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The ready-message link and its QR code, to print or share (ADR-0020). */
+        get: operations["front_desk_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -713,6 +828,203 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["outages_whatsapp_end_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{kind}/{record_id}/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The full number of a booking, car-help or conversation, on request and audited. */
+        post: operations["requests_contact_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requests_bookings_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/bookings/{booking_id}/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requests_bookings_convert_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/bookings/{booking_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requests_bookings_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/car-help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requests_car_help_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/car-help/{request_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requests_car_help_move_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/car-help/{request_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requests_car_help_reject_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requests_conversations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/conversations/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requests_conversations_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/conversations/{thread_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requests_conversations_close_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/conversations/{thread_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Replay-stored by Idempotency-Key: a repeated tap or a retry after a lost response returns the first result and
+         *     never sends the customer the same text twice.
+         */
+        post: operations["requests_conversations_reply_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requests_summary_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1660,7 +1972,23 @@ export interface paths {
         };
         get: operations["venues_list"];
         put?: never;
-        post?: never;
+        post: operations["venues_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/venues/{venue_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["venues_update"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1684,6 +2012,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/venues/{venue_id}/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["venues_templates_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/venues/{venue_id}/timings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["venues_timings_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/venues/{venue_id}/zones": {
         parameters: {
             query?: never;
@@ -1693,8 +2053,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Add a parking zone to a venue (ADR-0015). Admin only; audited. Valets see it at once. */
+        /** @description Add a zone to a place; every project there shows it unless it hides it. */
         post: operations["venues_zones_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{zone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Rename a zone or turn it off/on (a place zone, or a project's extra zone). Never deleted. */
+        post: operations["zones_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1751,9 +2128,74 @@ export interface components {
         };
         /** @enum {unknown} */
         BlankEnum: "";
+        BookingRow: {
+            id: number;
+            contact_name: string;
+            event_type: components["schemas"]["EventTypeEnum"];
+            place_text: string;
+            date_text: string;
+            start_text: string;
+            end_text: string;
+            cars_range: components["schemas"]["CarsRangeEnum"];
+            notes: string;
+            status: components["schemas"]["BookingRowStatusEnum"];
+            phone_masked: string;
+            language: string;
+            /** @description The project it became */
+            event_id: number | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @description * `NEW` - NEW
+         *     * `CONTACTED` - CONTACTED
+         *     * `CONVERTED` - CONVERTED
+         *     * `DECLINED` - DECLINED
+         * @enum {string}
+         */
+        BookingRowStatusEnum: "NEW" | "CONTACTED" | "CONVERTED" | "DECLINED";
+        BookingStatusRequestRequest: {
+            status: components["schemas"]["BookingStatusRequestStatusEnum"];
+        };
+        /**
+         * @description * `NEW` - NEW
+         *     * `CONTACTED` - CONTACTED
+         *     * `DECLINED` - DECLINED
+         * @enum {string}
+         */
+        BookingStatusRequestStatusEnum: "NEW" | "CONTACTED" | "DECLINED";
         CancelRequestRequest: {
             reason: string;
             guest_has_vehicle_and_keys: boolean;
+        };
+        CarHelpRow: {
+            id: number;
+            place: string;
+            plate_text: string;
+            original_phone_masked: string;
+            /** @description The number writing now */
+            phone_masked: string;
+            status: components["schemas"]["CarHelpRowStatusEnum"];
+            /** @description The matching active ticket, if found */
+            ticket: components["schemas"]["CarHelpTicket"] | null;
+            note: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @description * `NEW` - NEW
+         *     * `MOVED` - MOVED
+         *     * `REJECTED` - REJECTED
+         * @enum {string}
+         */
+        CarHelpRowStatusEnum: "NEW" | "MOVED" | "REJECTED";
+        CarHelpTicket: {
+            id: number;
+            number: string;
+            plate: string;
+            event_id: number;
+            event_name: string;
+            state: string;
         };
         CarryoverRow: {
             id: number;
@@ -1776,6 +2218,14 @@ export interface components {
          * @enum {string}
          */
         CarryoverStatusEnum: "PROPOSED" | "APPROVED" | "RELEASED";
+        /**
+         * @description * `lt50` - lt50
+         *     * `50_150` - 50_150
+         *     * `150_300` - 150_300
+         *     * `300` - 300
+         * @enum {string}
+         */
+        CarsRangeEnum: "lt50" | "50_150" | "150_300" | "300";
         CatalogueColour: {
             code: string;
             ar: string;
@@ -1869,6 +2319,57 @@ export interface components {
             id: number;
             contact_state: components["schemas"]["ContactStateEnum"];
         };
+        ConversationDetail: {
+            id: number;
+            phone_masked: string;
+            language: string;
+            status: components["schemas"]["EventStatusEnum"];
+            /** @description WhatsApp allows typed replies for 24 h after the customer wrote */
+            window_open: boolean;
+            last_text: string;
+            /** Format: date-time */
+            last_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            messages: components["schemas"]["ConversationMessage"][];
+        };
+        ConversationMessage: {
+            id: number;
+            source: components["schemas"]["ConversationMessageSourceEnum"];
+            text: string;
+            staff_name: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @description * `CUSTOMER` - CUSTOMER
+         *     * `APP` - APP
+         *     * `BUSINESS_APP` - BUSINESS_APP
+         * @enum {string}
+         */
+        ConversationMessageSourceEnum: "CUSTOMER" | "APP" | "BUSINESS_APP";
+        ConversationRow: {
+            id: number;
+            phone_masked: string;
+            language: string;
+            status: components["schemas"]["EventStatusEnum"];
+            /** @description WhatsApp allows typed replies for 24 h after the customer wrote */
+            window_open: boolean;
+            last_text: string;
+            /** Format: date-time */
+            last_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ConvertBookingRequestRequest: {
+            name: string;
+            /** @description Place wall-clock time, e.g. 2026-12-20T19:00 */
+            starts_at_local: string;
+            /** @description An existing place, or */
+            venue_id?: number | null;
+            new_place_name?: string;
+            new_place_hooks?: number;
+        };
         CorrectPhoneRequestRequest: {
             reason: string;
             phone: string;
@@ -1887,6 +2388,17 @@ export interface components {
             name: string;
             /** @description Venue wall-clock time without an offset, e.g. 2026-12-01T19:00 */
             starts_at_local: string;
+        };
+        CreatePlaceRequestRequest: {
+            name: string;
+            /** @default Asia/Riyadh */
+            time_zone: string;
+            /** @description Hooks on the key board */
+            hooks: number;
+            /** @default  */
+            pickup_point_ar: string;
+            /** @default  */
+            pickup_point_en: string;
         };
         /** @description The admin gives the person this password in person (ADR-0018). */
         CreateStaffRequestRequest: {
@@ -2042,12 +2554,23 @@ export interface components {
             id: number;
             name: string;
             venue: string;
+            /** @description The project's place (ADR-0019) */
+            venue_id: number;
             status: components["schemas"]["EventStatusEnum"];
             /** Format: date-time */
             starts_at: string;
             /** @description The venue's IANA time zone; console times are shown in it */
             time_zone: string;
         };
+        /**
+         * @description * `wedding` - wedding
+         *     * `conference` - conference
+         *     * `party` - party
+         *     * `hospitality` - hospitality
+         *     * `other` - other
+         * @enum {string}
+         */
+        EventTypeEnum: "wedding" | "conference" | "party" | "hospitality" | "other";
         /**
          * @description * `photos` - photos
          *     * `vehicle` - vehicle
@@ -2057,6 +2580,14 @@ export interface components {
         ExceptIntakeRequestRequest: {
             reason: string;
             kind: components["schemas"]["ExceptIntakeRequestKindEnum"];
+        };
+        FrontDeskEntry: {
+            /** @description Empty until WHATSAPP_DISPLAY_NUMBER is set */
+            number: string;
+            /** @description The ready message customers send */
+            text: string;
+            link: string;
+            qr_svg_data_uri: string;
         };
         GuestMessageOut: {
             text: string;
@@ -2080,6 +2611,9 @@ export interface components {
         Health: {
             worker: components["schemas"]["WorkerEnum"];
             whatsapp: components["schemas"]["WhatsAppStatusEnum"];
+        };
+        HiddenRequestRequest: {
+            hidden: boolean;
         };
         HoldBrief: {
             id: number;
@@ -2310,6 +2844,14 @@ export interface components {
          * @enum {string}
          */
         MoveBriefStatusEnum: "OFFERED" | "ACCEPTED";
+        MoveTicketRequestRequest: {
+            /** @description How the person was checked */
+            reason: string;
+            /** @description The supervisor confirms ID and car key were checked in person */
+            identity_checked: boolean;
+            /** @description Only when no ticket matched and staff found it themselves */
+            ticket_id?: number | null;
+        };
         NoteRequestRequest: {
             text: string;
         };
@@ -2435,6 +2977,10 @@ export interface components {
             count: number;
             required: number;
         };
+        PickupRequestRequest: {
+            pickup_point_ar: string;
+            pickup_point_en: string;
+        };
         /**
          * @description * `gps` - gps
          *     * `pin` - pin
@@ -2465,6 +3011,14 @@ export interface components {
             /** Format: date-time */
             recorded_at: string;
         };
+        PlaceZone: {
+            id: number;
+            code: string;
+            label_ar: string;
+            label_en: string;
+            /** @description Off: no new car is parked there; parked cars keep it */
+            active: boolean;
+        };
         /**
          * @description * `SAUDI` - SAUDI
          *     * `OTHER` - OTHER
@@ -2472,6 +3026,53 @@ export interface components {
          * @enum {string}
          */
         PlateKindEnum: "SAUDI" | "OTHER" | "NONE";
+        /** @description A project's own values and what it follows from its place (ADR-0019). Empty or absent: follows the place. */
+        ProjectSettings: {
+            id: number;
+            name: string;
+            status: components["schemas"]["EventStatusEnum"];
+            venue_id: number;
+            venue_name: string;
+            pickup_point_ar: string;
+            pickup_point_en: string;
+            place_pickup_point_ar: string;
+            place_pickup_point_en: string;
+            /** @description This project's own changes */
+            timings: {
+                [key: string]: number;
+            };
+            /** @description What it follows otherwise */
+            place_timings: {
+                [key: string]: number;
+            };
+            template_overrides: {
+                [key: string]: components["schemas"]["TemplateCopyOut"];
+            };
+            /** @description Company and place texts this project follows otherwise */
+            place_templates: {
+                [key: string]: components["schemas"]["TemplateCopyOut"];
+            };
+            zones: components["schemas"]["ProjectZone"][];
+        };
+        ProjectZone: {
+            id: number;
+            code: string;
+            label_ar: string;
+            label_en: string;
+            /** @description Off: no new car is parked there; parked cars keep it */
+            active: boolean;
+            source: components["schemas"]["ProjectZoneSourceEnum"];
+            /** @description A place zone hidden in this project */
+            hidden: boolean;
+            /** @description This project's cars parked there now (shown before hiding a zone) */
+            parked: number;
+        };
+        /**
+         * @description * `place` - place
+         *     * `project` - project
+         * @enum {string}
+         */
+        ProjectZoneSourceEnum: "place" | "project";
         ProposeUnclaimedRequestRequest: {
             custodian: string;
             plan: string;
@@ -2563,6 +3164,9 @@ export interface components {
             reason: string;
             to_staff_id: number;
         };
+        ReplyRequestRequest: {
+            text: string;
+        };
         /**
          * @description * `WAITING_FOR_PARKING` - WAITING_FOR_PARKING
          *     * `QUEUED` - QUEUED
@@ -2576,6 +3180,11 @@ export interface components {
         RequestStateResponse: {
             request_id: number;
             state: components["schemas"]["RequestStateEnum"];
+        };
+        RequestsSummary: {
+            bookings_new: number;
+            car_help_new: number;
+            conversations_open: number;
         };
         ResolveRequestRequest: {
             outcome: string;
@@ -2604,6 +3213,8 @@ export interface components {
             guest_inbox: number;
             /** @description Replies to senders without a ticket whose number was removed */
             guest_replies: number;
+            /** @description Bookings, car-help requests and conversations emptied (ADR-0020) */
+            front_desk: number;
         };
         /**
          * @description * `VALET` - VALET
@@ -2614,6 +3225,20 @@ export interface components {
         RoleEnum: "VALET" | "SUPERVISOR" | "ADMIN";
         RoleRequestRequest: {
             role: components["schemas"]["RoleEnum"];
+            /** @description Required when a valet becomes a supervisor or admin (12+ characters) */
+            password?: string;
+        };
+        ScopedTemplatesRequestRequest: {
+            /** @description null: follow the parent again (ADR-0019) */
+            overrides: {
+                [key: string]: components["schemas"]["TemplateCopyInRequest"] | null;
+            };
+        };
+        ScopedTimingsRequestRequest: {
+            /** @description null: follow the parent again (ADR-0019) */
+            timings: {
+                [key: string]: number | null;
+            };
         };
         /**
          * @description * `warning` - warning
@@ -2761,6 +3386,14 @@ export interface components {
             ar: string;
             en: string;
         };
+        TemplateCopyInRequest: {
+            ar: string;
+            en: string;
+        };
+        TemplateCopyOut: {
+            ar: string;
+            en: string;
+        };
         TemplateCopyRequest: {
             ar: string;
             en: string;
@@ -2862,6 +3495,13 @@ export interface components {
          * @enum {string}
          */
         TypeEnum: "INTAKE" | "RETRIEVAL" | "RELOCATION";
+        UpdatePlaceRequestRequest: {
+            name?: string;
+            pickup_point_ar?: string;
+            pickup_point_en?: string;
+            /** @description Lowered only while no key hangs above the new count */
+            hooks?: number;
+        };
         ValetAssigned: {
             event: string;
             venue: string;
@@ -3131,13 +3771,24 @@ export interface components {
             /** Format: double */
             lng: number;
         };
+        /** @description A place (ADR-0019) with the defaults its projects follow. */
         VenueRow: {
             id: number;
             name: string;
             time_zone: string;
-            /** @description Active parking zones (ADR-0015: admins add them) */
-            zones: components["schemas"]["ZoneRow"][];
+            /** @description The place's zones, on and off (a project's extra zones are not listed) */
+            zones: components["schemas"]["PlaceZone"][];
             key_hooks: number;
+            pickup_point_ar: string;
+            pickup_point_en: string;
+            /** @description The place's own timing changes */
+            timings: {
+                [key: string]: number;
+            };
+            /** @description The place's own text changes */
+            template_overrides: {
+                [key: string]: components["schemas"]["TemplateCopyOut"];
+            };
             /** @description Where the parking map opens */
             centre: components["schemas"]["LatLng"] | null;
         };
@@ -3182,10 +3833,10 @@ export interface components {
             label_ar: string;
             label_en: string;
         };
-        ZoneRow: {
-            code: string;
-            label_ar: string;
-            label_en: string;
+        ZoneUpdateRequestRequest: {
+            label_ar?: string;
+            label_en?: string;
+            active?: boolean;
         };
     };
     responses: never;
@@ -4400,6 +5051,75 @@ export interface operations {
             };
         };
     };
+    events_pickup_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PickupRequestRequest"];
+                "multipart/form-data": components["schemas"]["PickupRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     events_reconcile_intake_create: {
         parameters: {
             query?: never;
@@ -4505,6 +5225,42 @@ export interface operations {
             };
         };
     };
+    events_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectSettings"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     events_shifts_create: {
         parameters: {
             query?: never;
@@ -4574,6 +5330,75 @@ export interface operations {
             };
         };
     };
+    events_templates_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScopedTemplatesRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ScopedTemplatesRequestRequest"];
+                "multipart/form-data": components["schemas"]["ScopedTemplatesRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     events_tickets_list: {
         parameters: {
             query: {
@@ -4594,6 +5419,248 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TicketSearchRow"][];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    events_timings_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScopedTimingsRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ScopedTimingsRequestRequest"];
+                "multipart/form-data": components["schemas"]["ScopedTimingsRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    events_zones_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ZoneRequestRequest"];
+                "multipart/form-data": components["schemas"]["ZoneRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    events_zones_hidden_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                event_id: number;
+                zone_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HiddenRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["HiddenRequestRequest"];
+                "multipart/form-data": components["schemas"]["HiddenRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    front_desk_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrontDeskEntry"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not found or out of scope */
@@ -5107,6 +6174,647 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    requests_contact_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                record_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requests_bookings_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRow"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requests_bookings_convert_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertBookingRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ConvertBookingRequestRequest"];
+                "multipart/form-data": components["schemas"]["ConvertBookingRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requests_bookings_status_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingStatusRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BookingStatusRequestRequest"];
+                "multipart/form-data": components["schemas"]["BookingStatusRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requests_car_help_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarHelpRow"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requests_car_help_move_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveTicketRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MoveTicketRequestRequest"];
+                "multipart/form-data": components["schemas"]["MoveTicketRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requests_car_help_reject_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReasonRequestRequest"];
+                "multipart/form-data": components["schemas"]["ReasonRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requests_conversations_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationRow"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requests_conversations_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requests_conversations_close_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requests_conversations_reply_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReplyRequestRequest"];
+                "multipart/form-data": components["schemas"]["ReplyRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requests_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestsSummary"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -8799,6 +10507,142 @@ export interface operations {
             };
         };
     };
+    venues_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePlaceRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CreatePlaceRequestRequest"];
+                "multipart/form-data": components["schemas"]["CreatePlaceRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    venues_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                venue_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdatePlaceRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["UpdatePlaceRequestRequest"];
+                "multipart/form-data": components["schemas"]["UpdatePlaceRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     venues_map_centre_create: {
         parameters: {
             query?: never;
@@ -8868,6 +10712,144 @@ export interface operations {
             };
         };
     };
+    venues_templates_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                venue_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScopedTemplatesRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ScopedTemplatesRequestRequest"];
+                "multipart/form-data": components["schemas"]["ScopedTemplatesRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    venues_timings_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                venue_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScopedTimingsRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ScopedTimingsRequestRequest"];
+                "multipart/form-data": components["schemas"]["ScopedTimingsRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     venues_zones_create: {
         parameters: {
             query?: never;
@@ -8885,6 +10867,75 @@ export interface operations {
                 "application/json": components["schemas"]["ZoneRequestRequest"];
                 "application/x-www-form-urlencoded": components["schemas"]["ZoneRequestRequest"];
                 "multipart/form-data": components["schemas"]["ZoneRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    zones_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                zone_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ZoneUpdateRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ZoneUpdateRequestRequest"];
+                "multipart/form-data": components["schemas"]["ZoneUpdateRequestRequest"];
             };
         };
         responses: {

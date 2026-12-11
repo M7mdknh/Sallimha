@@ -8,9 +8,9 @@ from core.audit import audit
 from core.context import staff_channel
 from core.errors import DomainError
 from messaging import outbox
-from ops.models import CustodyTransfer, KeyOccupancy, ParkingZone, RetrievalRequest, Role, Task, Ticket
+from ops.models import CustodyTransfer, KeyOccupancy, RetrievalRequest, Role, Task, Ticket
 from ops.permissions import actor_label, require
-from ops.services import shifts, tokens
+from ops.services import places, shifts, tokens
 
 
 def _t(ticket) -> str:
@@ -118,8 +118,7 @@ def withdraw_accepted_with_custody_resolution(actor, req, *, zone_code: str, det
                                                                                     Ticket.State.READY):
                 raise DomainError("invalid_state")
             task = Task.objects.select_for_update(no_key=True).get(pk=req.current_task_id)
-            zone = ParkingZone.objects.filter(venue_id=ticket.event.venue_id, code__iexact=zone_code.strip(),
-                                              active=True).first()
+            zone = places.zone_for(ticket.event, zone_code)
             if zone is None:
                 raise DomainError("zone_invalid")
             current = KeyOccupancy.objects.select_for_update(no_key=True).filter(ticket=ticket,

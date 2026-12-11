@@ -64,8 +64,21 @@ def update_timings(actor, org, changes: dict, expected_version: int | None = Non
         after = {**before, **changes}
         if after["offer_window_s"] > after["hard_limit_s"]:
             raise DomainError("invalid_setting")
+        _check_places_still_coherent(org, after)
         _audit("config.timings", actor, org, before, after)
     return after
+
+
+def _check_places_still_coherent(org, company: dict) -> None:
+    """A company change may not leave a place or an open project with an offer window longer than its hard limit
+    (ADR-0019: places and projects override the company per key)."""
+    from ops.models import Event, Venue
+
+    for venue in Venue.objects.filter(org=org):
+        place = {**company, **(venue.timings or {})}
+        resolved = [place] + [{**place, **(e.timings or {})} for e in venue.events.filter(status=Event.Status.OPEN)]
+        if any(r["offer_window_s"] > r["hard_limit_s"] for r in resolved):
+            raise DomainError("invalid_setting")
 
 
 MAX_TEMPLATE_LENGTH = 1000
@@ -87,14 +100,10 @@ def _safe_template(template: str) -> bool:
                for _, field, spec, conv in parts)
 
 
-def update_templates(actor, org, overrides: dict, expected_version: int | None = None) -> dict:
-    """Wording only: placeholders must match the catalogue, and buttons keep their actions (AT-47).
-    A None value removes that override, restoring the catalogue wording."""
+def check_templates(overrides: dict) -> None:
+    """Wording only: placeholders must match the catalogue, and buttons keep their actions (AT-47). None resets."""
     from messaging.catalogue import MESSAGES
 
-    require(actor, Role.ADMIN)
-    if actor.org_id != org.id:
-        raise DomainError("forbidden")
     for key, copy in overrides.items():
         if key in MESSAGES and copy is None:
             continue
@@ -104,6 +113,14 @@ def update_templates(actor, org, overrides: dict, expected_version: int | None =
             text = str(copy[lang])
             if not text.strip() or not _safe_template(text) or _fields(text) != _fields(MESSAGES[key][lang]):
                 raise DomainError("placeholders_mismatch")
+
+
+def update_templates(actor, org, overrides: dict, expected_version: int | None = None) -> dict:
+    """Company wording; a place or a project may override it (ADR-0019). A None value restores the catalogue."""
+    require(actor, Role.ADMIN)
+    if actor.org_id != org.id:
+        raise DomainError("forbidden")
+    check_templates(overrides)
     with transaction.atomic():
         cfg = _lock_config(org, expected_version)
         before = {k: cfg.template_overrides.get(k) for k in overrides}

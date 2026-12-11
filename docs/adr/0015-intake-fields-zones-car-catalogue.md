@@ -2,6 +2,7 @@
 
 - Status: **Accepted 2026-11-19**, from the user's message of 19 Nov 2026 (screenshots of the parking stage and the
   plate field).
+- Amended by ADR-0019 (2026-12-11): zones can be renamed and turned off, and each project adds or hides zones.
 - Supersedes:
   - **ADR-0013 decision 4's "no readable plate" path:** a plate is now always entered.
   - **The floor field at parking (ADR-0013 decision 5).**

@@ -76,3 +76,10 @@ def test_encryption_header_can_be_switched_off_with_none():
 def test_the_bucket_keys_must_come_as_a_pair():
     result = _settings("s.MEDIA_S3_ACCESS_KEY_ID", MEDIA_S3_ACCESS_KEY_ID="only-the-id")
     assert result.returncode != 0 and "MEDIA_S3_ACCESS_KEY_ID and MEDIA_S3_SECRET_ACCESS_KEY" in result.stderr
+
+
+def test_the_public_whatsapp_number_is_normalised_and_checked():
+    assert _settings("s.WHATSAPP_DISPLAY_NUMBER", WHATSAPP_DISPLAY_NUMBER="+966 55 198-9418").stdout.strip() == \
+        "+966551989418"
+    bad = _settings("s.WHATSAPP_DISPLAY_NUMBER", WHATSAPP_DISPLAY_NUMBER="0551989418")
+    assert bad.returncode != 0 and "WHATSAPP_DISPLAY_NUMBER must be an international number" in bad.stderr

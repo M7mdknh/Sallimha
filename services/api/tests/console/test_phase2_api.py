@@ -90,7 +90,9 @@ def test_directory_config_and_integrations_role_matrix(ops):
     assert created.status_code == 200
     staff_id = created.json()["id"]
     assert post(adm, f"/api/staff/{staff_id}/role", {"role": "MANAGER"}).status_code == 400  # no such role
-    assert post(adm, f"/api/staff/{staff_id}/role", {"role": "SUPERVISOR"}).status_code == 200
+    assert post(adm, f"/api/staff/{staff_id}/role", {"role": "SUPERVISOR"}).status_code == 409  # needs a password
+    assert post(adm, f"/api/staff/{staff_id}/role", {"role": "SUPERVISOR",
+                                                     "password": "quiet-harbour-lantern-58"}).status_code == 200
     assert post(adm, f"/api/staff/{staff_id}/deactivate", {"reason": "Left"}).status_code == 200
     timings = {"version": _version(adm), "timings": {"offer_window_s": 40}}
     assert post(sup, "/api/config/timings", timings).status_code == 403
@@ -181,7 +183,7 @@ def test_admin_operations_round_trip(ops, settings):
     assert post(adm, "/api/config/retention", days).status_code == 200
     assert adm.get("/api/config").json()["retention_days"]["guest_contact"] == 30
     assert set(post(adm, "/api/retention/apply").json()) == {"guest_contact", "intake_photos", "incident_evidence",
-                                                             "guest_inbox", "guest_replies"}
+                                                             "guest_inbox", "guest_replies", "front_desk"}
 
     copy = {"ar": "تم ركن مركبتك يا ضيفنا. تذكرتك {ticket}.", "en": "Parked. Ticket {ticket}."}
     override = {"version": _version(adm), "overrides": {"guest.parked": copy}}

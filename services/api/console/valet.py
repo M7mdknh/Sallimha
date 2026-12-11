@@ -11,13 +11,12 @@ from ops.models import (
     KeyOccupancy,
     KeyStation,
     Media,
-    ParkingZone,
     RetrievalRequest,
     Shift,
     Task,
     Ticket,
 )
-from ops.services import guest_messages, holds, intake, location, shifts, vehicles
+from ops.services import guest_messages, holds, intake, location, places, shifts, vehicles
 from ops.services.outage import active_whatsapp_outage
 
 RECENT = 5
@@ -149,7 +148,7 @@ def _requests(staff, shift, now) -> tuple[list[dict], bool]:
 
 def _venue(event) -> dict:
     station = KeyStation.objects.filter(venue_id=event.venue_id).order_by("id").first()
-    zones = ParkingZone.objects.filter(venue_id=event.venue_id, active=True).order_by("code")
+    zones = places.zones_for(event)  # the project's zones (ADR-0019)
     venue = event.venue
     centre = ({"lat": float(venue.latitude), "lng": float(venue.longitude)}
               if venue.latitude is not None and venue.longitude is not None else None)

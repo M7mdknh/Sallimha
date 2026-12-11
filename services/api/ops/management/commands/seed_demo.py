@@ -2,7 +2,7 @@
 
 Three roles (ADR-0011): one admin, one supervisor and three valets.
 Valets sign in with their mobile number. Every account here is synthetic and its password is in DEMO_PASSWORDS;
-real people set their own password with a one-time setup code instead.
+real people get theirs from an admin (ADR-0018).
 """
 
 from datetime import timedelta

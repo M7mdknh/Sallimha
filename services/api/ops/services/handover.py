@@ -12,7 +12,7 @@ from core.phone import normalize_digits
 from messaging import hooks, outbox
 from ops.models import CollectionCode, KeyOccupancy, RetrievalRequest, Task, Ticket
 from ops.permissions import actor_label
-from ops.services import shifts, tokens
+from ops.services import places, shifts, tokens
 from ops.services.alerts import raise_alert
 
 MAX_CODE_ATTEMPTS = 5
@@ -38,8 +38,7 @@ def issue_code(ticket, binding, now=None) -> CollectionCode:
     code = new_code()
     row = CollectionCode.objects.create(ticket=ticket, binding=binding, verifier=_verifier(ticket.id, code),
                                         delivery_enc=encrypt_text(code))
-    venue = ticket.event.venue
-    pickup = venue.pickup_point_ar if binding.language == "ar" else venue.pickup_point_en
+    pickup = places.pickup_point(ticket.event, binding.language)
     outbox.enqueue("guest.ready", binding=binding, ticket=ticket, template="guest.ready",
                    params={"pickup_point": pickup, "__code_id": row.id}, dedupe_key=f"guest.ready:{row.id}", now=now)
     return row
@@ -51,8 +50,7 @@ def announce_ready(ticket, binding, now=None) -> None:
     if not staff_app():
         issue_code(ticket, binding, now)
         return
-    venue = ticket.event.venue
-    pickup = venue.pickup_point_ar if binding.language == "ar" else venue.pickup_point_en
+    pickup = places.pickup_point(ticket.event, binding.language)
     outbox.enqueue("guest.car_ready", binding=binding, ticket=ticket, template="guest.car_ready",
                    params={"ticket": _t(ticket), "pickup_point": pickup},
                    dedupe_key=f"guest.car_ready:{binding.id}:{ticket.version}", now=now)

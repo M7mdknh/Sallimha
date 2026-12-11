@@ -1,4 +1,4 @@
-"""Sign-in for every role with brute-force protection; admins also pass the second factor (ADR-0011).
+"""Sign-in for every role (mobile number or username and password, ADR-0018) with brute-force protection.
 
 Safe across concurrent requests and application workers: every attempt first reserves a slot with an
 atomic upsert in PostgreSQL, so N parallel requests cannot all pass a check-then-insert gap. Only the

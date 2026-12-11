@@ -48,10 +48,10 @@ _FAILED = (AssignmentAttempt.Outcome.EXPIRED, AssignmentAttempt.Outcome.DECLINED
 
 
 def timings(event) -> dict:
-    """Defaults ← organization configuration (admin) ← per-event overrides. Issued offers keep stored deadlines."""
-    from ops.services.config import current_timings
+    """Defaults ← company settings ← place ← project (ADR-0019). Issued offers keep stored deadlines."""
+    from ops.services.places import project_timings
 
-    return {**current_timings(event.org), **(event.timings or {})}
+    return project_timings(event)
 
 
 def _t(ticket) -> str:

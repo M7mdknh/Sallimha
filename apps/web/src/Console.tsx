@@ -12,7 +12,9 @@ import { Manage } from "./pages/Manage";
 import { Operations } from "./pages/Operations";
 import { OpsHome } from "./pages/Ops";
 import { Outages } from "./pages/Outages";
+import { Project } from "./pages/Project";
 import { Report } from "./pages/Report";
+import { Requests } from "./pages/Requests";
 import { Settings } from "./pages/Settings";
 import { Team } from "./pages/Team";
 import { lastEvent, rememberEvent } from "./session";
@@ -22,7 +24,7 @@ const Simulator = __SALLIMHA_DEV_TOOLS__ ? lazy(() => import("./dev/Simulator"))
 
 /** The supervisor and admin console, loaded only for those roles: valets and the sign-in page never download it. */
 export default function Console({ me, path }: { me: Me; path: string }) {
-  const scoped = path.match(/^\/events\/(\d+)(?:\/(tickets|incidents|report)(?:\/(\d+))?)?\/?$/);
+  const scoped = path.match(/^\/events\/(\d+)(?:\/(tickets|incidents|report|settings)(?:\/(\d+))?)?\/?$/);
   const eventId = scoped ? Number(scoped[1]) : undefined;
   if (eventId) rememberEvent(eventId);
   const sub = scoped?.[3] ? Number(scoped[3]) : undefined;
@@ -30,6 +32,7 @@ export default function Console({ me, path }: { me: Me; path: string }) {
   const pages: Record<string, () => ReactElement> = {
     "/operations": () => <OpsHome me={me} />,
     "/team": () => <Team me={me} eventHint={lastEvent()} />,
+    "/requests": () => <Requests me={me} />,
     "/staff": () => <Team me={me} eventHint={lastEvent()} />,
     "/outages": () => <Outages me={me} eventId={lastEvent()} />,
     "/carryover": adminOnly(() => <Carryover me={me} eventId={lastEvent()} />),
@@ -42,6 +45,8 @@ export default function Console({ me, path }: { me: Me; path: string }) {
   let page = <OpsHome me={me} />;
   if (scoped && scoped[2] === "incidents") page = <Incidents eventId={eventId!} incidentId={sub} me={me} />;
   else if (scoped && scoped[2] === "report") page = <Report eventId={eventId!} me={me} />;
+  else if (scoped && scoped[2] === "settings") page = isAdmin(me) ? <Project eventId={eventId!} me={me} />
+    : <main className="page"><Forbidden /></main>;
   else if (scoped) page = <Live me={me} eventId={eventId!} ticketId={scoped[2] === "tickets" ? sub : undefined} />;
   else if (pages[path]) page = pages[path]();
   else if (Simulator && path === "/dev/simulator" && me.simulator) {

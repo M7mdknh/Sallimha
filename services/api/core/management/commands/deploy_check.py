@@ -74,7 +74,7 @@ class Command(BaseCommand):
         if not found.any:
             return ("PASS", "demo data", "none found")
         return ("FAIL", "demo data", f"{len(found.orgs)} organisation(s), {len(found.accounts)} account(s) with a "
-                                     "published demo password or second factor; see manage.py demo_data")
+                                     "published demo password; see manage.py demo_data")
 
     def _worker(self):
         from core.views_health import worker_status

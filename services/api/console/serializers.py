@@ -66,6 +66,7 @@ class EventSummary(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
     venue = serializers.CharField()
+    venue_id = serializers.IntegerField(help_text="The project's place (ADR-0019)")
     status = serializers.ChoiceField(choices=EVENT_STATUSES)
     starts_at = serializers.DateTimeField()
     time_zone = serializers.CharField(help_text="The venue's IANA time zone; console times are shown in it")
@@ -532,6 +533,8 @@ class CreateStaffRequest(serializers.Serializer):
 
 class RoleRequest(serializers.Serializer):
     role = serializers.ChoiceField(choices=ROLES)
+    password = serializers.CharField(max_length=512, required=False, trim_whitespace=False,
+                                     help_text="Required when a valet becomes a supervisor or admin (12+ characters)")
 
 
 class LatLng(serializers.Serializer):
@@ -539,10 +542,22 @@ class LatLng(serializers.Serializer):
     lng = serializers.FloatField()
 
 
-class ZoneRow(serializers.Serializer):
+class TemplateCopyOut(serializers.Serializer):
+    ar = serializers.CharField()
+    en = serializers.CharField()
+
+
+class TemplateCopyIn(serializers.Serializer):
+    ar = serializers.CharField(max_length=1000)
+    en = serializers.CharField(max_length=1000)
+
+
+class PlaceZone(serializers.Serializer):
+    id = serializers.IntegerField()
     code = serializers.CharField()
     label_ar = serializers.CharField()
     label_en = serializers.CharField()
+    active = serializers.BooleanField(help_text="Off: no new car is parked there; parked cars keep it")
 
 
 class ZoneRequest(serializers.Serializer):
@@ -553,12 +568,85 @@ class ZoneRequest(serializers.Serializer):
 
 
 class VenueRow(serializers.Serializer):
+    """A place (ADR-0019) with the defaults its projects follow."""
+
     id = serializers.IntegerField()
     name = serializers.CharField()
     time_zone = serializers.CharField()
-    zones = ZoneRow(many=True, help_text="Active parking zones (ADR-0015: admins add them)")
+    zones = PlaceZone(many=True, help_text="The place's zones, on and off (a project's extra zones are not listed)")
     key_hooks = serializers.IntegerField()
+    pickup_point_ar = serializers.CharField()
+    pickup_point_en = serializers.CharField()
+    timings = serializers.DictField(child=serializers.IntegerField(), help_text="The place's own timing changes")
+    template_overrides = serializers.DictField(child=TemplateCopyOut(), help_text="The place's own text changes")
     centre = LatLng(allow_null=True, help_text="Where the parking map opens")
+
+
+class CreatePlaceRequest(serializers.Serializer):
+    name = serializers.CharField(max_length=120)
+    time_zone = serializers.CharField(max_length=64, default="Asia/Riyadh")
+    hooks = serializers.IntegerField(min_value=1, max_value=5000, help_text="Hooks on the key board")
+    pickup_point_ar = serializers.CharField(max_length=120, allow_blank=True, default="")
+    pickup_point_en = serializers.CharField(max_length=120, allow_blank=True, default="")
+
+
+class UpdatePlaceRequest(serializers.Serializer):
+    name = serializers.CharField(max_length=120, required=False)
+    pickup_point_ar = serializers.CharField(max_length=120, required=False)
+    pickup_point_en = serializers.CharField(max_length=120, required=False)
+    hooks = serializers.IntegerField(min_value=1, max_value=5000, required=False,
+                                     help_text="Lowered only while no key hangs above the new count")
+
+
+class ZoneUpdateRequest(serializers.Serializer):
+    label_ar = serializers.CharField(max_length=80, required=False)
+    label_en = serializers.CharField(max_length=80, required=False)
+    active = serializers.BooleanField(required=False)
+
+
+class ScopedTimingsRequest(serializers.Serializer):
+    timings = serializers.DictField(child=serializers.IntegerField(allow_null=True),
+                                    help_text="null: follow the parent again (ADR-0019)")
+
+
+class ScopedTemplatesRequest(serializers.Serializer):
+    overrides = serializers.DictField(child=TemplateCopyIn(allow_null=True),
+                                      help_text="null: follow the parent again (ADR-0019)")
+
+
+class PickupRequest(serializers.Serializer):
+    pickup_point_ar = serializers.CharField(max_length=120, allow_blank=True)
+    pickup_point_en = serializers.CharField(max_length=120, allow_blank=True)
+
+
+class HiddenRequest(serializers.Serializer):
+    hidden = serializers.BooleanField()
+
+
+class ProjectZone(PlaceZone):
+    source = serializers.ChoiceField(choices=["place", "project"])
+    hidden = serializers.BooleanField(help_text="A place zone hidden in this project")
+    parked = serializers.IntegerField(help_text="This project's cars parked there now (shown before hiding a zone)")
+
+
+class ProjectSettings(serializers.Serializer):
+    """A project's own values and what it follows from its place (ADR-0019). Empty or absent: follows the place."""
+
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    status = serializers.ChoiceField(choices=EVENT_STATUSES)
+    venue_id = serializers.IntegerField()
+    venue_name = serializers.CharField()
+    pickup_point_ar = serializers.CharField(allow_blank=True)
+    pickup_point_en = serializers.CharField(allow_blank=True)
+    place_pickup_point_ar = serializers.CharField()
+    place_pickup_point_en = serializers.CharField()
+    timings = serializers.DictField(child=serializers.IntegerField(), help_text="This project's own changes")
+    place_timings = serializers.DictField(child=serializers.IntegerField(), help_text="What it follows otherwise")
+    template_overrides = serializers.DictField(child=TemplateCopyOut())
+    place_templates = serializers.DictField(child=TemplateCopyOut(),
+                                            help_text="Company and place texts this project follows otherwise")
+    zones = ProjectZone(many=True)
 
 
 class VenueCentreRequest(serializers.Serializer):
@@ -660,6 +748,7 @@ class RetentionResult(serializers.Serializer):
     incident_evidence = serializers.IntegerField()
     guest_inbox = serializers.IntegerField(help_text="Received WhatsApp items whose number and text were removed")
     guest_replies = serializers.IntegerField(help_text="Replies to senders without a ticket whose number was removed")
+    front_desk = serializers.IntegerField(help_text="Bookings, car-help requests and conversations emptied (ADR-0020)")
 
 
 class TemplateCopy(serializers.Serializer):
@@ -1119,3 +1208,106 @@ class Dashboard(serializers.Serializer):
     request_to_ready = StageStat(help_text="From the customer's request to the car ready at the pickup point")
     problems = DashboardProblems()
     team = DashboardTeam()
+
+
+# --- WhatsApp front desk (ADR-0020) --------------------------------------------------------------------------------
+
+BOOKING_STATUSES = ["NEW", "CONTACTED", "CONVERTED", "DECLINED"]
+
+
+class BookingRow(serializers.Serializer):
+    id = serializers.IntegerField()
+    contact_name = serializers.CharField()
+    event_type = serializers.ChoiceField(choices=["wedding", "conference", "party", "hospitality", "other"])
+    place_text = serializers.CharField()
+    date_text = serializers.CharField()
+    start_text = serializers.CharField()
+    end_text = serializers.CharField()
+    cars_range = serializers.ChoiceField(choices=["lt50", "50_150", "150_300", "300"])
+    notes = serializers.CharField(allow_blank=True)
+    status = serializers.ChoiceField(choices=BOOKING_STATUSES)
+    phone_masked = serializers.CharField()
+    language = serializers.CharField()
+    event_id = serializers.IntegerField(allow_null=True, help_text="The project it became")
+    created_at = serializers.DateTimeField()
+
+
+class BookingStatusRequest(serializers.Serializer):
+    status = serializers.ChoiceField(choices=["NEW", "CONTACTED", "DECLINED"])
+
+
+class ConvertBookingRequest(serializers.Serializer):
+    name = serializers.CharField(max_length=160)
+    starts_at_local = serializers.CharField(max_length=32, help_text="Place wall-clock time, e.g. 2026-12-20T19:00")
+    venue_id = serializers.IntegerField(required=False, allow_null=True, help_text="An existing place, or")
+    new_place_name = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    new_place_hooks = serializers.IntegerField(min_value=1, max_value=5000, required=False)
+
+
+class CarHelpTicket(serializers.Serializer):
+    id = serializers.IntegerField()
+    number = serializers.CharField()
+    plate = serializers.CharField()
+    event_id = serializers.IntegerField()
+    event_name = serializers.CharField()
+    state = serializers.CharField()
+
+
+class CarHelpRow(serializers.Serializer):
+    id = serializers.IntegerField()
+    place = serializers.CharField()
+    plate_text = serializers.CharField()
+    original_phone_masked = serializers.CharField()
+    phone_masked = serializers.CharField(help_text="The number writing now")
+    status = serializers.ChoiceField(choices=["NEW", "MOVED", "REJECTED"])
+    ticket = CarHelpTicket(allow_null=True, help_text="The matching active ticket, if found")
+    note = serializers.CharField(allow_blank=True)
+    created_at = serializers.DateTimeField()
+
+
+class MoveTicketRequest(serializers.Serializer):
+    reason = serializers.CharField(max_length=200, help_text="How the person was checked")
+    identity_checked = serializers.BooleanField(
+        help_text="The supervisor confirms ID and car key were checked in person")
+    ticket_id = serializers.IntegerField(required=False, allow_null=True,
+                                         help_text="Only when no ticket matched and staff found it themselves")
+
+
+class ConversationRow(serializers.Serializer):
+    id = serializers.IntegerField()
+    phone_masked = serializers.CharField()
+    language = serializers.CharField()
+    status = serializers.ChoiceField(choices=["OPEN", "CLOSED"])
+    window_open = serializers.BooleanField(help_text="WhatsApp allows typed replies for 24 h after the customer wrote")
+    last_text = serializers.CharField(allow_blank=True)
+    last_at = serializers.DateTimeField(allow_null=True)
+    created_at = serializers.DateTimeField()
+
+
+class ConversationMessage(serializers.Serializer):
+    id = serializers.IntegerField()
+    source = serializers.ChoiceField(choices=["CUSTOMER", "APP", "BUSINESS_APP"])
+    text = serializers.CharField()
+    staff_name = serializers.CharField(allow_null=True)
+    created_at = serializers.DateTimeField()
+
+
+class ConversationDetail(ConversationRow):
+    messages = ConversationMessage(many=True)
+
+
+class ReplyRequest(serializers.Serializer):
+    text = serializers.CharField(max_length=2000)
+
+
+class RequestsSummary(serializers.Serializer):
+    bookings_new = serializers.IntegerField()
+    car_help_new = serializers.IntegerField()
+    conversations_open = serializers.IntegerField()
+
+
+class FrontDeskEntry(serializers.Serializer):
+    number = serializers.CharField(allow_blank=True, help_text="Empty until WHATSAPP_DISPLAY_NUMBER is set")
+    text = serializers.CharField(help_text="The ready message customers send")
+    link = serializers.CharField(allow_blank=True)
+    qr_svg_data_uri = serializers.CharField(allow_blank=True)

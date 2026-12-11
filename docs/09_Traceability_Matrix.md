@@ -100,7 +100,7 @@ Status: **Approved 2026-11-15** (user decision 6); **amended 2026-11-17** for [A
 | R-47 | Guest-phone exports admin only; supervisors have no exports | 01, 02, ADR-0011 | P | AT-20, AT-29 | I | 2 | — |
 | R-48 | WhatsApp connection status admin only; credentials only in the hosting secret store | 01, 02, ADR-0011 | P | AT-20 | I | 2 | — |
 | R-49 | Role grants by admins only, never to themselves; last admin protected; deactivate rather than delete | 01, 02, ADR-0011 | P / D | AT-45, AT-67 | I | 2 / P | — |
-| R-50 | MFA for admins; rate limits on login and recovery; an admin's password and second factor only from the controlled procedure (ADR-0012) | 01, 05, ADR-0011/0012 | D / A | AT-46, AT-69, AT-70 | I E | 2 / P | — |
+| R-50 | Rate limits on login; **password-only sign-in, passwords set by an admin (ADR-0018 supersedes the MFA and controlled-procedure parts)** | 01, 05, ADR-0011/0012/0018 | D / A | AT-46 | I E | 2 / P | — |
 | R-51 | Admin-configurable timings, templates, public info and retention; button wording changes never change behaviour | 01 | P | AT-47 | I | 2 | mock |
 | R-52 | Overrides, impersonation, exports and credential changes audited; app role cannot alter audit rows | 02, 05, ADR-0003 | P / D | AT-48 | I | 1 / 2 | — |
 | R-53 | Logs mask phones, codes and tokens | 03, 05 | D | AT-49 | I | 1 | — |
@@ -139,8 +139,8 @@ Status: **Approved 2026-11-15** (user decision 6); **amended 2026-11-17** for [A
 | R-79 | Customer WhatsApp outage never forces relays while the staff app works | ADR-0011 | A | AT-65 | I E | P | mock |
 | R-80 | Customer help message kept on the ticket; Contact customer reveals the number on request, scoped and audited; the call or chat happens outside Sallimha | ADR-0011 | A | AT-66 | I E | P | mock |
 | R-81 | Three roles; audited, reversible migration; navigation per role; server refusals; valets have no console access; console roles have no valet endpoints | ADR-0011 | A | AT-67, AT-20, AT-59 | I E | P | — |
-| R-82 | Onboarding without shared credentials: one-time setup code, hashed, 72 h, five attempts | ADR-0011 | A | AT-68 | I E | P | — |
-| R-83 | No admin credential from the app; controlled admin access with a requesting admin and a different approver; visible record on the Team page | ADR-0012 | A | AT-69, AT-70 | I E | P | — |
+| R-82 | **Superseded by ADR-0018:** an admin adds each person with a password and alone changes it | ADR-0011/0018 | A | AT-68 | I E | P | — |
+| R-83 | **Superseded by ADR-0018** (any admin sets any password, audited; first admin and lockout via `changepassword`) | ADR-0012/0018 | A | AT-69, AT-70 | I E | P | — |
 | R-84 | Operations: problems first, then waiting / on the way / ready with waiting time, search; ticket detail with one primary action and More actions; admin dashboard with defined metrics, no invented scores | ADR-0011 | A | AT-71, AT-53 | E | P | — |
 | R-85 | Phone and tablet layouts in Arabic and English at 360, 390, 768 and 1024 px | ADR-0011 | A | AT-71 | E M | P | — |
 | R-86 | Real devices: camera capture, locked screen, missed offer, connectivity loss and recovery | ADR-0011, ADR-0012 | A | AT-72 | M | 3 | — |
@@ -190,7 +190,7 @@ Status: **Approved 2026-11-15** (user decision 6); **amended 2026-11-17** for [A
 | AT-43 | Event closes with an unclaimed car | Carryover case visible; its key hook stays occupied at the next event at the same venue |
 | AT-44 | Worker heartbeat stale or WhatsApp degraded at opening | Console shows degraded with the specific cause, never healthy |
 | AT-45 | Grant escalation attempts; removing the last super admin; deleting staff | Denied; staff are deactivated rather than deleted; history kept |
-| AT-46 | Privileged login without MFA; repeated failed logins | MFA enforced; rate limit applied and audited |
+| AT-46 | Repeated failed logins | Rate limit applied and audited; no second factor (ADR-0018) |
 | AT-47 | Button wording changed in templates | Same operations execute; action identifiers unchanged |
 | AT-48 | Override, export and credential change; app role tries UPDATE/DELETE on audit rows | Audit events written; the mutation is refused by the database |
 | AT-49 | Full flow run with log capture | No phone numbers, codes or tokens appear in logs |
@@ -217,9 +217,9 @@ Status: **Approved 2026-11-15** (user decision 6); **amended 2026-11-17** for [A
 | AT-65 | Customer WhatsApp down, staff app up | Staff keep working; assisted request/handover; stale messages OBSOLETE | Playwright `operations.spec.ts` (SIMULATED) |
 | AT-66 | Customer help and Contact customer | Stored, one open alert, audited reveal, valets refused | `tests/app/test_operations_app.py`; Playwright `operations.spec.ts` (SIMULATED) |
 | AT-67 | Three roles after migration | Audited reversible migration; per-role navigation and refusals | `tests/app/test_roles_and_onboarding.py`; Playwright `roles.spec.ts` |
-| AT-68 | One-time setup code onboarding | Shown once, hashed, 72 h, five attempts, sessions end | `tests/app/test_roles_and_onboarding.py`; Playwright `roles.spec.ts` |
-| AT-69 | One admin tries to get another admin's credentials in the app | Refused directly and through demote → reset → promote | `tests/app/test_admin_access.py`; Playwright `roles.spec.ts` |
-| AT-70 | Controlled admin access | Two different people, reason, full reset, sessions end, visible record | `tests/app/test_admin_access.py`; `tests/console/test_mfa.py` |
+| AT-68 | Admin-set passwords (ADR-0018) | Added with a password; only admins change it; a new password ends that person's sessions | `tests/app/test_password_only.py`, `tests/app/test_roles_and_onboarding.py`; Playwright `roles.spec.ts` |
+| AT-69 | Superseded by ADR-0018 (accepted: admins set any password, audited) | — | — |
+| AT-70 | First admin and lockout via `manage.py changepassword` (ADR-0018) | Sets a usable password; sign-in works | `tests/ops/test_bootstrap.py` |
 | AT-71 | Main screens at 360/390/768/1024 px, both languages | No sideways overflow; screenshots reviewed | Playwright `layout.spec.ts` |
 | AT-72 | Real phones and tablets | Manual checklist passes | docs/staging/real-device-checklist.md — NOT RUN |
 

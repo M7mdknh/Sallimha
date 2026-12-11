@@ -56,7 +56,7 @@ Tests must verify observable behavior, invariants and failure recovery, not mirr
 | AT-43 | Event closes with an unclaimed car | Carryover case visible; its venue key hook remains occupied for later events |
 | AT-44 | Worker heartbeat stale / WhatsApp degraded at opening | Degraded status with cause, never healthy |
 | AT-45 | Grant by a non-admin, removing the last admin, staff deletion | Denied; deactivate not delete; history kept |
-| AT-46 | Admin login without MFA; repeated failures | MFA enforced; rate-limited and audited; a locked factor is cleared only by the controlled procedure (AT-70) |
+| AT-46 | Sign-in with repeated failures | Rate-limited per network and account, and audited. **Amended by ADR-0018 (2026-12-11):** no second factor; password only, for every role |
 | AT-47 | Customer button wording changed | Same operations; action identifiers unchanged |
 | AT-48 | Overrides/exports/credential changes; app role UPDATE/DELETE on audit | Audited; mutation refused by the database |
 | AT-49 | Full flow with log capture | No phones, codes or tokens in logs |
@@ -82,9 +82,9 @@ Tests must verify observable behavior, invariants and failure recovery, not mirr
 | AT-65 | Customer WhatsApp down while the staff app works | Staff keep working in the app; assisted request and handover; after recovery only messages still true are sent; stale ones end OBSOLETE |
 | AT-66 | Customer writes for help; supervisor contacts the customer | Message kept on the ticket; one open help alert per ticket; number revealed only on request, scoped and audited; valets refused |
 | AT-67 | Three roles after migration | MANAGER/SUPER_ADMIN → ADMIN with one audit record each, reversible; navigation per role; server refuses every out-of-role read and command; valets have no console access; product admins are not framework superusers |
-| AT-68 | Onboarding with a one-time setup code | Code shown once, stored hashed, 72 h, five attempts; replaced codes fail; completion ends other sessions; nobody else knows the password |
-| AT-69 | One admin tries to obtain another admin's credentials in the app (directly, or demote → reset → promote) | No setup code and no second factor for an admin from the app; a pending code is cancelled when a role change involves ADMIN; the detour ends at a sign-in that needs the controlled procedure |
-| AT-70 | Controlled admin access (first access, lockout, lost phone) | Requesting admin and a different approver, a reason, the operator named; password and second factor reset together; sessions end; lock cleared; first-admin only when nobody else could approve; record shown on the Team page; secrets never in the audit |
+| AT-68 | **Superseded by ADR-0018:** an admin adds a person with a password and is the only one who changes it (tests/app/test_password_only.py). Was: onboarding with a one-time setup code | Code shown once, stored hashed, 72 h, five attempts; replaced codes fail; completion ends other sessions; nobody else knows the password |
+| AT-69 | **Superseded by ADR-0018** (owner accepted: any admin may set any password, audited). Was: one admin tries to obtain another admin's credentials in the app (directly, or demote → reset → promote) | No setup code and no second factor for an admin from the app; a pending code is cancelled when a role change involves ADMIN; the detour ends at a sign-in that needs the controlled procedure |
+| AT-70 | **Superseded by ADR-0018:** first admin and lockout use `manage.py changepassword`. Was: controlled admin access (first access, lockout, lost phone) | Requesting admin and a different approver, a reason, the operator named; password and second factor reset together; sessions end; lock cleared; first-admin only when nobody else could approve; record shown on the Team page; secrets never in the audit |
 | AT-71 | Every main screen of the three roles at 360, 390, 768 and 1024 px, Arabic and English | No sideways overflow; screenshots reviewed by eye |
 | AT-72 | Real phones and tablets (Gate 4 rehearsal): camera capture, locked screen, missed offer, connectivity loss and recovery, geolocation accuracy in the car park, plate letter order, the map with a real key | Manual checklist in docs/staging/real-device-checklist.md passes; NOT RUN until the rehearsal |
 

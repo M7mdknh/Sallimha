@@ -30,7 +30,6 @@ from ops.models import (
     GuestBinding,
     KeyOccupancy,
     OutageWindow,
-    ParkingZone,
     Reconciliation,
     RetrievalRequest,
     Role,
@@ -38,7 +37,7 @@ from ops.models import (
     Ticket,
 )
 from ops.permissions import actor_label, can_access_event, has_role, require
-from ops.services import shifts, tokens
+from ops.services import places, shifts, tokens
 
 CONFIRMED_VIA = ("in_person", "radio")
 FINAL_STATES = (Ticket.State.DELIVERED, Ticket.State.CANCELLED)
@@ -203,7 +202,7 @@ def record_intake(actor, event, *, valet, guest_phone: str, plate: str, descript
         parsed = parse_phone(guest_phone, region)
     except PhoneInvalid as exc:
         raise DomainError(exc.code) from exc
-    zone = ParkingZone.objects.filter(venue_id=event.venue_id, code__iexact=zone_code.strip(), active=True).first()
+    zone = places.zone_for(event, zone_code)
     if zone is None:
         raise DomainError("zone_invalid")
     station = event.venue.key_stations.order_by("id").first()

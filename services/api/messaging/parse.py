@@ -75,11 +75,27 @@ def _status(s: dict) -> Inbound:
     )
 
 
+def _echo(m: dict) -> Inbound:
+    """A message the business sent from the WhatsApp Business app on our number (coexistence, ADR-0020;
+    Meta smb_message_echoes reference, read 2026-12-11). Text only is kept; other types are noted as such."""
+    msg_type = m.get("type", "")
+    return Inbound(
+        event_key=f"echo:{m['id']}",
+        kind="echo",
+        provider_message_id=m["id"],
+        timestamp=_ts(m.get("timestamp", 0)),
+        recipient_phone=_phone(m.get("to")),
+        msg_type=msg_type,
+        text=(m.get("text") or {}).get("body") if msg_type == "text" else f"[{msg_type}]",
+    )
+
+
 def parse_inbound(payload: dict) -> list[Inbound]:
     items: list[Inbound] = []
     for entry in payload.get("entry") or []:
         for change in entry.get("changes") or []:
             value = change.get("value") or {}
+            items.extend(_echo(m) for m in value.get("message_echoes") or [] if m.get("id"))
             items.extend(_message(m) for m in value.get("messages") or [] if m.get("id"))
             items.extend(_status(s) for s in value.get("statuses") or [] if s.get("id") and s.get("status"))
     return items

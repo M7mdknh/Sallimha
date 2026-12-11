@@ -166,6 +166,8 @@ The full checklist with acceptance checks is [whatsapp-onboarding.md](whatsapp-o
    - add the test phones that may receive messages (the test number only messages that list).
 4. **App settings → Basic → App secret** (Show) → Vercel `WHATSAPP_APP_SECRET`.
 5. **Verify token**: generate one like the secrets above → Vercel `WHATSAPP_VERIFY_TOKEN`. Keep it for step 7.
+   Also add `WHATSAPP_DISPLAY_NUMBER` (Config) = the number customers write to, e.g. `+966551989418`. Settings →
+   WhatsApp then shows the ready-message link and its QR code (ADR-0020).
 6. **Permanent token**:
    1. business.facebook.com → **Settings → Users → System users → Add** (role Admin).
    2. **Assign assets**: the app and the WhatsApp account, full control.
