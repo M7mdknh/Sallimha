@@ -33,9 +33,9 @@ to stop PostgreSQL. Each start reseeds the demo database.
 | `0550000101` (ماجد), `0550000102` (سارة), `0550000103` (فهد) | Valet | — |
 
 Passwords are in `DEMO_PASSWORDS` in [services/api/ops/management/commands/seed_demo.py](services/api/ops/management/commands/seed_demo.py).
-They exist only in local/test databases. Real people never receive a password: an admin adds them and gives them a
-one-time setup code (Team → person → **رمز الإعداد**), and they choose their own password at **أول دخول أو نسيت كلمة
-المرور؟** (First time, or forgot your password?) on the sign-in page.
+They exist only in local/test databases. Real people get their password from an admin, who adds them on the Team
+page with one and is the only one who changes it later (**تغيير كلمة المرور**, ADR-0018). Sign-in is the mobile
+number and that password; there is no second factor.
 
 Use a phone-sized window (or your phone on the same network) for valets, and a second browser or private window for
 the supervisor; each person needs their own session.
@@ -105,11 +105,9 @@ Sign in as `admin` with the code from `make demo-code`.
 - **لوحة المتابعة** (Dashboard): the operation and its period, four counts (parked, waiting with the oldest wait,
   delivered, request-to-ready median — defined on the screen), activity by hour from recorded times, unresolved
   problems, the team, and **إضافة موظف** (Add staff). **التقرير الكامل والتصدير** opens the full report and CSV exports.
-- **الفريق** (Team): add a valet or supervisor (name, mobile, role), give them their one-time setup code, put them on
-  the operation's team, change role, deactivate or reactivate. Setup codes are for valets and supervisors only: an
-  admin's sign-in (after promotion, a lockout or a lost phone) is set up by the technical owner on the server with two
-  named people, and the admin's row shows when and by whom ([runbooks/admin-access.md](docs/runbooks/admin-access.md),
-  ADR-0012).
+- **الفريق** (Team): add a person (name, mobile, role, password), change anyone's password (**تغيير كلمة المرور**),
+  put them on the operation's team, change role, deactivate or reactivate (ADR-0018). A locked-out admin is recovered
+  with `manage.py changepassword` ([runbooks/admin-access.md](docs/runbooks/admin-access.md)).
 - **الإعدادات** (Settings): the operation and venue, timings and wording, retention; under **متقدم** (Advanced):
   message delivery (dead letters and replay), WhatsApp status and the simulator (development builds only).
 - Operations → **الأعطال**: declare or end a customer WhatsApp outage; after a whole-system outage record its window

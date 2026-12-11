@@ -1,6 +1,6 @@
 """`manage.py bootstrap_site`: the first organisation, venue, key board, zones and admin of a real installation
-(production starts with no demo data; docs/PRODUCTION_SETUP.md). It creates no credential: the admin's sign-in is
-then set up with `admin_access --first-admin` in an interactive terminal (ADR-0012)."""
+(production starts with no demo data; docs/PRODUCTION_SETUP.md). It creates no credential: the admin's password is
+then set with Django's `changepassword` in an interactive terminal (ADR-0018)."""
 
 import io
 import re
@@ -10,7 +10,6 @@ from django.core.management import CommandError, call_command
 
 from core.models import AuditEvent
 from ops.models import KeyStation, Organization, ParkingZone, Role, Staff, Venue
-from ops.services import staffdir
 
 PHONE = "+966551230001"
 PASSWORD = "quiet-harbour-lantern-58"
@@ -40,22 +39,27 @@ def test_creates_the_site_and_an_admin_without_any_usable_credential(db):
     admin = Staff.objects.get(org=org)
     assert (admin.role, admin.enabled, admin.full_name, admin.phone_e164) == (Role.ADMIN, True, "First Admin", PHONE)
     assert not admin.user.has_usable_password()
-    assert not admin.mfa_secret_enc and admin.mfa_enrolled_at is None
     # Nothing secret is printed; the next step is named exactly.
-    assert "otpauth://" not in printed and not re.search(r"\b\d{8}\b", printed)  # no factor link, no setup code
-    assert f"admin_access {PHONE} --first-admin" in printed
+    assert not re.search(r"\b\d{8}\b", printed)
+    assert f"manage.py changepassword {PHONE}" in printed
     record = AuditEvent.objects.get(action="site.bootstrap")
     assert record.summary["operator"] == "Tech Owner" and record.summary["zones"] == ["A", "B2"]
     assert PHONE not in str(record.summary)  # no personal data in the audit summary
 
 
-def test_the_admin_it_creates_can_then_be_given_access_by_the_controlled_procedure(db):
+def _changepassword(username, monkeypatch):
+    monkeypatch.setattr("getpass.getpass", lambda prompt="": PASSWORD)  # the operator types it twice, unseen
+    call_command("changepassword", username, stdout=io.StringIO())
+
+
+def test_the_admin_it_creates_signs_in_once_changepassword_sets_the_password(db, monkeypatch):
+    from django.test import Client
+
     run(zone=["A:المنطقة أ:Zone A"])
-    out = io.StringIO()
-    call_command("admin_access", PHONE, first_admin=True, reason="first installation, identity checked in person",
-                 operator="Tech Owner", allow_non_interactive=True, stdout=out)
-    code = next(line.split()[-1] for line in out.getvalue().splitlines() if "setup code" in line.lower())
-    assert staffdir.complete_setup(PHONE, code, PASSWORD).role == Role.ADMIN
+    _changepassword(PHONE, monkeypatch)
+    response = Client().post("/api/auth/login", {"username": "0551230001", "password": PASSWORD},
+                             content_type="application/json")
+    assert response.status_code == 200 and response.json() == {"ok": True, "role": "ADMIN"}
 
 
 def test_refuses_once_any_organisation_exists_and_changes_nothing(db):
@@ -90,13 +94,11 @@ def test_refuses_invalid_input_before_writing_anything(db, options, message):
     assert nothing_created()
 
 
-def test_a_chosen_sign_in_name_works_with_the_controlled_procedure(db):
+def test_a_chosen_sign_in_name_is_named_in_the_next_step(db, monkeypatch):
     printed = run(admin_username="chief.admin")
-    assert "admin_access chief.admin --first-admin" in printed
-    out = io.StringIO()
-    call_command("admin_access", "Chief.Admin", first_admin=True, reason="first installation", operator="Tech Owner",
-                 allow_non_interactive=True, stdout=out)
-    assert "otpauth://" in out.getvalue()
+    assert "manage.py changepassword chief.admin" in printed
+    _changepassword("chief.admin", monkeypatch)
+    assert Staff.objects.get().user.check_password(PASSWORD)
 
 
 def test_a_sign_in_name_that_is_taken_is_refused_before_anything_is_written(db):

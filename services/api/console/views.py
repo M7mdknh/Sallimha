@@ -73,19 +73,6 @@ def login_view(request):
     return auth_flow.login_step(request, data, authenticate, login)
 
 
-@extend_schema(request=s.SetupRequest, responses={200: s.LoginResponse, 400: s.ErrorResponse,
-                                                   403: s.ErrorResponse, 429: s.ErrorResponse}, auth=[])
-@api_view(["POST"])
-@permission_classes([AllowAny])
-@domain_response
-def setup_view(request):
-    """First sign-in or password reset with an admin-issued one-time code. Does not sign the person in."""
-    from console import auth_flow
-
-    _enforce_csrf(request)
-    return auth_flow.setup_step(request, validated(s.SetupRequest, request.data))
-
-
 @extend_schema(request=None, responses={200: s.OkResponse, 403: s.ErrorResponse})
 @api_view(["POST"])
 @permission_classes([AllowAny])

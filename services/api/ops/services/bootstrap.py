@@ -2,8 +2,8 @@
 optional parking zones and the first admin, in one transaction. Production starts with no demo data, and nothing in
 the app can create an organisation, a venue or a key board, so this is the only way in.
 
-It creates no credential. The admin's account cannot be used until the controlled procedure gives them a setup code
-and a second factor (`manage.py admin_access <phone> --first-admin`, ADR-0012), in an interactive terminal."""
+It creates no credential. The admin's account can be used once its password is set with Django's
+`manage.py changepassword <sign-in>` in an interactive terminal (ADR-0018)."""
 
 import re
 from dataclasses import dataclass, field
@@ -119,7 +119,7 @@ def bootstrap_site(plan: SitePlan) -> Staff:
                                      phone_hash=keyed_hash(plan.admin_phone, "phone"), role=Role.ADMIN)
         try:
             with transaction.atomic():
-                _ensure_user(admin, plan.admin_username or None)  # unusable password until admin_access
+                _ensure_user(admin, plan.admin_username or None)  # unusable password until changepassword
         except IntegrityError as exc:  # a concurrent sign-up took the name between the check and here
             raise DomainError("invalid_input", detail=f"the sign-in name {sign_in!r} is already taken") from exc
         audit("site.bootstrap", actor_id=None, actor_label=f"server-operator:{plan.operator}", channel="system",

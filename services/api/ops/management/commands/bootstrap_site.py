@@ -5,8 +5,8 @@
 
 Creates the organisation, its venue, the key board, optional parking zones (admins can add more in Settings) and
 the first admin, in one transaction, and refuses once any organisation exists. It prints no secret and creates no
-usable credential: the admin's sign-in is then set up with `manage.py admin_access <phone> --first-admin` in an
-interactive terminal (ADR-0012)."""
+usable credential: the admin's password is then set with `manage.py changepassword <sign-in>` in an interactive
+terminal (ADR-0018)."""
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -67,7 +67,6 @@ class Command(BaseCommand):
             raise CommandError(_MESSAGES.get(err.code) or f"refused: {err.detail.get('detail', err.code)}") from err
         sign_in = admin.user.username
         self.stdout.write(
-            "Created. The admin cannot sign in yet. Next, in an interactive terminal on the server, with the admin "
-            "present (their identity checked in person):\n"
-            f"  manage.py admin_access {sign_in} --first-admin --reason \"first installation\" --operator \"…\"\n"
-            "It prints a one-time setup code and the second-factor link, once, for the admin only.")
+            "Created. The admin cannot sign in yet. Next, in this interactive terminal, set the admin's password "
+            "(12+ characters; it is asked twice and never shown):\n"
+            f"  manage.py changepassword {sign_in}")

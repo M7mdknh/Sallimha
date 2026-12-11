@@ -84,23 +84,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/setup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description First sign-in or password reset with an admin-issued one-time code. Does not sign the person in. */
-        post: operations["auth_setup_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/carryover": {
         parameters: {
             query?: never;
@@ -817,6 +800,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/staff/{staff_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description An admin sets a person's password (ADR-0018). Not replay-stored: the request carries the password. Their
+         *     sessions end; an admin setting their own keeps this session.
+         */
+        post: operations["staff_password_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/staff/{staff_id}/reactivate": {
         parameters: {
             query?: never;
@@ -843,26 +846,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["staff_role_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/staff/{staff_id}/setup-code": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * @description Issues the one-time code with which the person sets their own password (first sign-in or reset).
-         *     Deliberately not replay-stored: the code is a secret and is shown only once.
-         */
-        post: operations["staff_setup_code_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1732,15 +1715,6 @@ export interface components {
             requested: number;
             delivered: number;
         };
-        /** @description The last time an admin's sign-in was set up or recovered by the controlled procedure, from the server. */
-        AdminAccessRecord: {
-            /** Format: date-time */
-            at: string;
-            requested_by: string | null;
-            approved_by: string | null;
-            first_admin: boolean;
-            reason: string;
-        };
         AlertAckResponse: {
             id: number;
             acknowledged: boolean;
@@ -1914,11 +1888,13 @@ export interface components {
             /** @description Venue wall-clock time without an offset, e.g. 2026-12-01T19:00 */
             starts_at_local: string;
         };
-        /** @description No password: the person sets their own with a one-time setup code (ADR-0011). */
+        /** @description The admin gives the person this password in person (ADR-0018). */
         CreateStaffRequestRequest: {
             full_name: string;
             phone: string;
             role: components["schemas"]["RoleEnum"];
+            /** @description Valets 8+ characters; supervisors and admins 12+ */
+            password: string;
             /** @description Sign-in name; the mobile number when left empty */
             username?: string;
             /** @description Also put them on this team */
@@ -2275,12 +2251,10 @@ export interface components {
         LoginRequestRequest: {
             username: string;
             password: string;
-            otp?: string;
         };
         LoginResponse: {
             ok: boolean;
             role?: components["schemas"]["RoleEnum"];
-            mfa_required?: boolean;
         };
         /** @description The browser key is restricted to approved sites and the Maps JavaScript API (docs/staging/google-maps.md). */
         MapsConfig: {
@@ -2447,6 +2421,10 @@ export interface components {
              * @description Capture time reported by the device
              */
             location_device_at?: string | null;
+        };
+        PasswordRequestRequest: {
+            /** @description Valets 8+ characters; supervisors and admins 12+ */
+            password: string;
         };
         PersonRow: {
             id: number;
@@ -2637,20 +2615,6 @@ export interface components {
         RoleRequestRequest: {
             role: components["schemas"]["RoleEnum"];
         };
-        SetupCodeResponse: {
-            /** @description Shown once; only its hash is stored */
-            setup_code: string;
-            sign_in_name: string;
-            /** Format: date-time */
-            expires_at: string;
-        };
-        SetupRequestRequest: {
-            /** @description Mobile number or username */
-            username: string;
-            /** @description One-time setup code issued by an admin */
-            code: string;
-            password: string;
-        };
         /**
          * @description * `warning` - warning
          *     * `critical` - critical
@@ -2715,16 +2679,10 @@ export interface components {
             role: components["schemas"]["RoleEnum"];
             enabled: boolean;
             username: string | null;
-            mfa_enrolled: boolean;
-            mfa_locked: boolean;
-            /** @description The person has set their own password */
+            /** @description A password has been set */
             can_sign_in: boolean;
-            /** @description A one-time setup code is waiting to be used */
-            setup_pending: boolean;
             /** @description Operations they are on */
             event_ids: number[];
-            /** @description Admins: the last controlled access (ADR-0012) */
-            admin_access: components["schemas"]["AdminAccessRecord"] | null;
         };
         StageStat: {
             count: number;
@@ -3411,55 +3369,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeResponse"];
-                };
-            };
-        };
-    };
-    auth_setup_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetupRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["SetupRequestRequest"];
-                "multipart/form-data": components["schemas"]["SetupRequestRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LoginResponse"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -5564,6 +5473,72 @@ export interface operations {
             };
         };
     };
+    staff_password_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staff_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PasswordRequestRequest"];
+                "multipart/form-data": components["schemas"]["PasswordRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     staff_reactivate_create: {
         parameters: {
             query?: never;
@@ -5653,66 +5628,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IdResponse"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not found or out of scope */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    staff_setup_code_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                staff_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SetupCodeResponse"];
                 };
             };
             400: {

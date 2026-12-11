@@ -133,7 +133,8 @@ The app refuses to start with them outside local development.
 4. Check in a browser:
    - `https://<staging address>/healthz` shows `"status": "ok"` and the deployed commit as `release`;
    - `/readyz` shows `"worker": "missing"` until step 6 runs.
-5. **First organisation and admin**: `bootstrap_site`, then `admin_access` (docs/PRODUCTION_SETUP.md §8, item 6).
+5. **First organisation and admin**: `bootstrap_site`, then `changepassword <mobile>` (docs/PRODUCTION_SETUP.md §8,
+   item 6).
    They run once on your computer against the staging database, with the same variables as Vercel.
    - Paste the variables from your password manager into that terminal only, never into a file or a chat.
    - Claude walks you through it at this point.

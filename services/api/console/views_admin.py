@@ -5,6 +5,7 @@ import csv
 import io
 
 from django.conf import settings
+from django.contrib.auth import update_session_auth_hash
 from django.db.models import Prefetch, Sum
 from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponse
@@ -112,28 +113,23 @@ class StaffDirectory(Command):
         actor = actor_of(request)
         require(actor, Role.ADMIN)
         rows = (Staff.objects.filter(org_id=actor.org_id).select_related("user")
-                .prefetch_related("assignments", "account_setups").order_by("-enabled", "role", "full_name"))
-        now = timezone.now()
-        access = staffdir.last_admin_access([p.id for p in rows if p.role == Role.ADMIN])
+                .prefetch_related("assignments").order_by("-enabled", "role", "full_name"))
         return out(s.StaffRow, [{
             "id": p.id, "full_name": p.full_name, "phone_masked": _masked(p.phone_e164), "role": p.role,
             "enabled": p.enabled, "username": p.user.username if p.user_id else None,
-            "mfa_enrolled": p.mfa_enrolled_at is not None, "mfa_locked": p.mfa_locked_at is not None,
             "can_sign_in": bool(p.user_id and p.user.has_usable_password()),
-            "setup_pending": any(a.used_at is None and a.revoked_at is None and a.expires_at > now
-                                 for a in p.account_setups.all()),
-            "event_ids": [a.event_id for a in p.assignments.all()],
-            "admin_access": access.get(p.id) if p.role == Role.ADMIN else None} for p in rows])
+            "event_ids": [a.event_id for a in p.assignments.all()]} for p in rows])
 
     @command_schema(s.CreateStaffRequest, s.IdResponse)
     @idempotent_post
     @domain_response
     def post(self, request):
         actor = actor_of(request)
+        require(actor, Role.ADMIN)  # refuse before reading the body: non-admins learn nothing about its rules
         data = validated(s.CreateStaffRequest, request.data)
         event = scoped_event(actor, data["event_id"]) if data.get("event_id") else None
         staff = staffdir.create_staff(actor, data["full_name"], data["phone"], data["role"],
-                                      username=data.get("username") or None, event=event)
+                                      password=data["password"], username=data.get("username") or None, event=event)
         return out(s.IdResponse, {"id": staff.id})
 
 
@@ -166,19 +162,21 @@ class StaffReactivate(Command):
         return out(s.IdResponse, {"id": staffdir.reactivate(actor, _staff(actor, staff_id)).id})
 
 
-class StaffSetupCode(Command):
-    """Issues the one-time code with which the person sets their own password (first sign-in or reset).
-    Deliberately not replay-stored: the code is a secret and is shown only once."""
+class StaffPassword(Command):
+    """An admin sets a person's password (ADR-0018). Not replay-stored: the request carries the password. Their
+    sessions end; an admin setting their own keeps this session."""
 
-    @extend_schema(request=None, responses={200: s.SetupCodeResponse, **REFUSALS})
+    @extend_schema(request=s.PasswordRequest, responses={200: s.IdResponse, **REFUSALS})
     @domain_response
     def post(self, request, staff_id):
         actor = actor_of(request)
-        staff = _staff(actor, staff_id)
-        code = staffdir.issue_setup_code(actor, staff)
-        staff.refresh_from_db()
-        return out(s.SetupCodeResponse, {"setup_code": code, "sign_in_name": staff.user.username,
-                                         "expires_at": timezone.now() + staffdir.SETUP_TTL})
+        require(actor, Role.ADMIN)
+        staff = staffdir.set_password(actor, _staff(actor, staff_id), validated(s.PasswordRequest, request.data)[
+            "password"])
+        if staff.id == actor.id:
+            update_session_auth_hash(request, staff.user)
+            request.session["epoch"] = staff.session_epoch
+        return out(s.IdResponse, {"id": staff.id})
 
 
 class StaffTeam(Command):

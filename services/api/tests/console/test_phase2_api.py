@@ -85,7 +85,8 @@ def test_directory_config_and_integrations_role_matrix(ops):
     for url in ("/api/staff", "/api/config", "/api/integrations/whatsapp"):
         assert sup.get(url).status_code == 403
         assert adm.get(url).status_code == 200
-    created = post(adm, "/api/staff", {"full_name": "New Valet", "phone": "+966551239999", "role": "VALET"})
+    created = post(adm, "/api/staff", {"full_name": "New Valet", "phone": "+966551239999", "role": "VALET",
+                                       "password": "river-stone-91"})
     assert created.status_code == 200
     staff_id = created.json()["id"]
     assert post(adm, f"/api/staff/{staff_id}/role", {"role": "MANAGER"}).status_code == 400  # no such role
@@ -96,9 +97,10 @@ def test_directory_config_and_integrations_role_matrix(ops):
     assert post(adm, "/api/config/timings", timings).status_code == 200
     integration = adm.get("/api/integrations/whatsapp").json()
     assert integration["status"] == "simulated" and "token" not in str(integration).lower().replace("_configured", "")
-    assert post(adm, f"/api/staff/{ops.second_admin.id}/mfa").status_code == 404  # no second-factor reset in the app
-    refused = post(adm, f"/api/staff/{ops.second_admin.id}/setup-code")  # nor an admin's password (ADR-0012)
-    assert refused.status_code == 409 and refused.json()["code"] == "admin_access_procedure"
+    assert post(adm, f"/api/staff/{ops.second_admin.id}/mfa").status_code == 404  # no second factor (ADR-0018)
+    # A controlled team (ADR-0018): an admin sets any password in the organisation, another admin's included.
+    assert post(adm, f"/api/staff/{ops.second_admin.id}/password",
+                {"password": "quiet-harbour-lantern-58"}).status_code == 200
 
 
 def test_exports_and_reports(ops):

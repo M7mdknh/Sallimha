@@ -48,11 +48,10 @@ def test_template_override_rejects_format_specs_and_attribute_access(world, bad)
         config.update_templates(admin, world.org, {"guest.ticket": {"ar": bad, "en": "Ticket {ticket} at {venue}."}})
 
 
-def test_mfa_issue_increments_epoch_from_database_not_stale_copy(world):
+def test_new_password_increments_epoch_from_database_not_stale_copy(world):
     admin = make_staff(world.org, Role.ADMIN)
     manager = world.manager
     stale = Staff.objects.get(pk=manager.pk)
     Staff.objects.filter(pk=manager.pk).update(session_epoch=7)  # changed elsewhere after `stale` was read
-    staffdir.grant_admin_access(stale, requested_by=admin, approved_by=world.supervisor, reason="lost phone",
-                                operator="tech")
+    staffdir.set_password(admin, stale, "quiet-harbour-lantern-58")
     assert Staff.objects.get(pk=manager.pk).session_epoch == 8

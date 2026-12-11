@@ -62,7 +62,7 @@ test("an admin has Dashboard, Operations, Team and Settings, with technical tool
   await noHorizontalOverflow(page, "admin settings");
 });
 
-test("an admin adds a valet, who sets their own password with the one-time code and starts in the app", async (
+test("an admin adds a valet with a password, the valet signs in, and only the admin changes it", async (
   { page, browser }, info) => {
   test.setTimeout(150_000);
   const n = info.project.name === "desktop" ? "1" : "2";
@@ -73,40 +73,42 @@ test("an admin adds a valet, who sets their own password with the one-time code 
   await add.locator("summary").click();
   await add.getByLabel("الاسم الكامل").fill(`نواف ${n} (تجريبي)`);
   await add.getByLabel("رقم الجوال").fill(mobile);
+  await add.getByLabel(/^كلمة المرور$/).fill("short");
   await add.getByLabel("أضِفه إلى فريق هذه العملية").check();
   await add.getByRole("button", { name: "إضافة" }).click();
+  await expect(add.getByRole("alert")).toContainText(/قصيرة أو شائعة/);
+  await add.getByLabel(/^كلمة المرور$/).fill(`harbour-${n}-lamp`);
+  await add.getByRole("button", { name: "إضافة" }).click();
+  await expect(add.getByText("أُضيف. أعطه رقم جواله وكلمة المرور مباشرة.")).toBeVisible();
   const row = page.locator(".staff-row", { hasText: `نواف ${n} (تجريبي)` });
-  await expect(row).toContainText("لم يُعِدّ كلمة المرور");
+  await expect(row).toContainText("يستطيع الدخول");
   await expect(row).toContainText("ضمن الفريق");
-  await row.getByRole("button", { name: "رمز الإعداد" }).click();
-  const code = (await row.getByTestId("setup-code").locator(".setup-code").textContent())!.trim();
-  expect(code).toMatch(/^\d{8}$/);
 
   const person = await device(browser, PHONE);
   await person.page.goto("/login");
-  await person.page.getByRole("button", { name: "أول دخول أو نسيت كلمة المرور؟" }).click();
+  await expect(person.page.getByRole("button", { name: /أول دخول/ })).toHaveCount(0); // no first-time step
   await person.page.getByLabel("رقم الجوال أو اسم المستخدم").fill(mobile);
-  await person.page.getByLabel(/رمز الإعداد/).fill(code);
-  await person.page.getByLabel("كلمة المرور الجديدة").fill("short");
-  await person.page.getByRole("button", { name: "حفظ كلمة المرور" }).click();
-  await expect(person.page.getByRole("alert")).toContainText(/قصيرة أو شائعة/);
-  await person.page.getByLabel("كلمة المرور الجديدة").fill(`harbour-${n}-lamp`);
-  await person.page.getByRole("button", { name: "حفظ كلمة المرور" }).click();
-  await expect(person.page.getByText("تم حفظ كلمة المرور. سجّل الدخول الآن.")).toBeVisible();
   await person.page.getByLabel(/^كلمة المرور$/).fill(`harbour-${n}-lamp`);
   await person.page.getByRole("button", { name: /^دخول$/ }).click();
   await person.page.waitForURL(/\/work$/);
   await expect(person.page.getByTestId("no-shift")).toContainText("ليلة العرض (تجريبي)"); // on the team, no shift yet
+
+  // The admin changes it: the valet's open session ends and only the new password works.
+  await row.getByRole("button", { name: "تغيير كلمة المرور" }).click();
+  await row.getByLabel("كلمة المرور الجديدة").fill(`lantern-${n}-quay`);
+  await row.getByRole("button", { name: "حفظ كلمة المرور" }).click();
+  await expect(row.getByRole("status")).toContainText("حُفظت كلمة المرور الجديدة");
+  await person.page.reload();
+  await person.page.waitForURL(/\/login$/);
+  await person.page.getByLabel("رقم الجوال أو اسم المستخدم").fill(mobile);
+  await person.page.getByLabel(/^كلمة المرور$/).fill(`lantern-${n}-quay`);
+  await person.page.getByRole("button", { name: /^دخول$/ }).click();
+  await person.page.waitForURL(/\/work$/);
   await person.context.close();
 
-  await page.reload();
-  await expect(row).toContainText("يستطيع الدخول");
-
-  // Made an admin, the person's sign-in is no longer reset from the app (ADR-0012): no setup code, the note instead.
+  // Made an admin, the person signs in with the same kind of password; the admin can still change it.
   await row.getByLabel(`تغيير الدور: نواف ${n} (تجريبي)`).selectOption("ADMIN");
   await row.getByRole("button", { name: "تغيير الدور" }).click();
   await expect(row).toContainText("مسؤول النظام");
-  await expect(row.getByRole("button", { name: "رمز الإعداد" })).toHaveCount(0);
-  await expect(row.getByTestId(/^admin-access-/)).toContainText("يجريه المسؤول التقني على الخادم بشخصين");
-  await expect(row).toContainText("بلا تحقق ثنائي");
+  await expect(row.getByRole("button", { name: "تغيير كلمة المرور" })).toBeVisible();
 });

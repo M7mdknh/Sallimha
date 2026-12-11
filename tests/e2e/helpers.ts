@@ -1,7 +1,3 @@
-import { execFileSync } from "node:child_process";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { type Browser, type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
 
 // Demo accounts are synthetic and local-only (services/api/ops/management/commands/seed_demo.py).
@@ -15,14 +11,6 @@ export type ValetKey = keyof typeof VALETS;
 export const SUPERVISOR = { username: "supervisor", password: "sallimha-demo-supervisor" };
 export const ADMIN = { username: "admin", password: "sallimha-demo-admin" };
 
-const API_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../services/api");
-
-/** Current code for the synthetic demo admin, computed by the local-only `demo_totp` command. */
-function demoTotp(username: string): string {
-  return execFileSync("uv", ["run", "python", "manage.py", "demo_totp", username],
-    { cwd: API_DIR, env: { ...process.env, SALLIMHA_ENV: "test" } }).toString().trim();
-}
-
 async function fillSignIn(page: Page, username: string, password: string) {
   await page.goto("/login");
   await page.getByLabel(/رقم الجوال أو اسم المستخدم|Mobile number or username/).fill(username);
@@ -30,24 +18,10 @@ async function fillSignIn(page: Page, username: string, password: string) {
   await page.getByRole("button", { name: /^(دخول|Sign in)$/ }).click();
 }
 
-/** Signs in a supervisor or the admin (who passes the second factor; a code already used in this 30-second step
- *  is refused by replay protection, so on refusal wait for the next step and retry once). */
+/** Signs in a supervisor or the admin: mobile number or username and password only (ADR-0018). */
 export async function loginAs(page: Page, account: "supervisor" | "admin") {
   const who = account === "admin" ? ADMIN : SUPERVISOR;
   await fillSignIn(page, who.username, who.password);
-  if (account === "admin") {
-    const otp = page.getByLabel(/رمز التحقق|Verification code/);
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      await otp.fill(demoTotp(who.username));
-      await page.getByRole("button", { name: /^(دخول|Sign in)$/ }).click();
-      const outcome = await Promise.race([
-        page.getByRole("navigation", { name: /التنقل الرئيسي|Main navigation/ }).waitFor().then(() => "in"),
-        page.getByRole("alert").waitFor().then(() => "refused"),
-      ]);
-      if (outcome === "in") break;
-      await page.waitForTimeout((30 - (Math.floor(Date.now() / 1000) % 30) + 1) * 1000);
-    }
-  }
   await expect(mainNav(page)).toBeVisible();
 }
 

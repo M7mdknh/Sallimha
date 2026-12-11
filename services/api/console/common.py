@@ -36,15 +36,13 @@ def session_staff(request):
     if not (staff and staff.enabled):
         return None
     if request.session.get("epoch") != staff.session_epoch:
-        return None  # role changed, deactivated, password or second factor reset since this session signed in
-    if staff.role == Role.ADMIN and request.session.get("mfa_ok") is not True:
-        return None
+        return None  # role changed, deactivated or password set since this session signed in
     return staff
 
 
 class _StaffPermission(BasePermission):
     """Refusals carry a code the app acts on (B04-03): `not_signed_in` (DRF's own, no session), `session_ended` (a
-    session that is no longer valid: role change, deactivation, reset, admin without the second factor) and
+    session that is no longer valid: role change, deactivation, a new password) and
     `not_permitted` (a valid session without the role)."""
 
     def allowed(self, staff) -> bool:

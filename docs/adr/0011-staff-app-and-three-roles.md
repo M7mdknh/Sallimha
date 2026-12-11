@@ -1,6 +1,8 @@
 # ADR-0011 — Staff web app, customer-only WhatsApp and three roles (small-team pilot)
 
 - Status: **Accepted 2026-11-17** (user mandate "focused redesign for a small-team pilot"). Amended by
+- Superseded in part by ADR-0018 (2026-12-11): password-only sign-in, passwords set by an admin; no setup codes,
+  no second factor, no controlled admin-access procedure.
   [ADR-0012](0012-admin-access-and-offer-acknowledgement.md): admins no longer issue credentials for other admins, and
   the offer window starts with an explicit acknowledgement from the app, never with a read. Amended by ADR-0013
   (three-stage registration) and ADR-0014 (open list; one job plus one registration per valet; no collection code).

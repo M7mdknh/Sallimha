@@ -603,15 +603,6 @@ wheels = [
 ]
 
 [[package]]
-name = "pyotp"
-version = "2.11.2"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/5d/01/beed98d5c77fdb2b44dfa82f8ee9dadb120ce7466c0d131ce8a3eafdf62e/pyotp-2.11.2.tar.gz", hash = "sha256:651926820da4adccbe9801c77bdc14558552485b1a957d3e1e842d587597cbb0", size = 25534, upload-time = "2026-11-15T01:24:27.588Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/22/1b/ec5b1ac0c4aea3702a20e9c7ee1e21926735cc87159e252616e31e0a87dc/pyotp-2.11.2-py3-none-any.whl", hash = "sha256:d693ddda5c2fd2c368a034ec1ad2fbbe0d3f59d9a662ab00f41ae839a0d00474", size = 16075, upload-time = "2026-11-15T01:24:25.584Z" },
-]
-
-[[package]]
 name = "pytest"
 version = "9.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -835,7 +826,6 @@ dependencies = [
     { name = "gunicorn" },
     { name = "phonenumbers" },
     { name = "psycopg", extra = ["binary"] },
-    { name = "pyotp" },
     { name = "whitenoise" },
 ]
 
@@ -858,7 +848,6 @@ requires-dist = [
     { name = "gunicorn", specifier = ">=23,<24" },
     { name = "phonenumbers", specifier = ">=9.0,<10" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3,<3.4" },
-    { name = "pyotp", specifier = ">=2.11,<3" },
     { name = "whitenoise", specifier = ">=6.9,<7" },
 ]
 
