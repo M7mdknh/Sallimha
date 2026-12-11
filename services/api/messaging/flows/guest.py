@@ -45,6 +45,8 @@ def handle(inb: Inbound) -> None:
     try:
         if inb.button_payload and inb.button_payload.startswith("desk:"):
             return front_desk.handle_button(inb)  # the front desk's own choices (ADR-0020)
+        if inb.flow_data is not None or inb.msg_type == "location":
+            return _form_or_location(inb)
         if inb.button_payload:
             return _button(inb)
         return _text(inb)
@@ -95,6 +97,15 @@ def _help_request(binding, inb: Inbound) -> None:
         raise_alert(ticket.event, "guest_help", ticket=ticket, dedupe_key=f"guest_help:{ticket.id}:{raised.count()}")
     audit("guest.help_requested", actor_id=None, actor_label="guest", channel="whatsapp", entity_type="ticket",
           entity_id=ticket.id, event_id=ticket.event_id)
+
+
+def _form_or_location(inb: Inbound) -> None:
+    """The booking form or a shared pin belongs to the front desk for someone without a ticket or inside a front-desk
+    step or conversation; otherwise a ticket holder gets today's behaviour, like any other non-text message."""
+    authorized = [b for b in guest_identity.bindings_for_sender(inb) if guest_identity.authorize(b, inb)]
+    if not authorized or front_desk.in_conversation(inb):
+        return front_desk.handle_flow(inb) if inb.flow_data is not None else front_desk.handle_location(inb)
+    return _text(inb)
 
 
 def _text(inb: Inbound) -> None:

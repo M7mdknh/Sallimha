@@ -65,7 +65,7 @@ class Places(Command):
         actor = _admin(request)
         d = validated(s.CreatePlaceRequest, request.data)
         venue = places.create_place(actor, d["name"], d["time_zone"], d["hooks"], d["pickup_point_ar"],
-                                    d["pickup_point_en"])
+                                    d["pickup_point_en"], location=(d["location"]["lat"], d["location"]["lng"]))
         return out(s.IdResponse, {"id": venue.id})
 
 
@@ -75,7 +75,10 @@ class Place(Command):
     @domain_response
     def post(self, request, venue_id):
         actor = _admin(request)
-        venue = places.update_place(actor, _place(actor, venue_id), **validated(s.UpdatePlaceRequest, request.data))
+        d = validated(s.UpdatePlaceRequest, request.data)
+        if "location" in d:
+            d["location"] = (d["location"]["lat"], d["location"]["lng"])
+        venue = places.update_place(actor, _place(actor, venue_id), **d)
         return out(s.IdResponse, {"id": venue.id})
 
 

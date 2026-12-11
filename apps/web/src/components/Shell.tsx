@@ -9,8 +9,8 @@ import { Icon } from "./Icon";
 
 /** Links by role (AT-59, ADR-0011). Hiding a link is a convenience only; every page's API refuses out-of-role reads.
  *  Supervisors: Operations and Team. Admins add Dashboard and Settings. Valets use their own app (ValetApp). */
-function navLinks(me: Me, eventId?: number): [string, StringKey][] {
-  const operations: [string, StringKey] = [eventId ? `/events/${eventId}` : "/operations", "navOps"];
+function navLinks(me: Me): [string, StringKey][] {
+  const operations: [string, StringKey] = ["/operations", "navOps"]; // the list of projects; each opens on its own
   if (!isAdmin(me)) return [operations, ["/team", "navTeam"], ["/requests", "navRequests"]];
   return [["/dashboard", "navDashboard"], operations, ["/team", "navTeam"], ["/requests", "navRequests"],
     ["/settings", "navSettings"]];
@@ -26,10 +26,10 @@ function section(path: string, links: [string, StringKey][]): string | undefined
   return links.map(([href]) => href).find((href) => path === href || path.startsWith(`${href}/`));
 }
 
-export function Shell({ me, eventId, children }: { me: Me; eventId?: number; children: ReactNode }) {
+export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const { t, lang } = useT();
   const path = usePath();
-  const links = navLinks(me, eventId);
+  const links = navLinks(me);
   const current = section(path, links);
   // New front-desk requests (ADR-0020): bookings (admins), phone-died car help and open conversations.
   const summary = usePoll(api.requestsSummary, 30_000, []);

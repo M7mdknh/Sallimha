@@ -42,18 +42,21 @@ export default function Console({ me, path }: { me: Me; path: string }) {
     "/settings/delivery": adminOnly(() => <Operations me={me} />),
     "/settings/whatsapp": adminOnly(() => <Integrations me={me} />),
   };
+  const placePage = path.match(/^\/settings\/places\/(\d+)(?:\/(projects|details|zones|defaults))?\/?$/);
   let page = <OpsHome me={me} />;
   if (scoped && scoped[2] === "incidents") page = <Incidents eventId={eventId!} incidentId={sub} me={me} />;
   else if (scoped && scoped[2] === "report") page = <Report eventId={eventId!} me={me} />;
   else if (scoped && scoped[2] === "settings") page = isAdmin(me) ? <Project eventId={eventId!} me={me} />
     : <main className="page"><Forbidden /></main>;
   else if (scoped) page = <Live me={me} eventId={eventId!} ticketId={scoped[2] === "tickets" ? sub : undefined} />;
+  else if (placePage) page = isAdmin(me) ? <Manage me={me} placeId={Number(placePage[1])} tab={placePage[2]} />
+    : <main className="page"><Forbidden /></main>;
   else if (pages[path]) page = pages[path]();
   else if (Simulator && path === "/dev/simulator" && me.simulator) {
     page = <Suspense fallback={<main className="page"><SkeletonRows /></main>}><Simulator me={me} /></Suspense>;
   }
   return (
-    <Shell me={me} eventId={eventId ?? lastEvent()}>
+    <Shell me={me}>
       {page}
     </Shell>
   );

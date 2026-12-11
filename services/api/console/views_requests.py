@@ -8,6 +8,7 @@ from django.db.models import Case, F, OuterRef, Q, Subquery, When
 from django.http import Http404
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiResponse, extend_schema
+from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
 from console import serializers as s
@@ -75,6 +76,18 @@ class Summary(Command):
             "conversations_open": SupportThread.objects.filter(org_id=actor.org_id, status="OPEN").count()})
 
 
+def front_desk_entry() -> dict:
+    """The public number, its ready-message link and the link's QR code (all public by design)."""
+    number = settings.WHATSAPP_DISPLAY_NUMBER
+    link = f"https://wa.me/{number.lstrip('+')}?text={quote(READY_TEXT)}" if number else ""
+    qr = ""
+    if link:
+        import segno
+
+        qr = segno.make(link, error="m").svg_data_uri(scale=8, border=2)
+    return {"number": number, "text": READY_TEXT, "link": link, "qr_svg_data_uri": qr}
+
+
 class FrontDesk(Command):
     """The ready-message link and its QR code, to print or share (ADR-0020)."""
 
@@ -82,21 +95,41 @@ class FrontDesk(Command):
     @domain_response
     def get(self, request):
         _admin(request)
-        number = settings.WHATSAPP_DISPLAY_NUMBER
-        link = f"https://wa.me/{number.lstrip('+')}?text={quote(READY_TEXT)}" if number else ""
-        qr = ""
-        if link:
-            import segno
+        return out(s.FrontDeskEntry, front_desk_entry())
 
-            qr = segno.make(link, error="m").svg_data_uri(scale=8, border=2)
-        return out(s.FrontDeskEntry, {"number": number, "text": READY_TEXT, "link": link, "qr_svg_data_uri": qr})
+
+class PublicContact(APIView):
+    """The customer page's WhatsApp button (ADR-0021): the same public number, link and QR as the front desk, readable
+    without signing in. Nothing else is exposed here."""
+
+    authentication_classes: list = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: s.FrontDeskEntry}, auth=[])
+    def get(self, request):
+        return out(s.FrontDeskEntry, front_desk_entry())
 
 
 # --- bookings --------------------------------------------------------------------------------------------------------
 
+def _location(r) -> dict | None:
+    if r.latitude is None or r.longitude is None:
+        return None
+    return {"latitude": r.latitude, "longitude": r.longitude, "name": r.location_name, "address": r.location_address,
+            "maps_url": f"https://www.google.com/maps?q={r.latitude},{r.longitude}"}
+
+
+def _hhmm(value) -> str | None:
+    return value.strftime("%H:%M") if value else None
+
+
 def _booking(b) -> dict:
-    return {"id": b.id, "contact_name": b.contact_name, "event_type": b.event_type, "place_text": b.place_text,
+    return {"id": b.id, "reference": b.reference, "contact_name": b.contact_name, "event_type": b.event_type,
+            "place_text": b.place_text,
             "date_text": b.date_text, "start_text": b.start_text, "end_text": b.end_text, "cars_range": b.cars_range,
+            "event_date": b.event_date, "start_time": _hhmm(b.start_time), "end_time": _hhmm(b.end_time),
+            "ends_next_day": b.ends_next_day, "location": _location(b),
+            "location_text": b.location_name if b.latitude is None else "",
             "notes": b.notes, "status": b.status, "phone_masked": _masked(b.phone_enc), "language": b.language,
             "event_id": b.event_id, "created_at": b.created_at}
 
@@ -130,7 +163,9 @@ class ConvertBooking(Command):
         booking = _get(BookingRequest.objects.filter(org_id=actor.org_id), booking_id)
         d = validated(s.ConvertBookingRequest, request.data)
         venue = _get(Venue.objects.filter(org_id=actor.org_id), d["venue_id"]) if d.get("venue_id") else None
-        new_place = None if venue else {"name": d.get("new_place_name", ""), "hooks": d.get("new_place_hooks")}
+        pin = d.get("new_place_location")
+        new_place = None if venue else {"name": d.get("new_place_name", ""), "hooks": d.get("new_place_hooks"),
+                                        "location": (pin["lat"], pin["lng"]) if pin else None}
         zone_of = venue or Venue(timezone="Asia/Riyadh")
         event = frontdesk.convert_booking(actor, booking, name=d["name"], venue=venue, new_place=new_place,
                                           starts_at=parse_local_at(zone_of, d["starts_at_local"]))
@@ -141,7 +176,8 @@ class ConvertBooking(Command):
 
 def _car_help(r) -> dict:
     t = r.ticket
-    return {"id": r.id, "place": r.venue.name if r.venue_id else r.place_text, "plate_text": r.plate_text,
+    return {"id": r.id, "reference": r.reference, "location": _location(r),
+            "place": r.venue.name if r.venue_id else (r.place_text or r.location_name), "plate_text": r.plate_text,
             "original_phone_masked": _masked(r.original_phone_enc), "phone_masked": _masked(r.phone_enc),
             "status": r.status, "note": r.note, "created_at": r.created_at,
             "ticket": ({"id": t.id, "number": f"#{t.display_number:03d}", "plate": t.vehicle_plate,

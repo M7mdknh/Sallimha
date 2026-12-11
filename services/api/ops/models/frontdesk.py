@@ -23,11 +23,27 @@ class BookingRequest(models.Model):
     end_text = models.CharField(max_length=60)
     cars_range = models.CharField(max_length=20)
     notes = models.CharField(max_length=500, blank=True)
+    # From the booking form (WhatsApp Flow): a real date and times. The *_text fields keep what was typed in the chat
+    # questions, and a readable copy for form bookings.
+    event_date = models.DateField(null=True, blank=True)
+    start_time = models.TimeField(null=True, blank=True)
+    end_time = models.TimeField(null=True, blank=True)
+    ends_next_day = models.BooleanField(default=False)
+    # A shared WhatsApp pin (ADR-0020 amendment): coordinates, and the name and address when WhatsApp sends them.
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+    location_name = models.CharField(max_length=160, blank=True)
+    location_address = models.CharField(max_length=300, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.NEW)
     event = models.ForeignKey("ops.Event", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     handled_by = models.ForeignKey("ops.Staff", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def reference(self) -> str:
+        """Told to the customer and shown to the team, so both can name the same request."""
+        return f"B-{self.id}"
 
 
 class CarHelpRequest(models.Model):
@@ -45,6 +61,11 @@ class CarHelpRequest(models.Model):
     language = models.CharField(max_length=2, default="ar")
     venue = models.ForeignKey("ops.Venue", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     place_text = models.CharField(max_length=160, blank=True)
+    # A shared WhatsApp pin (ADR-0020 amendment): coordinates, and the name and address when WhatsApp sends them.
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+    location_name = models.CharField(max_length=160, blank=True)
+    location_address = models.CharField(max_length=300, blank=True)
     original_phone_enc = models.TextField()
     original_phone_hash = models.CharField(max_length=64)
     plate_text = models.CharField(max_length=40)
@@ -54,6 +75,10 @@ class CarHelpRequest(models.Model):
     resolved_at = models.DateTimeField(null=True, blank=True)
     note = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def reference(self) -> str:
+        return f"H-{self.id}"
 
 
 class SupportThread(models.Model):

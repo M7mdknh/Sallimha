@@ -31,11 +31,11 @@ WhatsApp-first valet operations where taking work is database-guarded: oldest re
 - Supervisor exception actions: withdraw a request, cancel an abandoned intake before parking starts, custody transfer, phone correction, intake exceptions, acknowledge alerts, start/end shifts.
 - The console must show a stale-data banner and disable unsafe actions when disconnected; repeated submits are idempotent.
 - Full guest phone numbers are never shown in routine views (masked only).
-- V1 excludes payments, tipping, customer app, dynamic pricing, plate recognition, GPS tracking, marketing and public SaaS onboarding.
+- V1 excludes payments, tipping, customer app, dynamic pricing, plate recognition, GPS tracking and public SaaS onboarding. A public customer page at the site root was added at the owner's request (ADR-0021, 11 Dec 2026).
 - *(open)* Real WhatsApp sender and templates; hosting region; retention durations; peak volumes.
 
 ## Brand Commitments
-Approved identity in `DESIGN.md` and `brand/` (plum/gold palette, Noto Sans Arabic + Noto Sans, supplied handoff mark and outlined lockups). Voice: composed, clear, attentive; no luxury clichés, technology jargon or invented arrival estimates.
+Approved identity in `DESIGN.md` and `brand/` (plum/gold palette, Noto Sans Arabic + Noto Sans, the owner's سلّمهم / Sallimhum gold logo supplied 7 Dec 2026). Voice: composed, clear, attentive; no luxury clichés, technology jargon or invented arrival estimates.
 
 ## Evidence on Hand
 Brand guide PDF, preview PNG, SVG logos, licensed fonts and tokens in the repository. No customer testimonials, metrics or venue photography exist; none may be fabricated. Demo data is synthetic and must be labelled as such.

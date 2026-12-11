@@ -85,6 +85,7 @@ urlpatterns = [
     path("requests/conversations/<int:thread_id>/close", views_requests.ConversationClose.as_view()),
     path("requests/<str:kind>/<int:record_id>/contact", views_requests.RequestContact.as_view()),
     path("front-desk", views_requests.FrontDesk.as_view()),
+    path("public/contact", views_requests.PublicContact.as_view()),
     # Places and projects (ADR-0019).
     path("venues", views_places.Places.as_view()),
     path("venues/<int:venue_id>", views_places.Place.as_view()),

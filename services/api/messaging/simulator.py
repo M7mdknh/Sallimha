@@ -38,6 +38,8 @@ def build_message_payload(
     context_id: str | None = None,
     wamid: str | None = None,
     timestamp: int | None = None,
+    location: dict | None = None,
+    flow_response: dict | None = None,
 ) -> dict:
     message: dict = {
         "id": wamid or f"wamid.SIMIN.{uuid.uuid4().hex}",
@@ -55,6 +57,12 @@ def build_message_payload(
                                                         "button_reply": {"id": interactive_id, "title": "button"}})
     elif image_id is not None:
         message.update(type="image", image={"id": image_id, "mime_type": image_mime})
+    elif location is not None:  # Meta's location message shape (webhooks reference, read 2026-12-11)
+        message.update(type="location", location=location)
+    elif flow_response is not None:  # a completed Flow: the answers as a JSON string (nfm_reply, read 2026-12-11)
+        message.update(type="interactive", interactive={"type": "nfm_reply", "nfm_reply": {
+            "name": "flow", "body": "Sent",
+            "response_json": json.dumps({"flow_token": "sallimhum-booking", **flow_response})}})
     else:
         message.update(type="text", text={"body": text or ""})
     contact = {"profile": {"name": "Simulated"}, "user_id": message["from_user_id"]}

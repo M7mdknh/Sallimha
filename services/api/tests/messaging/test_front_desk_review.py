@@ -249,7 +249,9 @@ def _book(phone, name="Synthetic Organiser"):
     tap(phone, "desk:menu:book")
     say(phone, name)
     tap(phone, "desk:type:wedding")
-    for answer in ("Hall 7", "20 December", "8 pm", "1 am"):
+    say(phone, "Hall 7")
+    tap(phone, "desk:skip")  # no location pin
+    for answer in ("20 December", "8 pm", "1 am"):
         say(phone, answer)
     tap(phone, "desk:cars:50_150")
     tap(phone, "desk:skip")

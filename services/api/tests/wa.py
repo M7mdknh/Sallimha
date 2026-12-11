@@ -38,3 +38,16 @@ def last(staff=None, binding=None, kind=None):
 
 def button(row, key):
     return next(b[0] for b in row.buttons if b[1] == key)
+
+
+PIN = {"latitude": 24.7136, "longitude": 46.6753, "name": "Synthetic Hall", "address": "Synthetic street, Riyadh"}
+
+
+def share_location(phone, location=None):
+    post_inbound(build_message_payload(from_phone=phone, location=location or PIN))
+    inbound.process_inbox(timezone.now())
+
+
+def submit_form(phone, answers):
+    post_inbound(build_message_payload(from_phone=phone, flow_response=answers))
+    inbound.process_inbox(timezone.now())

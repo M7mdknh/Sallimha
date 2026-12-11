@@ -62,6 +62,12 @@ class MeResponse(serializers.Serializer):
 
 # --- events and live view -------------------------------------------------------------------------
 
+class ProjectCounts(serializers.Serializer):
+    parked = serializers.IntegerField(help_text="Cars parked, waiting for their owner")
+    waiting = serializers.IntegerField(help_text="Requests not yet ready (queued, offered or being brought)")
+    incidents = serializers.IntegerField(help_text="Open incidents")
+
+
 class EventSummary(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
@@ -70,6 +76,7 @@ class EventSummary(serializers.Serializer):
     status = serializers.ChoiceField(choices=EVENT_STATUSES)
     starts_at = serializers.DateTimeField()
     time_zone = serializers.CharField(help_text="The venue's IANA time zone; console times are shown in it")
+    counts = ProjectCounts(allow_null=True, help_text="Live counts for an open project; null once closed")
 
 
 class EventBrief(serializers.Serializer):
@@ -414,6 +421,8 @@ class SimSendRequest(serializers.Serializer):
     button_title = serializers.CharField(required=False, max_length=40)
     context_id = serializers.CharField(required=False, max_length=128)
     photo = serializers.BooleanField(required=False)
+    location = serializers.BooleanField(required=False, help_text="Share a synthetic location pin")
+    sample_form = serializers.BooleanField(required=False, help_text="Submit the booking form with synthetic answers")
 
 
 class SimSendResponse(serializers.Serializer):
@@ -582,8 +591,14 @@ class VenueRow(serializers.Serializer):
     centre = LatLng(allow_null=True, help_text="Where the parking map opens")
 
 
+class PlaceLocation(serializers.Serializer):
+    lat = serializers.FloatField(min_value=-90, max_value=90)
+    lng = serializers.FloatField(min_value=-180, max_value=180)
+
+
 class CreatePlaceRequest(serializers.Serializer):
     name = serializers.CharField(max_length=120)
+    location = PlaceLocation(help_text="Where the place is (required): the map pin chosen when adding it")
     time_zone = serializers.CharField(max_length=64, default="Asia/Riyadh")
     hooks = serializers.IntegerField(min_value=1, max_value=5000, help_text="Hooks on the key board")
     pickup_point_ar = serializers.CharField(max_length=120, allow_blank=True, default="")
@@ -596,6 +611,7 @@ class UpdatePlaceRequest(serializers.Serializer):
     pickup_point_en = serializers.CharField(max_length=120, required=False)
     hooks = serializers.IntegerField(min_value=1, max_value=5000, required=False,
                                      help_text="Lowered only while no key hangs above the new count")
+    location = PlaceLocation(required=False, help_text="Move the place's map pin")
 
 
 class ZoneUpdateRequest(serializers.Serializer):
@@ -1215,14 +1231,31 @@ class Dashboard(serializers.Serializer):
 BOOKING_STATUSES = ["NEW", "CONTACTED", "CONVERTED", "DECLINED"]
 
 
+class SharedLocation(serializers.Serializer):
+    """A pin the customer shared on WhatsApp (ADR-0020 amendment)."""
+
+    latitude = serializers.FloatField()
+    longitude = serializers.FloatField()
+    name = serializers.CharField(allow_blank=True)
+    address = serializers.CharField(allow_blank=True)
+    maps_url = serializers.URLField(help_text="Opens the pin in Google Maps (no key needed)")
+
+
 class BookingRow(serializers.Serializer):
     id = serializers.IntegerField()
+    reference = serializers.CharField(help_text="As told to the customer, e.g. B-12")
     contact_name = serializers.CharField()
     event_type = serializers.ChoiceField(choices=["wedding", "conference", "party", "hospitality", "other"])
     place_text = serializers.CharField()
     date_text = serializers.CharField()
     start_text = serializers.CharField()
     end_text = serializers.CharField()
+    event_date = serializers.DateField(allow_null=True, help_text="From the booking form; null when typed in the chat")
+    start_time = serializers.CharField(allow_null=True, help_text="HH:MM, from the booking form")
+    end_time = serializers.CharField(allow_null=True, help_text="HH:MM, from the booking form")
+    ends_next_day = serializers.BooleanField()
+    location = SharedLocation(allow_null=True)
+    location_text = serializers.CharField(allow_blank=True, help_text="A place typed instead of a pin")
     cars_range = serializers.ChoiceField(choices=["lt50", "50_150", "150_300", "300"])
     notes = serializers.CharField(allow_blank=True)
     status = serializers.ChoiceField(choices=BOOKING_STATUSES)
@@ -1242,6 +1275,8 @@ class ConvertBookingRequest(serializers.Serializer):
     venue_id = serializers.IntegerField(required=False, allow_null=True, help_text="An existing place, or")
     new_place_name = serializers.CharField(max_length=120, required=False, allow_blank=True)
     new_place_hooks = serializers.IntegerField(min_value=1, max_value=5000, required=False)
+    new_place_location = PlaceLocation(required=False, allow_null=True,
+                                       help_text="The new place's pin; defaults to the one the customer shared")
 
 
 class CarHelpTicket(serializers.Serializer):
@@ -1255,7 +1290,9 @@ class CarHelpTicket(serializers.Serializer):
 
 class CarHelpRow(serializers.Serializer):
     id = serializers.IntegerField()
+    reference = serializers.CharField(help_text="As told to the customer, e.g. H-7")
     place = serializers.CharField()
+    location = SharedLocation(allow_null=True)
     plate_text = serializers.CharField()
     original_phone_masked = serializers.CharField()
     phone_masked = serializers.CharField(help_text="The number writing now")

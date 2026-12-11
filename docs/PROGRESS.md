@@ -2,6 +2,61 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-11 — Customer page at the site root (ADR-0021)
+- `/` now shows a customer page to visitors; staff still land on their screens, and sign in at `/login` (footer link).
+- **Content:**
+  - the brand line;
+  - Madinah valet parking;
+  - the real WhatsApp messages guests receive, on a ticket stub with a labelled sample number;
+  - organisers book on WhatsApp;
+  - phone switched off;
+  - the registered name and registration number, with the official Saudi Business Center verification link from the
+    certificate's QR code.
+- **WhatsApp:** a large action (QR code beside it on desktop), a floating button on phones, and the public
+  `GET /api/public/contact`.
+- **Link previews:** og tags and image. The emblem and preview image are derived from the supplied logo; their
+  provenance is in brand/assets/README.md.
+- **Tests:** a backend test for the public endpoint; browser tests for the page and the floating button. The design
+  detector found nothing; an independent design review followed.
+
+## 2026-12-11 — Operations by project; places with a location; Places reorganised (ADR-0019 amendment)
+- **Operations:** one card per open project, with live counts (parked, requests in progress, incidents). Admins see
+  all projects; supervisors see their assigned ones. Each project is worked on its own page, with an "All projects"
+  link back.
+- **Places:** a list of places (parents), each opening a page with tabs: Projects (children, with New project),
+  Details (with the location map), Zones and Defaults. A project's settings show "All places › place › project".
+- **Location:**
+  - A place cannot be added without a location: a two-step add (name and location, then key hooks and pickup point).
+  - The map is Leaflet with OpenStreetMap tiles. Paste a Google Maps link, use "my current location", search, or
+    tap the map.
+  - A booking becomes a new place at the customer's WhatsApp pin.
+- **Tests:** backend tests for the location requirement, moving it, the project counts and scope, and booking to
+  place. Browser tests updated for the new layout, plus a new one: add a place with its location, a project inside
+  it, the Operations card, back.
+
+## 2026-12-11 — Front desk v2: booking form, location, menu with second lines, Back and Cancel
+- **Real WhatsApp works.** The owner fixed the Meta webhook subscription, and messages now reach `/webhooks/whatsapp`.
+  - Before the fix, Vercel logs showed no request from Meta at all; the only 403s were my own probes.
+  - The owner then reported a confirmed booking missing from the website. The code path checked out: the booking
+    page exists in the deployed bundle, and the booking is saved on Send. The cause is still open: it may simply have
+    been hard to find (Requests → Booking requests). The owner's view is that the website needs a usability redesign.
+- **Built:** ADR-0020 amendment and design doc.
+  - The booking form as a WhatsApp Flow (`infra/whatsapp/booking-flow.json`; a test keeps it identical to what the
+    code sends and reads).
+  - WhatsApp's Send location request; inbound location and Flow replies parsed.
+  - Shared pins stored, with Open in Google Maps on bookings and car help.
+  - The menu is a list with second lines ("اطلب سيارتي" / "جوالي خارج الخدمة").
+  - Back and Cancel and progress on every question; End chat for customer service.
+  - B-/H- references told to the customer and shown to the team.
+  - The convert form takes its start time from the booking.
+  - The simulator can send a sample pin and a sample form.
+- **Tests:** 24 new backend tests (tests/messaging/test_front_desk_v2.py), the existing front-desk tests updated, and
+  the e2e booking test rewritten for the form path, plus a Back and End chat test.
+- **BLOCKED:** the Flow, published and validated in Meta's Flow Builder (onboarding A12); the location request and
+  list second lines on a real phone.
+- **Choice made in the build:** the form fills in only the typed fields again on Edit. An empty or stale value in a
+  list or the calendar could stop a Flow from opening.
+
 ## 2026-12-11 — Pre-push review: five independent reviewers, fixes
 - **Reviewers (read-only, each given only what it needed):**
   - backend file by file;

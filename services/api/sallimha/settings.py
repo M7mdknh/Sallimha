@@ -335,6 +335,11 @@ WHATSAPP_DISPLAY_NUMBER = re.sub(r"[\s\-()]", "", os.environ.get("WHATSAPP_DISPL
 if WHATSAPP_DISPLAY_NUMBER and not re.fullmatch(r"\+\d{8,15}", WHATSAPP_DISPLAY_NUMBER):
     raise ImproperlyConfigured("WHATSAPP_DISPLAY_NUMBER must be an international number, e.g. +966551989418")
 WHATSAPP_VERIFY_TOKEN = os.environ.get("WHATSAPP_VERIFY_TOKEN", "")
+# The booking form published in WhatsApp Manager → Flows (infra/whatsapp/booking-flow.json; ADR-0020 amendment). Empty:
+# the front desk asks the booking questions one by one in the chat instead.
+WHATSAPP_BOOKING_FLOW_ID = os.environ.get("WHATSAPP_BOOKING_FLOW_ID", "").strip()
+if WHATSAPP_BOOKING_FLOW_ID and not WHATSAPP_BOOKING_FLOW_ID.isdigit():
+    raise ImproperlyConfigured("WHATSAPP_BOOKING_FLOW_ID must be the numeric Flow ID shown in WhatsApp Manager")
 # Staff work in the web app; customers use WhatsApp (ADR-0011). "whatsapp" keeps the retired valet conversation for
 # its tests only (decision V1): never in staging or production.
 STAFF_CHANNEL = _env("STAFF_CHANNEL", "app")

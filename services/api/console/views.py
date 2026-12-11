@@ -31,7 +31,7 @@ from console.common import (
 )
 from core.audit import audit
 from core.errors import DomainError
-from ops.models import Alert, Media, Shift, Staff
+from ops.models import Alert, Event, Media, Shift, Staff
 from ops.permissions import actor_label
 from ops.services import custody, intake, retrieval, shifts
 from ops.services.media import read_private
@@ -95,11 +95,27 @@ def me(request):
 @api_view(["GET"])
 @permission_classes([IsConsoleStaff])
 def events(request):
+    """The projects this person may see: every project for an admin, assigned ones otherwise. Open projects carry live
+    counts, so Operations can show them side by side."""
+    from django.db.models import Count, IntegerField, OuterRef, Subquery
+    from django.db.models.functions import Coalesce
+
+    from ops.models import Incident, RetrievalRequest, Ticket
+
+    def count(qs):  # one small subquery per figure, rather than joining tickets × requests × incidents
+        counted = qs.filter(event=OuterRef("pk")).order_by().values("event").annotate(n=Count("id")).values("n")
+        return Coalesce(Subquery(counted, output_field=IntegerField()), 0)
+
     actor = actor_of(request)
-    rows = open_first(events_for(actor).select_related("venue"))
+    rows = open_first(events_for(actor).select_related("venue").annotate(
+        n_parked=count(Ticket.objects.filter(state=Ticket.State.PARKED)),
+        n_waiting=count(RetrievalRequest.objects.filter(state__in=["WAITING_FOR_PARKING", "QUEUED", "OFFERED",
+                                                                   "ACCEPTED"])),
+        n_incidents=count(Incident.objects.filter(status__in=["OPEN", "IN_REVIEW"]))))
     return out(s.EventSummary, [{"id": e.id, "name": e.name, "venue": e.venue.name, "venue_id": e.venue_id,
-                                 "status": e.status,
-                                 "starts_at": e.starts_at, "time_zone": e.venue.timezone} for e in rows])
+                                 "status": e.status, "starts_at": e.starts_at, "time_zone": e.venue.timezone,
+                                 "counts": {"parked": e.n_parked, "waiting": e.n_waiting, "incidents": e.n_incidents}
+                                 if e.status == Event.Status.OPEN else None} for e in rows])
 
 
 @extend_schema(responses={200: s.LiveSnapshot, 404: OpenApiResponse(description="Not found or out of scope")})

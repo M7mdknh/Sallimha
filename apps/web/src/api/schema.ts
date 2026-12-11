@@ -303,6 +303,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The projects this person may see: every project for an admin, assigned ones otherwise. Open projects carry live
+         *     counts, so Operations can show them side by side.
+         */
         get: operations["events_list"];
         put?: never;
         post?: never;
@@ -828,6 +832,26 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["outages_whatsapp_end_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The customer page's WhatsApp button (ADR-0021): the same public number, link and QR as the front desk, readable
+         *     without signing in. Nothing else is exposed here.
+         */
+        get: operations["public_contact_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2130,12 +2154,27 @@ export interface components {
         BlankEnum: "";
         BookingRow: {
             id: number;
+            /** @description As told to the customer, e.g. B-12 */
+            reference: string;
             contact_name: string;
             event_type: components["schemas"]["EventTypeEnum"];
             place_text: string;
             date_text: string;
             start_text: string;
             end_text: string;
+            /**
+             * Format: date
+             * @description From the booking form; null when typed in the chat
+             */
+            event_date: string | null;
+            /** @description HH:MM, from the booking form */
+            start_time: string | null;
+            /** @description HH:MM, from the booking form */
+            end_time: string | null;
+            ends_next_day: boolean;
+            location: components["schemas"]["SharedLocation"] | null;
+            /** @description A place typed instead of a pin */
+            location_text: string;
             cars_range: components["schemas"]["CarsRangeEnum"];
             notes: string;
             status: components["schemas"]["BookingRowStatusEnum"];
@@ -2170,7 +2209,10 @@ export interface components {
         };
         CarHelpRow: {
             id: number;
+            /** @description As told to the customer, e.g. H-7 */
+            reference: string;
             place: string;
+            location: components["schemas"]["SharedLocation"] | null;
             plate_text: string;
             original_phone_masked: string;
             /** @description The number writing now */
@@ -2369,6 +2411,8 @@ export interface components {
             venue_id?: number | null;
             new_place_name?: string;
             new_place_hooks?: number;
+            /** @description The new place's pin; defaults to the one the customer shared */
+            new_place_location?: components["schemas"]["PlaceLocationRequest"] | null;
         };
         CorrectPhoneRequestRequest: {
             reason: string;
@@ -2391,6 +2435,8 @@ export interface components {
         };
         CreatePlaceRequestRequest: {
             name: string;
+            /** @description Where the place is (required): the map pin chosen when adding it */
+            location: components["schemas"]["PlaceLocationRequest"];
             /** @default Asia/Riyadh */
             time_zone: string;
             /** @description Hooks on the key board */
@@ -2561,6 +2607,8 @@ export interface components {
             starts_at: string;
             /** @description The venue's IANA time zone; console times are shown in it */
             time_zone: string;
+            /** @description Live counts for an open project; null once closed */
+            counts: components["schemas"]["ProjectCounts"] | null;
         };
         /**
          * @description * `wedding` - wedding
@@ -3000,6 +3048,12 @@ export interface components {
             blocks_dispatch: boolean;
             blocks_handover: boolean;
         };
+        PlaceLocationRequest: {
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
+        };
         PlacePin: {
             /** Format: double */
             lat: number;
@@ -3026,6 +3080,14 @@ export interface components {
          * @enum {string}
          */
         PlateKindEnum: "SAUDI" | "OTHER" | "NONE";
+        ProjectCounts: {
+            /** @description Cars parked, waiting for their owner */
+            parked: number;
+            /** @description Requests not yet ready (queued, offered or being brought) */
+            waiting: number;
+            /** @description Open incidents */
+            incidents: number;
+        };
         /** @description A project's own values and what it follows from its place (ADR-0019). Empty or absent: follows the place. */
         ProjectSettings: {
             id: number;
@@ -3246,6 +3308,20 @@ export interface components {
          * @enum {string}
          */
         SeverityEnum: "warning" | "critical";
+        /** @description A pin the customer shared on WhatsApp (ADR-0020 amendment). */
+        SharedLocation: {
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            name: string;
+            address: string;
+            /**
+             * Format: uri
+             * @description Opens the pin in Google Maps (no key needed)
+             */
+            maps_url: string;
+        };
         ShiftResponse: {
             id: number;
             staff_id?: number;
@@ -3287,6 +3363,10 @@ export interface components {
             button_title?: string;
             context_id?: string;
             photo?: boolean;
+            /** @description Share a synthetic location pin */
+            location?: boolean;
+            /** @description Submit the booking form with synthetic answers */
+            sample_form?: boolean;
         };
         SimSendResponse: {
             ok: boolean;
@@ -3501,6 +3581,8 @@ export interface components {
             pickup_point_en?: string;
             /** @description Lowered only while no key hangs above the new count */
             hooks?: number;
+            /** @description Move the place's map pin */
+            location?: components["schemas"]["PlaceLocationRequest"];
         };
         ValetAssigned: {
             event: string;
@@ -6173,6 +6255,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    public_contact_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrontDeskEntry"];
                 };
             };
         };

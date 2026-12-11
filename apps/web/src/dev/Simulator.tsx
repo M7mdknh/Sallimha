@@ -126,7 +126,9 @@ export default function Simulator({ me }: { me: Me }) {
                   <div className="bubble-buttons">
                     {m.buttons.map(([payload, title]) => (
                       <button key={payload} type="button" className="btn btn-secondary"
-                        onClick={() => send({ phone, button_payload: payload, button_title: title, context_id: m.provider_message_id || undefined })}>
+                        onClick={() => send(payload === "__location__" ? { phone, location: true }
+                          : payload === "__flow__" ? { phone, sample_form: true }
+                          : { phone, button_payload: payload, button_title: title, context_id: m.provider_message_id || undefined })}>
                         {title}
                       </button>
                     ))}

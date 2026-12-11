@@ -259,8 +259,11 @@ def test_an_admin_runs_a_place_and_a_project_through_the_api(world):
     from tests.console.conftest import login_as
 
     admin = login_as(world.admin)
+    no_pin = _post(admin, "/api/venues", {"name": "Second hall", "hooks": 60})
+    assert no_pin.status_code == 400  # a place is always added with its location
     created = _post(admin, "/api/venues", {"name": "Second hall", "hooks": 60, "pickup_point_ar": "المدخل",
-                                           "pickup_point_en": "the entrance"})
+                                           "pickup_point_en": "the entrance",
+                                           "location": {"lat": 24.7136, "lng": 46.6753}})
     assert created.status_code == 200, created.json()
     venue_id = created.json()["id"]
     zone = {"code": "p1", "label_ar": "أ", "label_en": "P1"}
@@ -268,6 +271,7 @@ def test_an_admin_runs_a_place_and_a_project_through_the_api(world):
     assert _post(admin, f"/api/venues/{venue_id}/timings", {"timings": {"offer_window_s": 45}}).status_code == 200
     assert _post(admin, f"/api/venues/{venue_id}", {"hooks": 80}).status_code == 200
     place = next(p for p in admin.get("/api/venues").json() if p["id"] == venue_id)
+    assert place["centre"] == {"lat": 24.7136, "lng": 46.6753}
     assert (place["key_hooks"], place["timings"], [z["code"] for z in place["zones"]]) == (80, {"offer_window_s": 45},
                                                                                            ["P1"])
     project = _post(admin, "/api/events", {"venue_id": venue_id, "name": "Wedding",
@@ -308,3 +312,34 @@ def test_supervisors_and_other_organisations_are_refused(world):
     assert stranger.get(f"/api/events/{event.id}/settings").status_code == 404
     zone.refresh_from_db()
     assert zone.active
+
+
+def test_a_places_location_can_be_moved_and_is_checked(world):
+    from tests.console.conftest import login_as
+
+    admin = login_as(world.admin)
+    venue_id = world.event.venue_id
+    moved = _post(admin, f"/api/venues/{venue_id}", {"location": {"lat": 21.4858, "lng": 39.1925}})
+    assert moved.status_code == 200, moved.json()
+    assert next(p for p in admin.get("/api/venues").json() if p["id"] == venue_id)["centre"] == {
+        "lat": 21.4858, "lng": 39.1925}
+    assert _post(admin, f"/api/venues/{venue_id}", {"location": {"lat": 120, "lng": 39}}).status_code == 400
+
+
+def test_operations_lists_projects_with_live_counts_scoped_to_the_person(world):
+    from ops.services import incidents
+    from tests.console.conftest import login_as
+    from tests.factories import assign, make_event, make_staff, open_shift
+    from tests.ops.intake_helpers import park
+
+    open_shift(world.event, world.valets[0], world.supervisor)
+    park(world.valets[0], world.event, "+966501230001")
+    park(world.valets[0], world.event, "+966501230002")
+    incidents.open_incident(world.supervisor, world.event, "complaint", "synthetic complaint")
+    other = make_event(org=world.org, name="Second night")
+    rows = {r["id"]: r for r in login_as(world.admin).get("/api/events/").json()}
+    assert rows[world.event.id]["counts"] == {"parked": 2, "waiting": 0, "incidents": 1}
+    assert rows[other.id]["counts"] == {"parked": 0, "waiting": 0, "incidents": 0}
+    elsewhere = make_staff(world.org, world.supervisor.role, name="Second supervisor")
+    assign(other, elsewhere)
+    assert [r["id"] for r in login_as(elsewhere).get("/api/events/").json()] == [other.id]

@@ -1,0 +1,208 @@
+{
+  "version": "7.3",
+  "screens": [
+    {
+      "id": "DETAILS",
+      "title": "الحجز / Booking",
+      "data": {
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "wedding",
+              "title": "زواج"
+            },
+            {
+              "id": "other",
+              "title": "أخرى"
+            }
+          ]
+        },
+        "cars": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "lt50",
+              "title": "أقل من 50"
+            },
+            {
+              "id": "300",
+              "title": "أكثر من 300"
+            }
+          ]
+        },
+        "times": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "20:00",
+              "title": "8:00 م"
+            },
+            {
+              "id": "23:30",
+              "title": "11:30 م"
+            }
+          ]
+        },
+        "min_date": {
+          "type": "string",
+          "__example__": "2026-12-11"
+        },
+        "max_date": {
+          "type": "string",
+          "__example__": "2027-12-11"
+        },
+        "init_name": {
+          "type": "string",
+          "__example__": ""
+        },
+        "init_place": {
+          "type": "string",
+          "__example__": ""
+        },
+        "init_notes": {
+          "type": "string",
+          "__example__": ""
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextInput",
+            "name": "name",
+            "label": "الاسم / Name",
+            "input-type": "text",
+            "required": true,
+            "init-value": "${data.init_name}"
+          },
+          {
+            "type": "Dropdown",
+            "name": "type",
+            "label": "المناسبة / Event",
+            "required": true,
+            "data-source": "${data.types}"
+          },
+          {
+            "type": "TextInput",
+            "name": "place",
+            "label": "المكان / Venue",
+            "input-type": "text",
+            "required": true,
+            "init-value": "${data.init_place}"
+          },
+          {
+            "type": "RadioButtonsGroup",
+            "name": "cars",
+            "label": "عدد السيارات / Cars",
+            "required": true,
+            "data-source": "${data.cars}"
+          },
+          {
+            "type": "Footer",
+            "label": "التالي / Next",
+            "on-click-action": {
+              "name": "navigate",
+              "next": {
+                "type": "screen",
+                "name": "WHEN"
+              },
+              "payload": {}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "WHEN",
+      "title": "الموعد / When",
+      "terminal": true,
+      "success": true,
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "CalendarPicker",
+            "name": "date",
+            "label": "التاريخ / Date",
+            "mode": "single",
+            "required": true,
+            "min-date": "${screen.DETAILS.data.min_date}",
+            "max-date": "${screen.DETAILS.data.max_date}"
+          },
+          {
+            "type": "Dropdown",
+            "name": "start",
+            "label": "من / From",
+            "required": true,
+            "data-source": "${screen.DETAILS.data.times}"
+          },
+          {
+            "type": "Dropdown",
+            "name": "end",
+            "label": "إلى / To",
+            "required": true,
+            "data-source": "${screen.DETAILS.data.times}"
+          },
+          {
+            "type": "TextArea",
+            "name": "notes",
+            "label": "ملاحظات / Notes",
+            "required": false,
+            "init-value": "${screen.DETAILS.data.init_notes}"
+          },
+          {
+            "type": "Footer",
+            "label": "إرسال / Send",
+            "on-click-action": {
+              "name": "complete",
+              "payload": {
+                "name": "${screen.DETAILS.form.name}",
+                "type": "${screen.DETAILS.form.type}",
+                "place": "${screen.DETAILS.form.place}",
+                "cars": "${screen.DETAILS.form.cars}",
+                "date": "${form.date}",
+                "start": "${form.start}",
+                "end": "${form.end}",
+                "notes": "${form.notes}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

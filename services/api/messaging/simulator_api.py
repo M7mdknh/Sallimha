@@ -2,6 +2,7 @@
 through the real signature check, inbox and worker, but nothing reaches a real phone."""
 
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.http import Http404, HttpResponse
@@ -69,6 +70,17 @@ def media(request, media_id: str):
     return HttpResponse(bytes(item.content), content_type=item.content_type)
 
 
+# Synthetic answers for the simulator's "Send location" and booking form buttons (SIMULATED).
+SIM_PIN = {"latitude": 24.7136, "longitude": 46.6753, "name": "Synthetic Hall", "address": "Synthetic street, Riyadh"}
+
+
+def sample_booking_form() -> dict:
+    from messaging.flows.front_desk import _today
+
+    return {"name": "Synthetic Organiser", "type": "wedding", "place": "Synthetic Hall", "cars": "50_150",
+            "date": (_today() + timedelta(days=7)).isoformat(), "start": "20:00", "end": "23:30", "notes": ""}
+
+
 @extend_schema(request=cs.SimSendRequest, responses={200: cs.SimSendResponse, 400: cs.ErrorResponse},
                tags=["dev-simulator"])
 @api_view(["POST"])
@@ -84,10 +96,14 @@ def send(request):
     if data.get("photo"):
         media_id = f"SIMMEDIA.{uuid.uuid4().hex}"
         SimulatedMedia.objects.create(media_id=media_id, content=_SYNTHETIC_JPEG, content_type="image/jpeg")
+    location = SIM_PIN if data.get("location") else None
+    form = sample_booking_form() if data.get("sample_form") else None
     payload = build_message_payload(from_phone=phone, text=data.get("text"), button_payload=data.get("button_payload"),
-                                    image_id=media_id, context_id=data.get("context_id"))
+                                    image_id=media_id, context_id=data.get("context_id"), location=location,
+                                    flow_response=form)
     post_inbound(payload)
-    label = "[photo]" if media_id else (data.get("text") or data.get("button_title") or "[button]")
+    label = "[photo]" if media_id else "[📍]" if location else "[form]" if form else (
+        data.get("text") or data.get("button_title") or "[button]")
     SimulatedMessage.objects.create(direction="in", phone=phone, kind="photo" if media_id else "text", body=label,
                                     media_id=media_id or "")
     return out(cs.SimSendResponse, {"ok": True, "simulated": True})

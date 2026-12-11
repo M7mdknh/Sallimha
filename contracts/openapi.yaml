@@ -621,6 +621,9 @@ paths:
   /api/events/:
     get:
       operationId: events_list
+      description: |-
+        The projects this person may see: every project for an admin, assigned ones otherwise. Open projects carry live
+        counts, so Operations can show them side by side.
       tags:
       - events
       security:
@@ -2037,6 +2040,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/public/contact:
+    get:
+      operationId: public_contact_retrieve
+      description: |-
+        The customer page's WhatsApp button (ADR-0021): the same public number, link and QR as the front desk, readable
+        without signing in. Nothing else is exposed here.
+      tags:
+      - public
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrontDeskEntry'
           description: ''
   /api/requests/{kind}/{record_id}/contact:
     post:
@@ -6457,6 +6475,9 @@ components:
       properties:
         id:
           type: integer
+        reference:
+          type: string
+          description: As told to the customer, e.g. B-12
         contact_name:
           type: string
         event_type:
@@ -6469,6 +6490,28 @@ components:
           type: string
         end_text:
           type: string
+        event_date:
+          type: string
+          format: date
+          nullable: true
+          description: From the booking form; null when typed in the chat
+        start_time:
+          type: string
+          nullable: true
+          description: HH:MM, from the booking form
+        end_time:
+          type: string
+          nullable: true
+          description: HH:MM, from the booking form
+        ends_next_day:
+          type: boolean
+        location:
+          allOf:
+          - $ref: '#/components/schemas/SharedLocation'
+          nullable: true
+        location_text:
+          type: string
+          description: A place typed instead of a pin
         cars_range:
           $ref: '#/components/schemas/CarsRangeEnum'
         notes:
@@ -6492,14 +6535,21 @@ components:
       - created_at
       - date_text
       - end_text
+      - end_time
+      - ends_next_day
+      - event_date
       - event_id
       - event_type
       - id
       - language
+      - location
+      - location_text
       - notes
       - phone_masked
       - place_text
+      - reference
       - start_text
+      - start_time
       - status
     BookingRowStatusEnum:
       enum:
@@ -6547,8 +6597,15 @@ components:
       properties:
         id:
           type: integer
+        reference:
+          type: string
+          description: As told to the customer, e.g. H-7
         place:
           type: string
+        location:
+          allOf:
+          - $ref: '#/components/schemas/SharedLocation'
+          nullable: true
         plate_text:
           type: string
         original_phone_masked:
@@ -6571,11 +6628,13 @@ components:
       required:
       - created_at
       - id
+      - location
       - note
       - original_phone_masked
       - phone_masked
       - place
       - plate_text
+      - reference
       - status
       - ticket
     CarHelpRowStatusEnum:
@@ -6969,6 +7028,11 @@ components:
           type: integer
           maximum: 5000
           minimum: 1
+        new_place_location:
+          allOf:
+          - $ref: '#/components/schemas/PlaceLocationRequest'
+          nullable: true
+          description: The new place's pin; defaults to the one the customer shared
       required:
       - name
       - starts_at_local
@@ -7028,6 +7092,11 @@ components:
           type: string
           minLength: 1
           maxLength: 120
+        location:
+          allOf:
+          - $ref: '#/components/schemas/PlaceLocationRequest'
+          description: 'Where the place is (required): the map pin chosen when adding
+            it'
         time_zone:
           type: string
           minLength: 1
@@ -7048,6 +7117,7 @@ components:
           maxLength: 120
       required:
       - hooks
+      - location
       - name
     CreateStaffRequestRequest:
       type: object
@@ -7422,7 +7492,13 @@ components:
         time_zone:
           type: string
           description: The venue's IANA time zone; console times are shown in it
+        counts:
+          allOf:
+          - $ref: '#/components/schemas/ProjectCounts'
+          nullable: true
+          description: Live counts for an open project; null once closed
       required:
+      - counts
       - id
       - name
       - starts_at
@@ -8401,6 +8477,22 @@ components:
       - blocks_dispatch
       - blocks_handover
       - reason
+    PlaceLocationRequest:
+      type: object
+      properties:
+        lat:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        lng:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+      required:
+      - lat
+      - lng
     PlacePin:
       type: object
       properties:
@@ -8455,6 +8547,22 @@ components:
         * `SAUDI` - SAUDI
         * `OTHER` - OTHER
         * `NONE` - NONE
+    ProjectCounts:
+      type: object
+      properties:
+        parked:
+          type: integer
+          description: Cars parked, waiting for their owner
+        waiting:
+          type: integer
+          description: Requests not yet ready (queued, offered or being brought)
+        incidents:
+          type: integer
+          description: Open incidents
+      required:
+      - incidents
+      - parked
+      - waiting
     ProjectSettings:
       type: object
       description: 'A project''s own values and what it follows from its place (ADR-0019).
@@ -8963,6 +9071,30 @@ components:
       description: |-
         * `warning` - warning
         * `critical` - critical
+    SharedLocation:
+      type: object
+      description: A pin the customer shared on WhatsApp (ADR-0020 amendment).
+      properties:
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        name:
+          type: string
+        address:
+          type: string
+        maps_url:
+          type: string
+          format: uri
+          description: Opens the pin in Google Maps (no key needed)
+      required:
+      - address
+      - latitude
+      - longitude
+      - maps_url
+      - name
     ShiftResponse:
       type: object
       properties:
@@ -9073,6 +9205,12 @@ components:
           maxLength: 128
         photo:
           type: boolean
+        location:
+          type: boolean
+          description: Share a synthetic location pin
+        sample_form:
+          type: boolean
+          description: Submit the booking form with synthetic answers
       required:
       - phone
     SimSendResponse:
@@ -9623,6 +9761,10 @@ components:
           maximum: 5000
           minimum: 1
           description: Lowered only while no key hangs above the new count
+        location:
+          allOf:
+          - $ref: '#/components/schemas/PlaceLocationRequest'
+          description: Move the place's map pin
     ValetAssigned:
       type: object
       properties:
