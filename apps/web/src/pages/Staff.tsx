@@ -9,16 +9,16 @@ import { useCommand } from "../useCommand";
 const ROLES: Role[] = ["VALET", "SUPERVISOR", "ADMIN"];
 type Person = Schemas["StaffRow"];
 
-/** Add a person: name, mobile and role. No password — they choose their own with a one-time setup code. */
+/** Add a person: name, mobile, role and the password the admin gives them in person (ADR-0018). */
 function AddPerson({ eventId, disabled, onDone }: { eventId?: number; disabled: boolean; onDone: (id: number) => void }) {
   const { t } = useT();
-  const empty = { full_name: "", phone: "", role: "VALET" as Role, team: true };
+  const empty = { full_name: "", phone: "", password: "", role: "VALET" as Role, team: true };
   const [form, setForm] = useState(empty);
   const { run, busy, problem, done } = useCommand();
   async function submit(e: FormEvent) {
     e.preventDefault();
     const body = { full_name: form.full_name.trim(), phone: form.phone.trim(), role: form.role,
-      ...(eventId && form.team ? { event_id: eventId } : {}) };
+      password: form.password, ...(eventId && form.team ? { event_id: eventId } : {}) };
     await run((key) => api.createStaff(body, key), (r) => { setForm(empty); onDone(r.id); });
   }
   return (
@@ -31,6 +31,11 @@ function AddPerson({ eventId, disabled, onDone }: { eventId?: number; disabled: 
         <label className="field"><span>{t("mobile")}</span>
           <input dir="ltr" type="tel" inputMode="tel" value={form.phone} autoComplete="off"
             onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
+        <label className="field"><span id="new-person-pw-label">{t("password")}</span>
+          <input dir="ltr" type="text" value={form.password} autoComplete="new-password" spellCheck={false}
+            autoCapitalize="none" aria-labelledby="new-person-pw-label" aria-describedby="new-person-pw-hint"
+            onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          <small id="new-person-pw-hint" className="muted">{t("newPasswordHint")}</small></label>
         <fieldset className="choices choices-inline span-all">
           <legend>{t("role")}</legend>
           {ROLES.map((r) => (
@@ -56,66 +61,48 @@ function AddPerson({ eventId, disabled, onDone }: { eventId?: number; disabled: 
   );
 }
 
-/** The one-time setup code: kept in component memory only and shown once. Issuing a new one cancels the old one. */
-function SetupCode({ person, disabled, autoOpen }: { person: Person; disabled: boolean; autoOpen?: boolean }) {
-  const { t, lang, error } = useT();
-  const [issued, setIssued] = useState<Schemas["SetupCodeResponse"] | null>(null);
+/** An admin sets a new password for anyone, themselves included (ADR-0018). The password stays in this form only;
+ *  saving ends that person's other sessions. */
+function SetPassword({ person, disabled }: { person: Person; disabled: boolean }) {
+  const { t, error } = useT();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
   const [problem, setProblem] = useState("");
+  const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
-  if (issued) {
-    return (
-      <div className="secret-once span-all" role="status" data-testid="setup-code">
-        <p><strong>{t("setupCodeFor")}</strong></p>
-        <p className="setup-code"><Id>{issued.setup_code}</Id></p>
-        <p className="muted">{t("signInName")}: <Id>{issued.sign_in_name}</Id> · <Id>{new Date(issued.expires_at)
-          .toLocaleString(lang === "ar" ? "ar-SA-u-nu-latn" : "en-GB", { dateStyle: "short", timeStyle: "short" })}</Id></p>
-        <p className="muted">{t("setupCodeHint")}</p>
-        <button type="button" className="btn btn-quiet" onClick={() => setIssued(null)}>{t("close")}</button>
-      </div>
-    );
-  }
+  const id = `pw-${person.id}`;
   return (
     <>
-      <button type="button" className={`btn ${autoOpen ? "btn-primary" : "btn-secondary"}`} data-mutation
-        disabled={disabled || busy} onClick={async () => {
+      <button type="button" className="btn btn-secondary" aria-expanded={open}
+        onClick={() => { setOpen(!open); setSaved(false); setProblem(""); }}>
+        <Icon name="key" /> {t("setPassword")}
+      </button>
+      {open ? (
+        <form className="action-form span-all" noValidate onSubmit={async (e) => {
+          e.preventDefault();
           setBusy(true);
           setProblem("");
           try {
-            setIssued(await api.issueSetupCode(person.id));
+            await api.setPassword(person.id, password);
+            setPassword(""); setOpen(false); setSaved(true);
           } catch (err) {
             setProblem(error((err as { code?: string }).code ?? "generic"));
           } finally {
             setBusy(false);
           }
         }}>
-        <Icon name="key" /> {t("issueSetup")}
-      </button>
-      {problem ? <p className="form-error span-all" role="alert">{problem}</p> : null}
+          <label className="field"><span id={`${id}-label`}>{t("newPassword")}</span>
+            <input id={id} dir="ltr" type="text" value={password} autoComplete="new-password" spellCheck={false}
+              autoCapitalize="none" aria-labelledby={`${id}-label`} aria-describedby={`${id}-hint`} onChange={(e) => setPassword(e.target.value)} />
+            <small id={`${id}-hint`} className="muted">{t("newPasswordHint")}</small></label>
+          {problem ? <p className="form-error" role="alert">{problem}</p> : null}
+          <button type="submit" className="btn btn-primary" data-mutation disabled={disabled || busy}>
+            {t("savePassword")}
+          </button>
+        </form>
+      ) : null}
+      {saved ? <p className="notice notice-success span-all" role="status">{t("passwordSaved")}</p> : null}
     </>
-  );
-}
-
-/** Admin sign-in is never set up or reset from the app (ADR-0012): the technical owner runs the controlled procedure
- *  on the server with two named people. Every admin sees its last use on the person's row, so it is never silent. */
-function AdminAccess({ person }: { person: Person }) {
-  const { t, lang } = useT();
-  const record = person.admin_access;
-  const when = record ? new Date(record.at).toLocaleString(lang === "ar" ? "ar-SA-u-nu-latn" : "en-GB",
-    { dateStyle: "short", timeStyle: "short" }) : "";
-  return (
-    <p className="muted span-all admin-access" data-testid={`admin-access-${person.id}`}>
-      <Icon name="shield" size={16} />{" "}
-      {record ? (
-        <>
-          {t("adminAccessLast")}: <Id>{when}</Id>
-          {record.first_admin ? <> · {t("adminAccessFirst")}</> : (
-            <> · {t("adminAccessRequested")} <bdi>{record.requested_by ?? "—"}</bdi>
-              {" · "}{t("adminAccessApproved")} <bdi>{record.approved_by ?? "—"}</bdi></>
-          )}
-          {record.reason ? <> · <bdi>{record.reason}</bdi></> : null}
-        </>
-      ) : t("adminAccessNote")}
-    </p>
   );
 }
 
@@ -192,10 +179,9 @@ function SimpleCommand({ label, disabled, send, onDone, primary }: { label: stri
 export function People({ me, rows, eventId, disabled, onChanged }: { me: Me; rows: Person[]; eventId?: number;
   disabled: boolean; onChanged: () => void }) {
   const { t } = useT();
-  const [justAdded, setJustAdded] = useState<number | null>(null);
   return (
     <>
-      <AddPerson eventId={eventId} disabled={disabled} onDone={(id) => { setJustAdded(id); onChanged(); }} />
+      <AddPerson eventId={eventId} disabled={disabled} onDone={() => onChanged()} />
       <section className="card" aria-labelledby="people-h">
         <h2 id="people-h"><Icon name="users" /> {t("people")}</h2>
         {rows.length === 0 ? <Empty text={t("staffEmpty")} /> : null}
@@ -210,24 +196,18 @@ export function People({ me, rows, eventId, disabled, onChanged }: { me: Me; row
                   label={p.enabled ? t(`role_${p.role}` as StringKey) : t("disabled")} />
                 <span className="row-meta"><Id>{p.phone_masked}</Id></span>
                 {p.enabled ? (
-                  <StatusPill tone={p.can_sign_in ? "success" : p.setup_pending ? "warning" : "neutral"}
-                    icon={p.can_sign_in ? "check" : "key"}
-                    label={p.can_sign_in ? t("canSignIn") : p.setup_pending ? t("setupPending") : t("notSetUp")} />
+                  <StatusPill tone={p.can_sign_in ? "success" : "neutral"} icon={p.can_sign_in ? "check" : "key"}
+                    label={p.can_sign_in ? t("canSignIn") : t("notSetUp")} />
                 ) : null}
                 {eventId && onTeam ? <StatusPill tone="info" icon="users" label={t("onTeam")} /> : null}
-                {p.role === "ADMIN" && p.enabled ? (
-                  <StatusPill tone={p.mfa_locked ? "danger" : p.mfa_enrolled ? "success" : "warning"} icon="shield"
-                    label={p.mfa_locked ? t("mfaLockedLabel") : p.mfa_enrolled ? t("mfaOn") : t("mfaOff")} />
+                {self && p.enabled ? (
+                  <div className="row-actions"><SetPassword person={p} disabled={disabled} /></div>
                 ) : null}
-                {p.role === "ADMIN" ? <AdminAccess person={p} /> : null}
                 {!self ? (
                   <div className="row-actions">
                     {p.enabled ? (
                       <>
-                        {p.role !== "ADMIN" ? (
-                          <SetupCode key={`${p.id}-${justAdded === p.id}`} person={p} disabled={disabled}
-                            autoOpen={justAdded === p.id || !p.can_sign_in} />
-                        ) : null}
+                        <SetPassword person={p} disabled={disabled} />
                         {eventId ? (
                           <SimpleCommand label={onTeam ? t("takeOffTeam") : t("putOnTeam")} disabled={disabled}
                             send={(key) => api.setTeam(p.id, eventId, !onTeam, key)} onDone={onChanged} />

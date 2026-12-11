@@ -128,15 +128,13 @@ the staff app's `https://<host>/*` and to the Maps JavaScript API. It is a separ
    python manage.py bootstrap_site --org "…" --venue "…" --hooks 300 --zone "A:المنطقة أ:Zone A" \
        --admin-name "…" --admin-phone +9665XXXXXXXX --operator "your name" --dry-run
    python manage.py bootstrap_site …same options without --dry-run…
-   python manage.py admin_access +9665XXXXXXXX --first-admin --reason "first installation, identity checked" \
-       --operator "your name"
+   python manage.py changepassword +9665XXXXXXXX
    ```
-   `bootstrap_site` creates no credential and refuses once an organisation exists. `admin_access` prints a one-time
-   setup code and the second-factor link, once, in the interactive terminal only
-   ([runbooks/admin-access.md](runbooks/admin-access.md)).
-7. The admin signs in (setup code, own password, authenticator app), sets the venue's map centre, adds zones if
-   needed, adds supervisors and valets from **Team** (each gets a one-time setup code in person), and opens the first
-   operation. The opening check lists anything missing (worker, WhatsApp, zones, key hooks).
+   `bootstrap_site` creates no credential and refuses once an organisation exists. `changepassword` (Django's own)
+   asks for the admin's password twice, unseen; 12+ characters ([runbooks/admin-access.md](runbooks/admin-access.md)).
+7. The admin signs in (mobile number and password; no second factor, ADR-0018), sets the venue's map centre, adds
+   zones if needed, adds supervisors and valets from **Team** with the password they give each person in person, and
+   opens the first operation. The opening check lists anything missing (worker, WhatsApp, zones, key hooks).
 8. Smoke test (read-only) on the exact release:
    ```
    scripts/smoke-deployed.sh https://<host> --release <git sha> --whatsapp configured
@@ -145,7 +143,7 @@ the staff app's `https://<host>/*` and to the Maps JavaScript API. It is a separ
 
 Production starts with **no demo data**: `seed_demo` and `demo_totp` refuse outside local/test, and nothing else
 creates demo records. If a database ever came from a local dump, `deploy_check` fails; `manage.py demo_data` lists
-the demo organisation and any account that still accepts a published demo password or second factor, and
+the demo organisation and any account that still accepts a published demo password, and
 `--disable-sign-ins --operator "…"` stops them at once. It never deletes (the audit trail is append-only): start
 from a fresh database instead.
 
@@ -192,7 +190,7 @@ Every item is **BLOCKED** until done and observed.
       customer templates approved in Arabic and English, test handsets; for production: business verification,
       production number, display name, payment method.
 - [ ] Google: billing approved with a ceiling, key restricted, Map ID (optional).
-- [ ] First organisation and admin (§8.6); admin second factor enrolled.
+- [ ] First organisation and admin (§8.6); admin password set with `changepassword`.
 - [ ] Real WhatsApp journey on the test handsets (onboarding A9); provider-level restore rehearsal; load test against
       the declared targets (docs/06); rollback rehearsal.
 - [ ] `scripts/smoke-deployed.sh` → `SMOKE PASS` on the exact production release.

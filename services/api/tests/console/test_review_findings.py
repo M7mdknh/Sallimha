@@ -97,7 +97,8 @@ def test_venue_and_carryover_lists_do_not_query_per_row(ops):
 def test_a_valet_added_in_staff_can_be_put_on_tonights_team_from_the_live_view(world):
     """R18: new staff were never offered for an event (only already-assigned people could start a shift)."""
     sup, mgr = login_as(world.supervisor), login_as(world.manager)
-    created = mgr.post("/api/staff", {"full_name": "New Valet", "phone": "+966551239988", "role": "VALET"},
+    created = mgr.post("/api/staff", {"full_name": "New Valet", "phone": "+966551239988", "role": "VALET",
+                                      "password": "river-stone-91"},
                        format="json", HTTP_IDEMPOTENCY_KEY=uuid.uuid4().hex).json()["id"]
     snapshot = sup.get(f"/api/events/{world.event.id}/live").json()
     assert created in [p["staff_id"] for p in snapshot["addable"]]

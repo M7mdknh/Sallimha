@@ -1,15 +1,14 @@
-"""Three roles and onboarding without shared credentials (ADR-0011)."""
+"""Three roles, and onboarding with an admin-given password (ADR-0011, ADR-0018)."""
 
 import importlib
 import uuid
 
 import pytest
-from django.contrib.auth import get_user_model
 from django.test import Client
 
 from core.errors import DomainError
 from core.models import AuditEvent
-from ops.models import AccountSetup, Role, Staff
+from ops.models import Role, Staff
 from ops.services import staffdir
 from tests.console.conftest import login_as
 from tests.factories import make_staff
@@ -21,15 +20,10 @@ def post(client, url, data=None):
     return client.post(url, data or {}, format="json", HTTP_IDEMPOTENCY_KEY=uuid.uuid4().hex)
 
 
-def sign_in(username, password, otp=None):
+def sign_in(username, password):
     client = Client(enforce_csrf_checks=False)
-    body = {"username": username, "password": password, **({"otp": otp} if otp else {})}
+    body = {"username": username, "password": password}
     return client, client.post("/api/auth/login", body, content_type="application/json")
-
-
-def setup(username, code, password):
-    return Client().post("/api/auth/setup", {"username": username, "code": code, "password": password},
-                         content_type="application/json")
 
 
 # --- role consolidation ----------------------------------------------------------------------------------
@@ -86,7 +80,7 @@ def test_supervisor_cannot_manage_people_or_approve(world):
     assert post(sup, "/api/staff", {"full_name": "X", "phone": "+966551110002", "role": "VALET"}).status_code == 403
     assert post(sup, f"/api/staff/{valet.id}/deactivate", {"reason": "x"}).status_code == 403
     assert post(sup, f"/api/staff/{valet.id}/role", {"role": "SUPERVISOR"}).status_code == 403
-    assert sup.post(f"/api/staff/{valet.id}/setup-code").status_code == 403
+    assert post(sup, f"/api/staff/{valet.id}/password", {"password": "river-stone-91"}).status_code == 403
     assert post(sup, f"/api/staff/{valet.id}/team",
                 {"event_id": world.event.id, "member": False}).status_code == 403
     assert post(sup, "/api/outages/whatsapp/declare", {"reason": "x"}).status_code == 403
@@ -116,15 +110,14 @@ def test_admin_manages_everyone_but_themselves(world):
         staffdir.change_role(world.supervisor.__class__.objects.get(pk=world.valets[0].pk), admin, Role.VALET)
 
 
-def test_promotion_to_admin_needs_a_second_factor_before_sign_in(world):
-    target = staffdir.create_staff(world.admin, "Lead", "+966551110003", Role.SUPERVISOR)
-    code = staffdir.issue_setup_code(world.admin, target)
-    assert setup("+966551110003", code, PASSWORD).status_code == 200
-    _client, ok = sign_in("0551110003", PASSWORD)
+def test_promotion_to_admin_signs_them_out_and_the_same_password_signs_them_in(world):
+    target = staffdir.create_staff(world.admin, "Lead", "+966551110003", Role.SUPERVISOR, password=PASSWORD)
+    client, ok = sign_in("0551110003", PASSWORD)
     assert ok.json()["role"] == "SUPERVISOR"
     staffdir.change_role(world.admin, target, Role.ADMIN)
-    _client, refused = sign_in("0551110003", PASSWORD)
-    assert refused.status_code == 400 and refused.json()["code"] == "mfa_enrolment_required"
+    assert client.get("/api/auth/me").status_code == 403  # the old session ended with the new privileges
+    _client, again = sign_in("0551110003", PASSWORD)
+    assert again.status_code == 200 and again.json() == {"ok": True, "role": "ADMIN"}  # no second factor
 
 
 def test_a_valet_with_a_car_cannot_be_made_a_supervisor(world):
@@ -140,95 +133,58 @@ def test_a_valet_with_a_car_cannot_be_made_a_supervisor(world):
 
 # --- onboarding ------------------------------------------------------------------------------------------
 
-def test_admin_adds_a_valet_who_sets_their_own_password_and_reaches_only_the_valet_app(world):
+def test_admin_adds_a_valet_with_a_password_who_reaches_only_the_valet_app(world):
     admin = login_as(world.admin)
     created = post(admin, "/api/staff", {"full_name": "نواف", "phone": "0551110010", "role": "VALET",
-                                         "event_id": world.event.id})
+                                         "password": "stone-91x", "event_id": world.event.id})
     assert created.status_code == 200, created.content
     staff = Staff.objects.get(pk=created.json()["id"])
-    assert staff.user.has_usable_password() is False  # nobody, including the admin, knows a password
     assert world.event.assignments.filter(staff=staff).exists()
     row = next(r for r in admin.get("/api/staff").json() if r["id"] == staff.id)
-    assert (row["can_sign_in"], row["setup_pending"], row["event_ids"]) == (False, False, [world.event.id])
+    assert (row["can_sign_in"], row["event_ids"]) == (True, [world.event.id])
+    assert "stone-91x" not in str(list(AuditEvent.objects.values_list("summary", flat=True)))
 
-    issued = admin.post(f"/api/staff/{staff.id}/setup-code")
-    assert issued.status_code == 200
-    code = issued.json()["setup_code"]
-    assert issued.json()["sign_in_name"] == "+966551110010" and len(code) == 8
-    assert not AccountSetup.objects.filter(code_hash=code).exists()  # only a keyed hash is stored
-    assert code not in str(list(AuditEvent.objects.values_list("summary", flat=True)))
-
-    assert setup("0551110010", code, "short").json()["code"] == "weak_password"
-    assert setup("0551110010", code, "stone-91x").status_code == 200  # valets: 8 characters or more
-    assert setup("0551110010", code, "another-pass-22").json()["code"] == "setup_invalid"  # single use
-
-    client, signed_in = sign_in("055 111 0010", "stone-91x")
+    client, signed_in = sign_in("055 111 0010", "stone-91x")  # the mobile number, however it is typed
     assert signed_in.status_code == 200 and signed_in.json() == {"ok": True, "role": "VALET"}
     assert client.get("/api/auth/me").json()["role"] == "VALET"
     assert client.get("/api/valet/work").status_code == 200
     assert client.get("/api/events/").status_code == 403
 
 
-def test_wrong_setup_codes_are_counted_and_the_code_locks(world):
-    person = staffdir.create_staff(world.admin, "Sami", "+966551110011", Role.VALET)
-    code = staffdir.issue_setup_code(world.admin, person)
-    wrong = "00000000" if code != "00000000" else "11111111"
-    for _ in range(staffdir.MAX_SETUP_ATTEMPTS):
-        with pytest.raises(DomainError, match="setup_invalid"):
-            staffdir.complete_setup("+966551110011", wrong, "river-stone-91")
-    with pytest.raises(DomainError, match="setup_invalid"):
-        staffdir.complete_setup("+966551110011", code, "river-stone-91")  # locked even for the right code
-    assert AuditEvent.objects.filter(action="auth.setup_locked", entity_id=person.id).exists()
-    fresh = staffdir.issue_setup_code(world.admin, person)  # the admin issues a new one
-    assert staffdir.complete_setup("+966551110011", fresh, "river-stone-91").id == person.id
-
-
-def test_expired_or_replaced_codes_do_not_work(world):
-    from datetime import timedelta
-
-    from django.utils import timezone
-
-    person = staffdir.create_staff(world.admin, "Huda", "+966551110012", Role.SUPERVISOR)
-    first = staffdir.issue_setup_code(world.admin, person)
-    second = staffdir.issue_setup_code(world.admin, person)
-    with pytest.raises(DomainError, match="setup_invalid"):
-        staffdir.complete_setup("+966551110012", first, PASSWORD)
-    with pytest.raises(DomainError, match="setup_invalid"):
-        staffdir.complete_setup("+966551110012", second, PASSWORD, now=timezone.now() + timedelta(hours=73))
+def test_password_rules_by_role(world):
     with pytest.raises(DomainError, match="weak_password"):
-        staffdir.complete_setup("+966551110012", second, "stone-91x")  # supervisors keep the 12-character rule
-    assert staffdir.complete_setup("+966551110012", second, PASSWORD).id == person.id
+        staffdir.create_staff(world.admin, "Short", "+966551110011", Role.VALET, password="short")
+    assert staffdir.create_staff(world.admin, "Sami", "+966551110012", Role.VALET, password="stone-91x")
+    with pytest.raises(DomainError, match="weak_password"):  # supervisors and admins keep the 12-character rule
+        staffdir.create_staff(world.admin, "Huda", "+966551110013", Role.SUPERVISOR, password="stone-91x")
+    assert staffdir.create_staff(world.admin, "Huda", "+966551110013", Role.SUPERVISOR, password=PASSWORD)
 
 
-def test_setup_code_is_the_password_reset_and_signs_other_sessions_out(world):
-    person = staffdir.create_staff(world.admin, "Rana", "+966551110013", Role.SUPERVISOR)
-    staffdir.complete_setup("+966551110013", staffdir.issue_setup_code(world.admin, person), PASSWORD)
-    client, _ = sign_in("+966551110013", PASSWORD)
+def test_a_new_password_signs_the_person_out_everywhere(world):
+    person = staffdir.create_staff(world.admin, "Rana", "+966551110014", Role.SUPERVISOR, password=PASSWORD)
+    client, _ = sign_in("+966551110014", PASSWORD)
     assert client.get("/api/auth/me").status_code == 200
-    staffdir.complete_setup("+966551110013", staffdir.issue_setup_code(world.admin, person), "new-harbour-lantern-77")
-    assert client.get("/api/auth/me").status_code == 403  # the old session ended with the reset
-    assert sign_in("+966551110013", PASSWORD)[1].status_code == 400
-    assert sign_in("+966551110013", "new-harbour-lantern-77")[1].status_code == 200
+    staffdir.set_password(world.admin, person, "new-harbour-lantern-77")
+    assert client.get("/api/auth/me").status_code == 403
+    assert sign_in("+966551110014", PASSWORD)[1].status_code == 400
+    assert sign_in("+966551110014", "new-harbour-lantern-77")[1].status_code == 200
 
 
-def test_existing_valet_without_an_account_gets_one_when_a_code_is_issued(world):
+def test_existing_valet_without_an_account_gets_one_with_their_password(world):
     valet = world.valets[0]
     assert valet.user_id is None
-    code = staffdir.issue_setup_code(world.admin, valet)
+    staffdir.set_password(world.admin, valet, "river-stone-91")
     valet.refresh_from_db()
-    assert valet.user.username == valet.phone_e164 and not valet.user.has_usable_password()
-    staffdir.complete_setup(valet.phone_e164, code, "river-stone-91")
+    assert valet.user.username == valet.phone_e164
     assert sign_in(valet.phone_e164, "river-stone-91")[1].json()["role"] == "VALET"
 
 
-def test_deactivated_person_cannot_finish_setup_or_sign_in(world):
-    person = staffdir.create_staff(world.admin, "Omar", "+966551110014", Role.VALET)
-    code = staffdir.issue_setup_code(world.admin, person)
+def test_deactivated_person_cannot_sign_in_or_be_given_a_password(world):
+    person = staffdir.create_staff(world.admin, "Omar", "+966551110015", Role.VALET, password="river-stone-91")
     staffdir.deactivate(world.admin, person, "left the team")
-    with pytest.raises(DomainError, match="setup_invalid"):
-        staffdir.complete_setup("+966551110014", code, "river-stone-91")
+    assert sign_in("+966551110015", "river-stone-91")[1].status_code == 400
     with pytest.raises(DomainError, match="staff_disabled"):
-        staffdir.issue_setup_code(world.admin, person)
+        staffdir.set_password(world.admin, person, "river-stone-92")
 
 
 def test_assignment_gives_and_removes_a_supervisors_scope(world):
@@ -252,12 +208,3 @@ def test_nobody_is_taken_off_a_team_during_their_shift(world):
     open_shift(world.event, world.valets[0], world.supervisor)
     with pytest.raises(DomainError, match="shift_open"):
         staffdir.set_assignment(world.admin, world.valets[0], world.event, False)
-
-
-def test_create_staff_no_longer_accepts_a_password(world):
-    admin = login_as(world.admin)
-    response = post(admin, "/api/staff", {"full_name": "Sara", "phone": "+966551110015", "role": "SUPERVISOR",
-                                          "password": "an-admin-chosen-password-1"})
-    assert response.status_code == 200
-    user = get_user_model().objects.get(username="+966551110015")
-    assert not user.has_usable_password() and not user.check_password("an-admin-chosen-password-1")

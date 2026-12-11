@@ -1,6 +1,8 @@
 # ADR-0012 — Controlled admin access and an explicit offer acknowledgement
 
 - Status: **Accepted 2026-11-17** (user review of the ADR-0011 build, before staging).
+- Superseded in part by ADR-0018 (2026-12-11): password-only sign-in, passwords set by an admin; no setup codes,
+  no second factor, no controlled admin-access procedure.
 - Amends: ADR-0011 decision 3 (when an offer's window starts) and decisions 4 and 6 (who issues an admin's
   credentials). Everything else in ADR-0011 stands.
 

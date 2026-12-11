@@ -119,7 +119,6 @@ const valetTask = (taskId: number, action: string, key: string, body: unknown = 
 
 export const api = {
   login: (body: Schemas["LoginRequestRequest"]) => call<LoginResult>("POST", "/api/auth/login", body),
-  setup: (body: Schemas["SetupRequestRequest"]) => call<LoginResult>("POST", "/api/auth/setup", body),
   // --- valet app: every command needs a key, so a double tap or a retry never repeats an action ---
   valet: {
     work: () => call<ValetWork>("GET", "/api/valet/work"),
@@ -156,9 +155,10 @@ export const api = {
       call<Schemas["TicketStateResponse"]>("POST", `/api/valet/tasks/${taskId}/moved`, body, key),
   },
   dashboard: (eventId?: number) => call<Dashboard>("GET", `/api/dashboard${eventId ? `?event=${eventId}` : ""}`),
-  // Not replay-stored on the server: the number and the setup code are shown once and kept nowhere else.
+  // Not replay-stored on the server: the customer's number and a new password are never kept in a stored reply.
   contactCustomer: (ticketId: number) => call<Schemas["ContactResponse"]>("POST", `/api/tickets/${ticketId}/contact`),
-  issueSetupCode: (staffId: number) => call<Schemas["SetupCodeResponse"]>("POST", `/api/staff/${staffId}/setup-code`),
+  setPassword: (staffId: number, password: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/staff/${staffId}/password`, { password }),
   setTeam: (staffId: number, eventId: number, member: boolean, key: string) =>
     call<Schemas["IdResponse"]>("POST", `/api/staff/${staffId}/team`, { event_id: eventId, member }, key),
   assistShift: (shiftId: number, on: boolean, reason: string, key: string) =>

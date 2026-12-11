@@ -45,13 +45,11 @@ class CsrfResponse(serializers.Serializer):
 class LoginRequest(serializers.Serializer):
     username = serializers.CharField(max_length=150)
     password = serializers.CharField(max_length=512, trim_whitespace=False)
-    otp = serializers.CharField(max_length=10, required=False, allow_blank=True)
 
 
 class LoginResponse(serializers.Serializer):
     ok = serializers.BooleanField()
     role = serializers.ChoiceField(choices=ROLES, required=False)
-    mfa_required = serializers.BooleanField(required=False)
 
 
 class MeResponse(serializers.Serializer):
@@ -508,16 +506,6 @@ class ResolveRequest(serializers.Serializer):
     outcome = serializers.CharField(max_length=2000)
 
 
-class AdminAccessRecord(serializers.Serializer):
-    """The last time an admin's sign-in was set up or recovered by the controlled procedure, from the server."""
-
-    at = serializers.DateTimeField()
-    requested_by = serializers.CharField(allow_null=True)
-    approved_by = serializers.CharField(allow_null=True)
-    first_admin = serializers.BooleanField()
-    reason = serializers.CharField(allow_blank=True)
-
-
 class StaffRow(serializers.Serializer):
     id = serializers.IntegerField()
     full_name = serializers.CharField()
@@ -525,20 +513,18 @@ class StaffRow(serializers.Serializer):
     role = serializers.ChoiceField(choices=ROLES)
     enabled = serializers.BooleanField()
     username = serializers.CharField(allow_null=True)
-    mfa_enrolled = serializers.BooleanField()
-    mfa_locked = serializers.BooleanField()
-    can_sign_in = serializers.BooleanField(help_text="The person has set their own password")
-    setup_pending = serializers.BooleanField(help_text="A one-time setup code is waiting to be used")
+    can_sign_in = serializers.BooleanField(help_text="A password has been set")
     event_ids = serializers.ListField(child=serializers.IntegerField(), help_text="Operations they are on")
-    admin_access = AdminAccessRecord(allow_null=True, help_text="Admins: the last controlled access (ADR-0012)")
 
 
 class CreateStaffRequest(serializers.Serializer):
-    """No password: the person sets their own with a one-time setup code (ADR-0011)."""
+    """The admin gives the person this password in person (ADR-0018)."""
 
     full_name = serializers.CharField(max_length=120)
     phone = serializers.CharField(max_length=40)
     role = serializers.ChoiceField(choices=ROLES)
+    password = serializers.CharField(max_length=512, trim_whitespace=False,
+                                     help_text="Valets 8+ characters; supervisors and admins 12+")
     username = serializers.CharField(max_length=150, required=False, allow_blank=True,
                                      help_text="Sign-in name; the mobile number when left empty")
     event_id = serializers.IntegerField(required=False, allow_null=True, help_text="Also put them on this team")
@@ -823,16 +809,9 @@ TASK_TYPES = ["INTAKE", "RETRIEVAL", "RELOCATION"]
 VALET_STEPS = ["photos", "start_parking", "park", "offer", "custody_ack", "bring", "deliver", "move"]
 
 
-class SetupRequest(serializers.Serializer):
-    username = serializers.CharField(max_length=150, help_text="Mobile number or username")
-    code = serializers.CharField(max_length=20, help_text="One-time setup code issued by an admin")
-    password = serializers.CharField(max_length=512, trim_whitespace=False)
-
-
-class SetupCodeResponse(serializers.Serializer):
-    setup_code = serializers.CharField(help_text="Shown once; only its hash is stored")
-    sign_in_name = serializers.CharField()
-    expires_at = serializers.DateTimeField()
+class PasswordRequest(serializers.Serializer):
+    password = serializers.CharField(max_length=512, trim_whitespace=False,
+                                     help_text="Valets 8+ characters; supervisors and admins 12+")
 
 
 class TeamMembershipRequest(serializers.Serializer):

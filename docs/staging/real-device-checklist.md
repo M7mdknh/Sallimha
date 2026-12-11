@@ -67,10 +67,10 @@ Write the device model, OS and browser version next to every line, and record ea
      missing (typed instead), how long picking takes, and whether the list stays readable with the keyboard open.
 
 ## Sign-in on real devices
-19. A new valet sets their password with a setup code on their own phone, then signs in with the mobile number typed
-    the local way (05…).
-20. An admin's sign-in goes through the controlled procedure (runbooks/admin-access.md): the second-factor link is
-    scanned into an authenticator app on that admin's phone, and sign-in succeeds.
+19. An admin adds a valet with a password. The valet signs in on their own phone with the mobile number typed the
+    local way (05…) and that password.
+20. The admin changes that valet's password from **Team**: the valet's phone is signed out, and only the new password
+    works (ADR-0018).
 
 **Exit:** every line PASS, or a FAIL with an owner and a decision before go-live. Record the results in
 docs/evidence/ with the date, the devices and the build.

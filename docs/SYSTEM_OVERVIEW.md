@@ -11,7 +11,7 @@ WhatsApp or five roles, ADR-0011 takes precedence.
 | **Customer** | WhatsApp only: receives a ticket, taps "Request my car", gets status updates and a "car ready" message naming the ticket, rates the service, can write for help | An app, an account, a QR code |
 | **Valet** | The staff app on a phone: My work (current task) and Register car | WhatsApp for work; any supervisor or admin screen |
 | **Supervisor** | The staff app on a phone or tablet: Operations and Team | Routine dispatch (valets take waiting requests from the open list; a supervisor only hands over a request nobody took); admin screens |
-| **Admin** | Everything a supervisor has, plus Dashboard and Settings; second factor required | — |
+| **Admin** | Everything a supervisor has, plus Dashboard and Settings, and sets everyone's passwords | — |
 
 ```mermaid
 flowchart TB
@@ -38,13 +38,13 @@ Navigation is by role; the server re-checks every permission, so an out-of-role 
 ### Supervisor and admin
 | Screen (route) | Who | What it is for |
 |---|---|---|
-| **Sign in** `/login` | Everyone | Mobile number (or username) and password; admins also a 6-digit code. **First time / forgot password**: the one-time setup code from an admin becomes the person's own password |
+| **Sign in** `/login` | Everyone | Mobile number (or username) and password, for every role (ADR-0018). An admin gives each person their password |
 | **Operations** `/operations` → `/events/:id` | Supervisor, admin | Opens the active operation. Search at the top; problems first (alerts, customer help, failed customer messages); one queue of active requests ordered by the longest wait — elapsed time with *late* in words, ticket and plate, stage, valet, place and hook — with waiting / on the way / ready filters; team availability in the header; counts in one line; the opening check only when something needs attention. Tablet: the car opens beside the list; phone: stacked |
 | **Ticket detail** `/events/:id/tickets/:tid` | Supervisor, admin | Beside the lists on tablets, full screen on phones. Facts, status, holds, incidents, the customer's stored messages, **Contact customer**, **one primary action** and the rest under **More actions** |
 | **Incidents** `/events/:id/incidents` | Supervisor (resolve: admin) | Incident list and detail with notes |
 | **Carryover** `/carryover` | Admin | Cars and keys kept past their operation; approve and release |
 | **Outages** `/outages` | Supervisor reports; admin declares/ends; admin records past outages | Customer WhatsApp outage status, whole-system outage windows and reconciliation |
-| **Team** `/team` | Supervisor, admin | Tonight's shifts (start/end, available/busy/break, tasks done), **device not working** and **register a car for that valet**. Admins also: add people, one-time setup codes for valets and supervisors, team membership, roles, deactivate/reactivate; an admin's row shows the last controlled admin access (set up on the server, never in the app — ADR-0012) |
+| **Team** `/team` | Supervisor, admin | Tonight's shifts (start/end, available/busy/break, tasks done), **device not working** and **register a car for that valet**. Admins also: add people with a password, change anyone's password, team membership, roles, deactivate/reactivate (ADR-0018) |
 | **Dashboard** `/dashboard` | Admin | The selected operation and its period; one band of four counts (parked, waiting with the oldest wait, delivered, request-to-ready median with its definition); activity by hour from recorded times (empty state until two hours exist); unresolved problems; team availability and workload; **Add staff**; link to the full report and exports |
 | **Settings** `/settings…` | Admin | Operation and venue; timings and wording; retention. **Advanced**: message delivery (dead letters, replay), WhatsApp status, simulator (development builds only) |
 
@@ -133,25 +133,25 @@ ASSISTED_FALLBACK. Message delivery (customer messages only) is tracked separate
 | App | Responsibility | Key modules |
 |---|---|---|
 | `core` | Cross-cutting | `audit` (append-only, DB trigger), `crypto` (Fernet field encryption, keyed hashes, key rotation), `idempotency`, `locks`, `worker`, `middleware` (503 on DB outage), `context.staff_channel`, health, `deploy_check`, `rotate_keys` |
-| `ops` | The operation | Models incl. account setup codes and customer messages. Services: `intake` (incl. `register_with_guest`, `park`), `dispatch` (incl. `offer_seen` for the app's acknowledgement, `accept_offer`, `decline_offer`), `handover` (incl. `mark_ready_by`, `deliver`), `custody`, `retrieval`, `relocation` (incl. `accept_move`), `holds`, `incidents`, `carryover`, `outage`, `shifts` (incl. `set_assisted`), `staffdir` (setup codes, assignments, `grant_admin_access`), `contact`, `reports` (incl. `dashboard`), `config`, `retention`, `opening`, `media`, `tokens`, `localtime` |
+| `ops` | The operation | Models incl. account setup codes and customer messages. Services: `intake` (incl. `register_with_guest`, `park`), `dispatch` (incl. `offer_seen` for the app's acknowledgement, `accept_offer`, `decline_offer`), `handover` (incl. `mark_ready_by`, `deliver`), `custody`, `retrieval`, `relocation` (incl. `accept_move`), `holds`, `incidents`, `carryover`, `outage`, `shifts` (incl. `set_assisted`), `staffdir` (passwords, assignments, roles), `contact`, `reports` (incl. `dashboard`), `config`, `retention`, `opening`, `media`, `tokens`, `localtime` |
 | `messaging` | Customer WhatsApp | Signed `webhook` → `inbound` inbox → `flows.guest` (request, rating, help) → `outbox` (retries, dead letters, relevance check) → `transport` (Cloud API or the simulator). The valet conversation (`flows.valet*`) is retired behind `STAFF_CHANNEL=whatsapp` |
-| `console` | Staff app API | `views_valet` + `valet` (the valet's work read model), console views for every screen above, serializers that define the API contract (`contracts/openapi.yaml`), permissions (`IsValet`, `IsConsoleStaff`), second factor, sign-in and setup throttling |
+| `console` | Staff app API | `views_valet` + `valet` (the valet's work read model), console views for every screen above, serializers that define the API contract (`contracts/openapi.yaml`), permissions (`IsValet`, `IsConsoleStaff`), sign-in throttling |
 
 Worker loop (one process, PostgreSQL-backed): inbox → expire offers → expire move offers → dispatch → alerts → send
 outbox, plus a heartbeat Operations shows.
 
 ## 6. Data and security essentials
 - PostgreSQL is the source of truth; constraints enforce one open request per ticket, one live car and one live registration per valet,
-  one open shift per person, one key per hook, one live setup code per person, append-only audit.
+  one open shift per person, one key per hook, append-only audit.
 - Three roles: VALET, SUPERVISOR, ADMIN. MANAGER and SUPER_ADMIN were migrated to ADMIN with an audit record each.
   The framework superuser flag is not used by the product.
-- Customer phones and second-factor secrets are encrypted; lookups use keyed hashes. Valets see masked numbers only;
+- Customer phones are encrypted; lookups use keyed hashes. Valets see masked numbers only;
   supervisors and admins open a full number on request (audited); the number export is admin-only.
-- Nobody is given a password: one-time setup codes are stored as keyed hashes, expire after 72 hours, allow five
-  attempts and are revoked by a new code or deactivation. Completing setup signs out every other session.
+- Passwords are set by an admin (ADR-0018): valets 8+ characters, supervisors and admins 12+, common passwords
+  refused, never logged or audited. A new password signs out every session of that person.
 - Photos live in private storage (local disk in the demo, a private S3-compatible bucket on staging) and are
   streamed only through an authorised view.
-- Sessions, CSRF, idempotency keys on every command, second factor for admins, sign-in throttling, scope checks on
+- Sessions, CSRF, idempotency keys on every command, sign-in throttling, scope checks on
   every object (valets reach their own shift, jobs and tickets, plus their operation's open list: plate, description,
   place, key hook and wait, never the customer's number).
 

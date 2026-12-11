@@ -1,6 +1,6 @@
 """Seed a synthetic local demo (never real people or guest data). Local/test environments only.
 
-Three roles (ADR-0011): one admin (second factor: `manage.py demo_totp admin`), one supervisor and three valets.
+Three roles (ADR-0011): one admin, one supervisor and three valets.
 Valets sign in with their mobile number. Every account here is synthetic and its password is in DEMO_PASSWORDS;
 real people set their own password with a one-time setup code instead.
 """
@@ -13,7 +13,7 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from core.crypto import encrypt_text, keyed_hash
+from core.crypto import keyed_hash
 from ops.models import (
     Event,
     EventAssignment,
@@ -28,9 +28,6 @@ from ops.models import (
 
 # Markers that `ops/services/demo_data.py` uses to find demo records in a real database; keep them in step.
 DEMO_ORG_NAME = "Sallimha demo (synthetic)"
-# Synthetic TOTP secret for the local demo only (admins must use a second factor).
-# `manage.py demo_totp admin` prints the current code. Never use this outside local/test.
-DEMO_TOTP_SECRETS = {"admin": "SALLIMHADEMOADMINXX23456"}
 VALETS = [("ماجد (تجريبي)", "+966550000101"), ("سارة (تجريبي)", "+966550000102"),
           ("فهد (تجريبي)", "+966550000103")]
 DEMO_PASSWORDS = {"admin": "sallimha-demo-admin", "supervisor": "sallimha-demo-supervisor",
@@ -78,8 +75,7 @@ class Command(BaseCommand):
             user = users.objects.create_user(username=username, password=DEMO_PASSWORDS[username])
             people[username] = Staff.objects.create(
                 org=org, full_name=name, phone_e164=phone, phone_hash=keyed_hash(phone, "phone"), role=role,
-                user=user, mfa_secret_enc=encrypt_text(DEMO_TOTP_SECRETS[username]) if username in DEMO_TOTP_SECRETS
-                else "")
+                user=user)
         supervisor = people["supervisor"]
         EventAssignment.objects.create(event=event, staff=supervisor, assigned_by=people["admin"])
         for name, phone in VALETS:
