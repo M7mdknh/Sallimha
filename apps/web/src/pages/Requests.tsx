@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 
 import { api, isAdmin, type Me, type Schemas } from "../api/client";
 import { Icon } from "../components/Icon";
+import { MapPicker, type Pin } from "../components/MapPicker";
 import { Empty, Id, PageData, StaleBanner, StatusPill } from "../components/States";
 import { navigate } from "../router";
 import { useT, type StringKey } from "../strings";
@@ -253,6 +254,8 @@ function Convert({ b, places, onDone }: { b: Schemas["BookingRow"]; places: Sche
   const { t } = useT();
   const [form, setForm] = useState({ name: `${b.contact_name} – ${t(`eventType_${b.event_type}` as StringKey)}`,
     starts_at: b.event_date && b.start_time ? `${b.event_date}T${b.start_time}` : "", venue_id: places[0] ? String(places[0].id) : "new", new_place_name: b.place_text, hooks: "100" });
+  // A new place is created where the customer's shared pin is, or wherever the admin puts it on the map.
+  const [pin, setPin] = useState<Pin | null>(b.location ? { lat: b.location.latitude, lng: b.location.longitude } : null);
   const { run, busy, problem, setProblem } = useCommand();
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
   function submit(e: FormEvent) {
@@ -261,8 +264,9 @@ function Convert({ b, places, onDone }: { b: Schemas["BookingRow"]; places: Sche
     if (form.venue_id === "new" && (!form.new_place_name.trim() || !/^\d+$/.test(form.hooks.trim()))) {
       return setProblem(t("error_invalid_input"));
     }
+    if (form.venue_id === "new" && !pin) return setProblem(t("error_place_location_required"));
     const where = form.venue_id === "new"
-      ? { new_place_name: form.new_place_name.trim(), new_place_hooks: Number(form.hooks) }
+      ? { new_place_name: form.new_place_name.trim(), new_place_hooks: Number(form.hooks), new_place_location: pin }
       : { venue_id: Number(form.venue_id) };
     void run((key) => api.convertBooking(b.id, { name: form.name.trim(), starts_at_local: form.starts_at, ...where }, key), onDone);
   }
@@ -283,6 +287,7 @@ function Convert({ b, places, onDone }: { b: Schemas["BookingRow"]; places: Sche
             <input value={form.new_place_name} maxLength={120} onChange={(e) => set("new_place_name", e.target.value)} /></label>
           <label className="field"><span>{t("keyHooks")}</span>
             <input dir="ltr" inputMode="numeric" value={form.hooks} onChange={(e) => set("hooks", e.target.value)} /></label>
+          <div className="span-all"><MapPicker value={pin} onChange={setPin} label={t("placeLocation")} /></div>
         </>
       ) : null}
       {problem ? <p className="form-error span-all" role="alert">{problem}</p> : null}

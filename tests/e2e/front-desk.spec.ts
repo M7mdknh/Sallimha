@@ -95,6 +95,7 @@ test("a booking request filled in on the WhatsApp form, with its location, is tu
   await expect(booking.getByRole("link", { name: "فتح المشروع" })).toBeVisible();
 
   await page.goto("/settings/operation");
+  await page.getByTestId(/^place-link-/).filter({ hasText: `قاعة تجريبية ${n}` }).first().click();
   const project = page.getByTestId(/^event-/).filter({ hasText: `مشروع تجريبي ${n}` });
   await project.getByRole("button", { name: "إغلاق المشروع" }).click();
   await project.getByRole("button", { name: "تأكيد" }).click();

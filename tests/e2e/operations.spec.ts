@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import {
-  cameraPhoto, customerRequests, customerSays, customerThread, device, enterCar, loginAs, loginValet, mainNav, openTicket, PHONE, registerAndPark, takeFromList, taskStep, VALETS,
+  cameraPhoto, customerRequests, customerSays, customerThread, device, enterCar, loginAs, loginValet, mainNav, openProject, openTicket, PHONE, registerAndPark, takeFromList, taskStep, VALETS,
 } from "./helpers";
 
 const API_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../services/api");
@@ -120,6 +120,7 @@ test("a customer's help message reaches the team, and Contact customer opens the
   await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText(/وصلت رسالتك إلى فريق الخدمة/, { timeout: 30_000 });
 
   await mainNav(page).getByRole("link", { name: "التشغيل" }).click();
+  await openProject(page);
   const problem = page.getByTestId("problems").locator(".row", { hasText: "عميل يطلب المساعدة" })
     .filter({ hasText: ticket });
   await expect(problem).toBeVisible({ timeout: 15_000 });
@@ -146,6 +147,7 @@ test("customer WhatsApp down: staff keep working in the app; nothing stale is se
   await expect(valet.page.getByText(/رسائل العملاء متأخرة الآن/)).toBeVisible({ timeout: 30_000 });
 
   await mainNav(page).getByRole("link", { name: "التشغيل" }).click();
+  await openProject(page);
   await expect(page.locator(".outage-banner")).toContainText(/رسائل العملاء لا تصل/, { timeout: 30_000 });
   const panel = await openTicket(page, "OUT 9100");
   await ticketAction(panel, "طلب إحضار بمساعدة المشرف", async (f) => {

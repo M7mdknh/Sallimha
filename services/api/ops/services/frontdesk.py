@@ -324,7 +324,8 @@ def set_booking_status(actor, booking, status: str) -> BookingRequest:
 
 
 def convert_booking(actor, booking, *, name: str, starts_at, venue=None, new_place: dict | None = None) -> Event:
-    """A booking becomes a project in an existing place or in a new one (name and key hooks) (ADR-0019, ADR-0020)."""
+    """A booking becomes a project in an existing place or in a new one (name, key hooks and location; the location
+    defaults to the pin the customer shared, and a new place without one is refused) (ADR-0019, ADR-0020)."""
     from ops.services import events, places
 
     _same_org(actor, booking.org_id, Role.ADMIN)
@@ -335,9 +336,13 @@ def convert_booking(actor, booking, *, name: str, starts_at, venue=None, new_pla
         if venue is None:
             if not new_place:
                 raise DomainError("invalid_input")
+            location = new_place.get("location") or (
+                (booking.latitude, booking.longitude) if booking.latitude is not None else None)
+            if location is None:
+                raise DomainError("place_location_required")
             venue = places.create_place(actor, new_place.get("name", ""), new_place.get("time_zone", "Asia/Riyadh"),
                                         new_place.get("hooks"), new_place.get("pickup_point_ar", ""),
-                                        new_place.get("pickup_point_en", ""))
+                                        new_place.get("pickup_point_en", ""), location=location)
         elif venue.org_id != actor.org_id:
             raise DomainError("forbidden")
         event = events.create_event(actor, venue, name, starts_at)

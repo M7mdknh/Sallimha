@@ -196,6 +196,9 @@ export function Live({ me, eventId, ticketId }: { me: Me; eventId: number; ticke
     <main className={`page live ${ticketId ? "has-panel" : ""}`}>
       <header className="live-head">
         <div>
+          <a className="back-link" href="/operations" onClick={(e) => { e.preventDefault(); navigate("/operations"); }}>
+            {lang === "ar" ? "→" : "←"} {t("allProjects")}
+          </a>
           <h1>{snapshot.event.name}</h1>
           <p className="freshness">
             <span>{snapshot.event.venue}</span>

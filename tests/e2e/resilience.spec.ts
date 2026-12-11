@@ -59,16 +59,15 @@ test("sign-in works on the next tap after the security-cookie request failed onc
   await expect(mainNav(page)).toBeVisible();
 });
 
-test("a venue's map centre cannot be saved with a blank coordinate", async ({ page }) => {
+test("a place cannot be added without its location", async ({ page }) => {
   await loginAs(page, "admin");
   await page.goto("/settings/operation");
-  const centres = page.getByTestId("venue-centres");
-  await centres.locator("summary").click();
-  const row = centres.locator("li.row").first();
-  const save = row.getByRole("button", { name: /^(حفظ|Save)$/ });
-  await expect(save).toBeEnabled(); // the demo venue has a centre
-  await row.getByLabel(/خط العرض|Latitude/).fill("");
-  await expect(save).toBeDisabled(); // a blank field would have been sent as 0
+  await page.getByRole("button", { name: /^(إضافة مكان|Add place)$/ }).click();
+  const form = page.getByTestId("add-place");
+  await form.getByLabel(/^(اسم المكان|Place name)$/).fill("مكان بلا موقع");
+  await form.getByRole("button", { name: /^(التالي|Next)$/ }).click();
+  await expect(form.getByRole("alert")).toContainText(/اختر موقع المكان|Choose the place/);
+  await expect(form.getByLabel(/^(خطافات المفاتيح|Key hooks)$/)).toHaveCount(0); // still on step 1
 });
 
 test("after a lost reply on Send ticket, the next registration starts empty, not with that customer's number", async (

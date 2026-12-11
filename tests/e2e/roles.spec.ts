@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 
 import { PHONE, device, loginAs, loginValet, mainNav, noHorizontalOverflow } from "./helpers";
 
+const DEMO_PLACE = "قاعة العرض التجريبية"; // the synthetic demo's place (seed_demo)
+
 // Three roles (ADR-0011): what each one sees, and what the server refuses whatever the screen shows.
 
 test("a valet has My work and Register car only; console pages and APIs are refused", async ({ browser }, info) => {
@@ -46,7 +48,9 @@ test("an admin has Dashboard, Operations, Team and Settings, with technical tool
   await mainNav(page).getByRole("link", { name: "الإعدادات" }).click();
   // ADR-0015/0019: the admin adds a zone to the place (Settings → Places and projects); its projects show it.
   await page.getByRole("navigation", { name: "الإعدادات" }).getByRole("link", { name: "الأماكن والمشاريع" }).click();
-  const place = page.locator(".place-card").first();
+  await page.getByTestId(/^place-link-/).filter({ hasText: DEMO_PLACE }).first().click();
+  await page.getByRole("link", { name: "مناطق الركن" }).click();
+  const place = page.getByTestId(/^place-\d+$/);
   const code = info.project.name === "desktop" ? "P1" : "P2";
   await place.getByLabel("الرمز").fill(code.toLowerCase());
   await place.getByLabel("الاسم بالعربية").last().fill("الساحة الخارجية");
@@ -121,8 +125,9 @@ test("a project follows its place, adds its own zone, hides one and changes a ti
   const n = info.project.name === "desktop" ? "1" : "2";
   await loginAs(page, "admin");
   await page.goto("/settings/operation");
-  const place = page.locator(".place-card").first();
-  await place.getByTestId(/^event-/).first().getByRole("link", { name: "الإعدادات" }).click();
+  await page.getByTestId(/^place-link-/).filter({ hasText: DEMO_PLACE }).first().click();
+  await page.getByTestId(/^event-/).first().getByRole("link", { name: "الإعدادات" }).click();
+  await expect(page.getByRole("navigation", { name: "مسار الصفحة" })).toContainText("كل الأماكن"); // Place › Project
   await expect(page.getByRole("heading", { level: 1 })).toContainText("إعدادات المشروع");
   await expect(page.getByTestId("project-team")).toContainText("ضمن الفريق"); // the demo team is on the project
 
@@ -150,4 +155,51 @@ test("a project follows its place, adds its own zone, hides one and changes a ti
   await timings.getByRole("button", { name: "إعادة إلى المكان" }).click();
   await expect(timings).not.toContainText("مُغيَّر هنا");
   await noHorizontalOverflow(page, "project settings");
+});
+
+test("an admin adds a place with its location, opens a project inside it, and sees it on Operations", async (
+  { page }, info) => {
+  test.setTimeout(120_000);
+  const n = info.project.name === "desktop" ? "1" : "2";
+  await loginAs(page, "admin");
+  await page.goto("/settings/operation");
+  await page.getByRole("button", { name: "إضافة مكان" }).click();
+  const form = page.getByTestId("add-place");
+  await form.getByLabel("اسم المكان").fill(`قاعة الخريطة ${n}`);
+  // A pasted Google Maps link sets the pin (no map tiles or search needed).
+  await form.getByRole("searchbox", { name: "ابحث أو الصق رابط خرائط Google" })
+    .fill("https://www.google.com/maps/place/x/@24.711667,46.674167,17z");
+  await form.getByRole("button", { name: "بحث" }).click();
+  await expect(form).toContainText("24.71167, 46.67417");
+  await form.getByRole("button", { name: "التالي" }).click();
+  await form.getByLabel("خطافات المفاتيح").fill("40");
+  await form.getByRole("button", { name: "إنشاء المكان" }).click();
+
+  // The new place opens on its Projects tab: the parent, with a new child project.
+  await expect(page).toHaveURL(/\/settings\/places\/\d+\/projects$/);
+  await expect(page.locator(".page-subtitle")).toContainText(`قاعة الخريطة ${n}`);
+  await expect(page.getByRole("link", { name: "افتح في خرائط Google" }).first())
+    .toHaveAttribute("href", /maps\?q=24\.711667,46\.674167/);
+  await page.getByLabel("الاسم").fill(`مشروع الخريطة ${n}`);
+  await page.getByLabel(/موعد البدء/).fill("2026-12-20T20:00");
+  await page.getByRole("button", { name: "مشروع جديد" }).click();
+  const project = page.getByTestId(/^event-/).filter({ hasText: `مشروع الخريطة ${n}` });
+  await expect(project).toBeVisible();
+
+  // Operations: one card per open project; the new one is listed beside the demo project.
+  await mainNav(page).getByRole("link", { name: "التشغيل" }).click();
+  const card = page.getByTestId(/^project-\d+$/).filter({ hasText: `مشروع الخريطة ${n}` });
+  await expect(card).toContainText("مركونة");
+  await card.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`مشروع الخريطة ${n}`);
+  await page.getByRole("link", { name: "كل المشاريع" }).click();
+  await expect(page).toHaveURL(/\/operations$/);
+  await noHorizontalOverflow(page, "operations projects");
+
+  // Closed again, so the shared demo keeps one open project for the other tests.
+  await page.goto("/settings/operation");
+  await page.getByTestId(/^place-link-/).filter({ hasText: `قاعة الخريطة ${n}` }).first().click();
+  await project.getByRole("button", { name: "إغلاق المشروع" }).click();
+  await project.getByRole("button", { name: "تأكيد" }).click();
+  await expect(project).toContainText(/مغلقة|مغلق|CLOSED/);
 });

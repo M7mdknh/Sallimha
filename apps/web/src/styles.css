@@ -678,3 +678,39 @@ html[lang="ar"] .plate-input:lang(ar) { letter-spacing: normal; }
 .colour-choice { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px;
   min-height: 44px; padding: 6px 10px; font-size: 14px; }
 .swatch { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgb(0 0 0 / 25%); flex: none; }
+
+/* Operations: one card per project (ADR-0019 amendment). */
+.project-cards { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.project-card { display: grid; gap: 8px; padding: 16px; height: 100%; box-sizing: border-box; text-decoration: none; color: inherit;
+  background: var(--sl-surface); border: 1px solid var(--sl-border); border-radius: var(--sl-radius-card); }
+.project-card:hover, .project-card:focus-visible { border-color: var(--sl-purple); }
+.project-card-title { font-size: 18px; font-weight: 700; }
+.project-card-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 0; }
+.project-card-counts div { padding: 8px; border-radius: var(--sl-radius-input); background: var(--sl-paper); }
+.project-card-counts dt { font-size: 13px; color: var(--sl-muted); }
+.project-card-counts dd { margin: 0; font-size: 22px; font-weight: 700; }
+.project-card-counts .is-warn { background: var(--sl-tint-warning); color: var(--sl-warning); }
+.project-card-counts .is-alert { background: var(--sl-tint-danger); color: var(--sl-danger); }
+.project-card-go { display: inline-flex; align-items: center; gap: 4px; color: var(--sl-purple); font-weight: 700; }
+[dir="rtl"] .project-card-go .icon, [dir="rtl"] .row-link > .icon:last-child { transform: scaleX(-1); }
+
+/* Places (parents) and their projects (children). */
+.back-link { display: inline-block; line-height: 44px; color: var(--sl-purple); font-weight: 700; }
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; }
+.breadcrumb a { color: var(--sl-purple); font-weight: 700; }
+.breadcrumb [aria-current="page"] { color: var(--sl-muted); }
+.page-subtitle { display: flex; align-items: center; gap: 8px; font-size: 22px; margin: 0 0 4px; }
+.place-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; }
+.place-facts .is-warn { color: var(--sl-warning); font-weight: 700; }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.form-stack { display: grid; gap: 16px; }
+
+/* The location picker (Leaflet + OpenStreetMap). */
+.map-picker { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.map-picker legend { font-weight: 700; padding: 0; margin-block-end: 4px; }
+.map-box { height: 300px; border-radius: var(--sl-radius-card); border: 1px solid var(--sl-border); z-index: 0; }
+.map-readout { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; min-height: 44px; }
+.map-readout a { color: var(--sl-purple); font-weight: 700; }
+.map-results { max-height: 220px; overflow-y: auto; }
+@media (max-width: 480px) { .map-box { height: 240px; } }

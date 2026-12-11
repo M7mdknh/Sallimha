@@ -16,7 +16,8 @@ export function SettingsTabs({ me }: { me: Me }) {
     ["/settings/delivery", t("setDelivery"), "send"], ["/settings/whatsapp", t("setIntegration"), "message"]];
   if (__SALLIMHA_DEV_TOOLS__ && me.simulator) advanced.push(["/dev/simulator", devText(lang, "setSimulator"), "refresh"]);
   const link = ([href, label, icon]: [string, string, string]) => (
-    <a key={href} href={href} aria-current={path === href ? "page" : undefined}
+    <a key={href} href={href}
+      aria-current={path === href || (href === "/settings/operation" && path.startsWith("/settings/places/")) ? "page" : undefined}
       onClick={(e) => { e.preventDefault(); navigate(href); }}>
       <Icon name={icon} size={18} /> {label}
     </a>

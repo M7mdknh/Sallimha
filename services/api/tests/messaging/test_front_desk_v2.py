@@ -358,3 +358,38 @@ def test_a_form_submitted_during_a_conversation_is_ignored(db, world, form):
     before = _out().count()
     submit_form(STRANGER, _answers())
     assert _out().count() == before and not BookingRequest.objects.exists()
+
+
+def test_a_booking_without_a_pin_needs_a_location_for_a_new_place(ops, form):
+    from django.utils import timezone
+
+    from core.errors import DomainError
+    from ops.services import frontdesk
+
+    _arabic()
+    tap(STRANGER, "desk:menu:book")
+    submit_form(STRANGER, _answers())
+    tap(STRANGER, "desk:skip")  # no pin
+    tap(STRANGER, "desk:send")
+    booking = BookingRequest.objects.get()
+    with pytest.raises(DomainError, match="place_location_required"):
+        frontdesk.convert_booking(ops.admin, booking, name="Wedding", starts_at=timezone.now(),
+                                  new_place={"name": "Hall 9", "hooks": 50})
+    event = frontdesk.convert_booking(ops.admin, booking, name="Wedding", starts_at=timezone.now(),
+                                      new_place={"name": "Hall 9", "hooks": 50, "location": (21.5, 39.2)})
+    assert (float(event.venue.latitude), float(event.venue.longitude)) == (21.5, 39.2)
+
+
+def test_a_new_place_from_a_booking_takes_the_pin_the_customer_shared(ops, form):
+    from django.utils import timezone
+
+    from ops.services import frontdesk
+
+    _arabic()
+    tap(STRANGER, "desk:menu:book")
+    submit_form(STRANGER, _answers())
+    share_location(STRANGER)
+    tap(STRANGER, "desk:send")
+    event = frontdesk.convert_booking(ops.admin, BookingRequest.objects.get(), name="Wedding",
+                                      starts_at=timezone.now(), new_place={"name": "Hall 9", "hooks": 50})
+    assert (float(event.venue.latitude), float(event.venue.longitude)) == (PIN["latitude"], PIN["longitude"])

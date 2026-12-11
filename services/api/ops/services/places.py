@@ -148,22 +148,37 @@ def set_project_pickup(actor, event, pickup_ar: str, pickup_en: str) -> Event:
 
 # --- places ----------------------------------------------------------------------------------------------------------
 
-def create_place(actor, name: str, time_zone: str, hooks: int, pickup_ar: str, pickup_en: str) -> Venue:
+def _checked_location(location) -> tuple[float, float]:
+    """A place's map location (lat, lng): where it is, the parking map opens and Open in Maps points."""
+    try:
+        lat, lng = float(location[0]), float(location[1])
+    except (TypeError, ValueError, IndexError, KeyError):
+        raise DomainError("invalid_input") from None
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        raise DomainError("invalid_input")
+    return round(lat, 6), round(lng, 6)
+
+
+def create_place(actor, name: str, time_zone: str, hooks: int, pickup_ar: str, pickup_en: str, *,
+                 location=None) -> Venue:
+    """`location` (lat, lng) is required from the console (the API refuses a place without one); only setup
+    commands may leave it empty, to be set from Places later."""
     _admin_of(actor, actor.org_id)
     name = (name or "").strip()
     if not name or time_zone not in available_timezones() or not isinstance(hooks, int) or not 1 <= hooks <= 5000:
         raise DomainError("invalid_input")
+    where = dict(zip(("latitude", "longitude"), _checked_location(location), strict=True)) if location else {}
     fields = {k: v.strip()[:120] for k, v in (("pickup_point_ar", pickup_ar), ("pickup_point_en", pickup_en))
               if (v or "").strip()}
     with transaction.atomic():
-        venue = Venue.objects.create(org_id=actor.org_id, name=name[:120], timezone=time_zone, **fields)
+        venue = Venue.objects.create(org_id=actor.org_id, name=name[:120], timezone=time_zone, **fields, **where)
         KeyStation.objects.create(venue=venue, name="Key board", hook_count=hooks)
         _audit("place.create", actor, "venue", venue.id, name=venue.name, hooks=hooks)
     return venue
 
 
 def update_place(actor, venue, *, name: str | None = None, pickup_point_ar: str | None = None,
-                 pickup_point_en: str | None = None, hooks: int | None = None) -> Venue:
+                 pickup_point_en: str | None = None, hooks: int | None = None, location=None) -> Venue:
     """Hooks may be raised, or lowered only while no unreleased key hangs above the new count (ADR-0005 C1)."""
     _admin_of(actor, venue.org_id)
     with transaction.atomic():
@@ -176,6 +191,9 @@ def update_place(actor, venue, *, name: str | None = None, pickup_point_ar: str 
                     raise DomainError("invalid_input")
                 setattr(venue, field, value.strip()[:120])
                 changed[field] = getattr(venue, field)
+        if location is not None:
+            venue.latitude, venue.longitude = _checked_location(location)
+            changed["latitude"], changed["longitude"] = float(venue.latitude), float(venue.longitude)
         if changed:
             venue.save(update_fields=list(changed))
         if hooks is not None:

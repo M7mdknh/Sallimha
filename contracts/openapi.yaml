@@ -621,6 +621,9 @@ paths:
   /api/events/:
     get:
       operationId: events_list
+      description: |-
+        The projects this person may see: every project for an admin, assigned ones otherwise. Open projects carry live
+        counts, so Operations can show them side by side.
       tags:
       - events
       security:
@@ -7010,6 +7013,11 @@ components:
           type: integer
           maximum: 5000
           minimum: 1
+        new_place_location:
+          allOf:
+          - $ref: '#/components/schemas/PlaceLocationRequest'
+          nullable: true
+          description: The new place's pin; defaults to the one the customer shared
       required:
       - name
       - starts_at_local
@@ -7069,6 +7077,11 @@ components:
           type: string
           minLength: 1
           maxLength: 120
+        location:
+          allOf:
+          - $ref: '#/components/schemas/PlaceLocationRequest'
+          description: 'Where the place is (required): the map pin chosen when adding
+            it'
         time_zone:
           type: string
           minLength: 1
@@ -7089,6 +7102,7 @@ components:
           maxLength: 120
       required:
       - hooks
+      - location
       - name
     CreateStaffRequestRequest:
       type: object
@@ -7463,7 +7477,13 @@ components:
         time_zone:
           type: string
           description: The venue's IANA time zone; console times are shown in it
+        counts:
+          allOf:
+          - $ref: '#/components/schemas/ProjectCounts'
+          nullable: true
+          description: Live counts for an open project; null once closed
       required:
+      - counts
       - id
       - name
       - starts_at
@@ -8442,6 +8462,22 @@ components:
       - blocks_dispatch
       - blocks_handover
       - reason
+    PlaceLocationRequest:
+      type: object
+      properties:
+        lat:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        lng:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+      required:
+      - lat
+      - lng
     PlacePin:
       type: object
       properties:
@@ -8496,6 +8532,22 @@ components:
         * `SAUDI` - SAUDI
         * `OTHER` - OTHER
         * `NONE` - NONE
+    ProjectCounts:
+      type: object
+      properties:
+        parked:
+          type: integer
+          description: Cars parked, waiting for their owner
+        waiting:
+          type: integer
+          description: Requests not yet ready (queued, offered or being brought)
+        incidents:
+          type: integer
+          description: Open incidents
+      required:
+      - incidents
+      - parked
+      - waiting
     ProjectSettings:
       type: object
       description: 'A project''s own values and what it follows from its place (ADR-0019).
@@ -9694,6 +9746,10 @@ components:
           maximum: 5000
           minimum: 1
           description: Lowered only while no key hangs above the new count
+        location:
+          allOf:
+          - $ref: '#/components/schemas/PlaceLocationRequest'
+          description: Move the place's map pin
     ValetAssigned:
       type: object
       properties:

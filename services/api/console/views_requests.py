@@ -145,7 +145,9 @@ class ConvertBooking(Command):
         booking = _get(BookingRequest.objects.filter(org_id=actor.org_id), booking_id)
         d = validated(s.ConvertBookingRequest, request.data)
         venue = _get(Venue.objects.filter(org_id=actor.org_id), d["venue_id"]) if d.get("venue_id") else None
-        new_place = None if venue else {"name": d.get("new_place_name", ""), "hooks": d.get("new_place_hooks")}
+        pin = d.get("new_place_location")
+        new_place = None if venue else {"name": d.get("new_place_name", ""), "hooks": d.get("new_place_hooks"),
+                                        "location": (pin["lat"], pin["lng"]) if pin else None}
         zone_of = venue or Venue(timezone="Asia/Riyadh")
         event = frontdesk.convert_booking(actor, booking, name=d["name"], venue=venue, new_place=new_place,
                                           starts_at=parse_local_at(zone_of, d["starts_at_local"]))

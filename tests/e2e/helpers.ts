@@ -23,6 +23,15 @@ export async function loginAs(page: Page, account: "supervisor" | "admin") {
   const who = account === "admin" ? ADMIN : SUPERVISOR;
   await fillSignIn(page, who.username, who.password);
   await expect(mainNav(page)).toBeVisible();
+  if (account === "supervisor") await openProject(page); // supervisors land on their projects; open the demo one
+}
+
+/** Operations lists one card per project (ADR-0019 amendment); this opens the synthetic demo project (other tests may
+ *  open and close projects of their own meanwhile). */
+export async function openProject(page: Page) {
+  await expect(page).toHaveURL(/\/(operations)?$/);
+  await page.getByTestId(/^project-\d+$/).filter({ hasText: "ليلة العرض" }).first().click();
+  await page.waitForURL(/\/events\/\d+$/);
 }
 
 export async function loginValet(page: Page, valet: ValetKey) {
@@ -181,6 +190,7 @@ export async function customerSays(page: Page, phone: string, text: string) {
 /** Opens a ticket's detail from Operations' search. */
 export async function openTicket(page: Page, query: string) {
   await mainNav(page).getByRole("link", { name: /التشغيل|Operations/ }).click();
+  await openProject(page);
   const finder = page.getByRole("search");
   await finder.getByLabel(/رقم التذكرة أو جزء من اللوحة|Ticket number or part of the plate/).fill(query);
   await finder.getByRole("button", { name: /^(بحث|Find)$/ }).click();

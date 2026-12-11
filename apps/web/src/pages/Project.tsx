@@ -140,8 +140,16 @@ export function Project({ eventId, me: _me }: { eventId: number; me: Me }) {
       <PageData poll={poll}>
         {(s) => (
           <>
-            <p><a className="btn btn-quiet" href="/settings/operation"
-              onClick={(e) => { e.preventDefault(); navigate("/settings/operation"); }}>{lang === "ar" ? "→" : "←"} {s.venue_name}</a></p>
+            {/* Place › Project: the parent is always one tap away (ADR-0019). */}
+            <nav className="breadcrumb" aria-label={t("breadcrumb")}>
+              <a href="/settings/operation" onClick={(e) => { e.preventDefault(); navigate("/settings/operation"); }}>
+                {t("allPlaces")}</a>
+              <span aria-hidden="true">{lang === "ar" ? "‹" : "›"}</span>
+              <a href={`/settings/places/${s.venue_id}/projects`}
+                onClick={(e) => { e.preventDefault(); navigate(`/settings/places/${s.venue_id}/projects`); }}>{s.venue_name}</a>
+              <span aria-hidden="true">{lang === "ar" ? "‹" : "›"}</span>
+              <span aria-current="page">{s.name}</span>
+            </nav>
             <h1>{s.name} · {t("projectSettings")}</h1>
             <p className="muted">{t("projectHint")}</p>
             {people.data ? <ProjectTeam eventId={s.id} people={people.data} disabled={stale} onChanged={refresh} /> : null}

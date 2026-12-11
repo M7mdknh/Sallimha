@@ -303,6 +303,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The projects this person may see: every project for an admin, assigned ones otherwise. Open projects carry live
+         *     counts, so Operations can show them side by side.
+         */
         get: operations["events_list"];
         put?: never;
         post?: never;
@@ -2387,6 +2391,8 @@ export interface components {
             venue_id?: number | null;
             new_place_name?: string;
             new_place_hooks?: number;
+            /** @description The new place's pin; defaults to the one the customer shared */
+            new_place_location?: components["schemas"]["PlaceLocationRequest"] | null;
         };
         CorrectPhoneRequestRequest: {
             reason: string;
@@ -2409,6 +2415,8 @@ export interface components {
         };
         CreatePlaceRequestRequest: {
             name: string;
+            /** @description Where the place is (required): the map pin chosen when adding it */
+            location: components["schemas"]["PlaceLocationRequest"];
             /** @default Asia/Riyadh */
             time_zone: string;
             /** @description Hooks on the key board */
@@ -2579,6 +2587,8 @@ export interface components {
             starts_at: string;
             /** @description The venue's IANA time zone; console times are shown in it */
             time_zone: string;
+            /** @description Live counts for an open project; null once closed */
+            counts: components["schemas"]["ProjectCounts"] | null;
         };
         /**
          * @description * `wedding` - wedding
@@ -3018,6 +3028,12 @@ export interface components {
             blocks_dispatch: boolean;
             blocks_handover: boolean;
         };
+        PlaceLocationRequest: {
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
+        };
         PlacePin: {
             /** Format: double */
             lat: number;
@@ -3044,6 +3060,14 @@ export interface components {
          * @enum {string}
          */
         PlateKindEnum: "SAUDI" | "OTHER" | "NONE";
+        ProjectCounts: {
+            /** @description Cars parked, waiting for their owner */
+            parked: number;
+            /** @description Requests not yet ready (queued, offered or being brought) */
+            waiting: number;
+            /** @description Open incidents */
+            incidents: number;
+        };
         /** @description A project's own values and what it follows from its place (ADR-0019). Empty or absent: follows the place. */
         ProjectSettings: {
             id: number;
@@ -3537,6 +3561,8 @@ export interface components {
             pickup_point_en?: string;
             /** @description Lowered only while no key hangs above the new count */
             hooks?: number;
+            /** @description Move the place's map pin */
+            location?: components["schemas"]["PlaceLocationRequest"];
         };
         ValetAssigned: {
             event: string;

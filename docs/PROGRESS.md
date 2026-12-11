@@ -2,6 +2,21 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-11 — Operations by project; places with a location; Places reorganised (ADR-0019 amendment)
+- **Operations:** one card per open project, with live counts (parked, requests in progress, incidents). Admins see
+  all projects; supervisors see their assigned ones. Each project is worked on its own page, with an "All projects"
+  link back.
+- **Places:** a list of places (parents), each opening a page with tabs: Projects (children, with New project),
+  Details (with the location map), Zones and Defaults. A project's settings show "All places › place › project".
+- **Location:**
+  - A place cannot be added without a location: a two-step add (name and location, then key hooks and pickup point).
+  - The map is Leaflet with OpenStreetMap tiles. Paste a Google Maps link, use "my current location", search, or
+    tap the map.
+  - A booking becomes a new place at the customer's WhatsApp pin.
+- **Tests:** backend tests for the location requirement, moving it, the project counts and scope, and booking to
+  place. Browser tests updated for the new layout, plus a new one: add a place with its location, a project inside
+  it, the Operations card, back.
+
 ## 2026-12-11 — Front desk v2: booking form, location, menu with second lines, Back and Cancel
 - **Real WhatsApp works.** The owner fixed the Meta webhook subscription, and messages now reach `/webhooks/whatsapp`.
   - Before the fix, Vercel logs showed no request from Meta at all; the only 403s were my own probes.

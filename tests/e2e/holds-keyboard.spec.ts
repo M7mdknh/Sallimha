@@ -59,6 +59,16 @@ test("a supervisor can sign in and find a car with the keyboard alone, with focu
   await page.keyboard.press("Enter");
   await expect(page.getByRole("navigation", { name: /التنقل الرئيسي|Main navigation/ })).toBeVisible();
 
+  // Operations lists the projects: Tab to the demo project's card and open it with Enter.
+  const card = page.getByTestId(/^project-\d+$/).filter({ hasText: "ليلة العرض" }).first();
+  await expect(card).toBeVisible();
+  for (let i = 0; i < 30 && !(await card.evaluate((el) => el === document.activeElement)); i += 1) {
+    await page.keyboard.press("Tab");
+  }
+  await expect(card).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/\/events\/\d+$/);
+
   // Reach the ticket finder by Tab, search by Enter, and check every focused control shows a focus ring.
   const finder = page.getByLabel(/رقم التذكرة أو جزء من اللوحة|Ticket number or part of the plate/);
   for (let i = 0; i < 40 && !(await finder.evaluate((el) => el === document.activeElement)); i += 1) {
