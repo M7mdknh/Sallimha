@@ -130,9 +130,10 @@ function RoleChange({ person, disabled, onDone }: { person: Person; disabled: bo
         <span className="confirm-inline">
           {promoting ? (
             <label className="field">
-              <span>{t("newPassword")}</span>
+              <span id={`promote-${person.id}-label`}>{t("newPassword")}</span>
               <input dir="ltr" type="text" value={password} autoComplete="new-password" spellCheck={false}
-                autoCapitalize="none" aria-describedby={`promote-${person.id}`} onChange={(e) => setPassword(e.target.value)} />
+                autoCapitalize="none" aria-labelledby={`promote-${person.id}-label`} aria-describedby={`promote-${person.id}`}
+                onChange={(e) => setPassword(e.target.value)} />
               <small id={`promote-${person.id}`} className="muted">{t("promotePasswordHint")}</small>
             </label>
           ) : null}

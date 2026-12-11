@@ -141,7 +141,7 @@ the staff app's `https://<host>/*` and to the Maps JavaScript API. It is a separ
    ```
    Only when it prints `SMOKE PASS` for that release is the deployment complete.
 
-Production starts with **no demo data**: `seed_demo` and `demo_totp` refuse outside local/test, and nothing else
+Production starts with **no demo data**: `seed_demo` refuses outside local/test, and nothing else
 creates demo records. If a database ever came from a local dump, `deploy_check` fails; `manage.py demo_data` lists
 the demo organisation and any account that still accepts a published demo password, and
 `--disable-sign-ins --operator "…"` stops them at once. It never deletes (the audit trail is append-only): start

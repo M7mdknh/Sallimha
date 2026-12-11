@@ -16,7 +16,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--disable-sign-ins", action="store_true",
-                            help="Stop every account that still accepts a published demo password or second factor")
+                            help="Stop every account that still accepts a published demo password")
         parser.add_argument("--operator", help="Your name (required with --disable-sign-ins)")
 
     def handle(self, *args, disable_sign_ins=False, operator=None, **options):
@@ -25,7 +25,7 @@ class Command(BaseCommand):
             raise CommandError("--operator is required with --disable-sign-ins")
         found = demo_data.find_demo_records()
         self.stdout.write(f"{len(found.orgs)} demo organisation(s): ids {found.orgs or '-'}\n"
-                          f"{len(found.accounts)} account(s) accepting a published demo password or second factor: "
+                          f"{len(found.accounts)} account(s) accepting a published demo password: "
                           f"staff ids {found.accounts or '-'}")
         if not disable_sign_ins:
             self.stdout.write("Report only: nothing was changed." + (

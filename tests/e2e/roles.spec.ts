@@ -108,6 +108,8 @@ test("an admin adds a valet with a password, the valet signs in, and only the ad
 
   // Made an admin, the person signs in with the same kind of password; the admin can still change it.
   await row.getByLabel(`تغيير الدور: نواف ${n} (تجريبي)`).selectOption("ADMIN");
+  // A valet becoming an admin needs a new password of 12+ characters with the change (review fix, ADR-0018).
+  await row.locator(".confirm-inline").getByLabel("كلمة المرور الجديدة").fill(`harbour-lantern-${n}-quay`);
   await row.getByRole("button", { name: "تغيير الدور" }).click();
   await expect(row).toContainText("مسؤول النظام");
   await expect(row.getByRole("button", { name: "تغيير كلمة المرور" })).toBeVisible();

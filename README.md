@@ -26,11 +26,11 @@ three valets on shift), runs the API and the worker, builds the app and serves i
 to stop PostgreSQL. Each start reseeds the demo database.
 
 ### Accounts (synthetic, local-only)
-| Sign in with | Role | Second factor |
-|---|---|---|
-| `admin` | Admin | `make demo-code` prints the current code |
-| `supervisor` | Supervisor | — |
-| `0550000101` (ماجد), `0550000102` (سارة), `0550000103` (فهد) | Valet | — |
+| Sign in with | Role |
+|---|---|
+| `admin` | Admin |
+| `supervisor` | Supervisor |
+| `0550000101` (ماجد), `0550000102` (سارة), `0550000103` (فهد) | Valet |
 
 Passwords are in `DEMO_PASSWORDS` in [services/api/ops/management/commands/seed_demo.py](services/api/ops/management/commands/seed_demo.py).
 They exist only in local/test databases. Real people get their password from an admin, who adds them on the Team
@@ -101,7 +101,7 @@ are delivered; nothing stale (an expired offer, a ticket message for a car alrea
 the outage in Operations → **الأعطال** (Outages); supervisors report it.
 
 ### Walkthrough: admin
-Sign in as `admin` with the code from `make demo-code`.
+Sign in as `admin` with its demo password.
 - **لوحة المتابعة** (Dashboard): the operation and its period, four counts (parked, waiting with the oldest wait,
   delivered, request-to-ready median — defined on the screen), activity by hour from recorded times, unresolved
   problems, the team, and **إضافة موظف** (Add staff). **التقرير الكامل والتصدير** opens the full report and CSV exports.

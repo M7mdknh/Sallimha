@@ -61,3 +61,39 @@ Until the owner arranges onboarding through a partner, replies are typed in the 
 - Free-text answers are length-limited and never used as instructions.
 - Front-desk records count as guest contact data for retention.
 - The installation's first organisation owns the number. This is one organisation per installation, as today.
+
+## Amendments after the pre-push review (2026-12-11)
+Five independent reviews checked:
+- each file on its own;
+- how the files connect;
+- the screens;
+- the product against the owner's requests;
+- security.
+
+**Security found nothing exploitable.** The confirmed defects were fixed, with tests (tests/messaging/test_front_desk_review.py). The rules now are:
+
+**Conversations**
+- A ticket holder's text goes to the front desk while they are in a front-desk step or an open conversation.
+- Only "menu"/"القائمة" opens the menu for ticket holders; their greetings still reach the project team.
+- An unfinished step expires 24 h after the customer's last message, timed from the message itself.
+- A sender without a phone number (WhatsApp user id only) is ignored by the front desk.
+
+**Customer service**
+- An unanswered customer is told once, after 30 minutes, that the team is busy.
+- A conversation idle for 24 h closes.
+- A conversation opened from the Business app (echo) claims no reply window.
+- Replies are replay-safe, so a double tap sends once.
+
+**Phone died**
+- An unmatched request alerts the open projects (all of them when the place was typed), and every supervisor sees unmatched requests.
+- A repeat from the same number updates the open request.
+- **Move ticket to this number** requires the supervisor's "ID and car key checked" confirmation and a request under 12 hours old. It is locked, so it happens once.
+
+**Bookings**
+- At most 3 new requests per number in 24 hours.
+- A converted booking cannot be reset or converted again.
+
+**Data**
+- Retention counts from the last change and clears front-desk reply texts.
+- Failed front-desk replies appear among the failed messages.
+- Company wording applies to front-desk messages.

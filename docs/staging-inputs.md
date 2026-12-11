@@ -44,8 +44,8 @@ in this repository. Staging is **not deployed** from this branch; this list is w
 
 | Step | Command |
 |---|---|
-| First admin | `python manage.py bootstrap_site …` (organisation, venue, key board, zones, the first admin's record; no credential), then `python manage.py admin_access <sign-in> --first-admin --reason "…" --operator "…"` — setup code and second-factor link shown once on the server console ([PRODUCTION_SETUP.md](PRODUCTION_SETUP.md) §8) |
-| Every later admin (promotion, lockout, lost phone) | `python manage.py admin_access …` with a requesting admin and a different approver — [runbooks/admin-access.md](runbooks/admin-access.md) (ADR-0012). Never from the app |
+| First admin | `python manage.py bootstrap_site …` (organisation, venue, key board, zones, the first admin's record; no credential), then `python manage.py changepassword <sign-in>` (asked twice, never shown; 12+ characters) ([PRODUCTION_SETUP.md](PRODUCTION_SETUP.md) §8, ADR-0018) |
+| Every later person, admins included | Added on the Team page with a password the admin gives them; **Change password** later. A locked-out only admin: `manage.py changepassword` ([runbooks/admin-access.md](runbooks/admin-access.md)) |
 
 ## Environment flags for staging
 
