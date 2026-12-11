@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 
 import { api, type Schemas } from "../api/client";
 import { Icon } from "./Icon";
@@ -14,9 +14,13 @@ export function ScopedTimings({ own, parent, resetLabel, disabled, save }: { own
   parent: Record<string, number>; resetLabel: StringKey; disabled: boolean;
   save: (changes: Record<string, number | null>, key: string) => Promise<unknown> }) {
   const { t } = useT();
-  const [draft, setDraft] = useState<Record<string, string>>(() =>
-    Object.fromEntries(Object.keys(parent).map((k) => [k, k in own ? String(own[k]) : ""])));
+  const fromServer = () => Object.fromEntries(Object.keys(parent).map((k) => [k, k in own ? String(own[k]) : ""]));
+  const [draft, setDraft] = useState<Record<string, string>>(fromServer);
   const { run, busy, problem, done, setProblem } = useCommand();
+  // After a save (or another admin's change) the fields show the server's values; the form stays mounted, so its
+  // "Saved" status remains visible.
+  const serverKey = JSON.stringify(fromServer());
+  useEffect(() => setDraft(JSON.parse(serverKey) as Record<string, string>), [serverKey]);
   function submit(e: FormEvent) {
     e.preventDefault();
     const changes: Record<string, number | null> = {};
@@ -31,10 +35,12 @@ export function ScopedTimings({ own, parent, resetLabel, disabled, save }: { own
   return (
     <form className="form-grid" onSubmit={submit} noValidate>
       {Object.keys(parent).map((k) => (
-        <label key={k} className="field">
-          <span>{t(`timing_${k}` as StringKey)}</span>
-          <input dir="ltr" inputMode="numeric" value={draft[k] ?? ""} placeholder={String(parent[k])}
-            aria-describedby={`tm-${k}-x`} onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))} />
+        <div key={k} className="field-group">
+          <label className="field">
+            <span>{t(`timing_${k}` as StringKey)}</span>
+            <input dir="ltr" inputMode="numeric" value={draft[k] ?? ""} placeholder={String(parent[k])}
+              aria-describedby={`tm-${k}-x`} onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))} />
+          </label>
           <span id={`tm-${k}-x`} className="muted">
             {k in own ? (
               <>{t("changedHere")} ·{" "}
@@ -42,7 +48,7 @@ export function ScopedTimings({ own, parent, resetLabel, disabled, save }: { own
                   onClick={() => run((key) => save({ [k]: null }, key))}>{t(resetLabel)}</button></>
             ) : <>{t("inheritedValue")}: <Id>{parent[k]}</Id></>}
           </span>
-        </label>
+        </div>
       ))}
       {problem ? <p className="form-error span-all" role="alert">{problem}</p> : null}
       {done && !problem ? <p className="muted span-all" role="status">{t("saved")}</p> : null}
@@ -64,6 +70,10 @@ export function ScopedTemplates({ own, inherited, catalogue, resetLabel, disable
   const [selected, setSelected] = useState(keys[0] ?? "");
   const [draft, setDraft] = useState<Copy>(() => ({ ...copyOf(keys[0] ?? "") }));
   const { run, busy, problem, done } = useCommand();
+  // The selected message's current text from the server (own, inherited or catalogue): when it changes after a save
+  // or a change at another level, the draft follows it, and the selection is kept.
+  const current = JSON.stringify(copyOf(selected));
+  useEffect(() => setDraft(JSON.parse(current) as Copy), [current]);
   const changed = selected in own;
   return (
     <form className="form-grid wording" noValidate onSubmit={(e) => {
@@ -88,7 +98,7 @@ export function ScopedTemplates({ own, inherited, catalogue, resetLabel, disable
         <button type="submit" className="btn btn-primary" data-mutation disabled={disabled || busy}>{t("save")}</button>
         {changed ? (
           <button type="button" className="btn btn-quiet" data-mutation disabled={disabled || busy}
-            onClick={() => run((key) => save({ [selected]: null }, key), () => setDraft({ ...(inherited[selected] ?? catalogue[selected]) }))}>
+            onClick={() => run((key) => save({ [selected]: null }, key))}>
             {t(resetLabel)}
           </button>
         ) : null}
@@ -105,6 +115,7 @@ export function ZoneRow({ zone, disabled, onChanged, children }: { zone: ZoneLik
   const { t } = useT();
   const [names, setNames] = useState({ label_ar: zone.label_ar, label_en: zone.label_en });
   const { run, busy, problem } = useCommand();
+  useEffect(() => setNames({ label_ar: zone.label_ar, label_en: zone.label_en }), [zone.label_ar, zone.label_en]);
   const renamed = names.label_ar !== zone.label_ar || names.label_en !== zone.label_en;
   return (
     <li className={`row zone-row ${zone.active ? "" : "is-disabled"}`} data-testid={`zone-${zone.code}`}>
@@ -117,15 +128,18 @@ export function ZoneRow({ zone, disabled, onChanged, children }: { zone: ZoneLik
       }}>
         <label className="field"><span>{t("zoneLabelAr")}</span>
           <input dir="rtl" lang="ar" value={names.label_ar} maxLength={80} autoComplete="off"
+            aria-label={`${t("zoneLabelAr")} ${zone.code}`}
             onChange={(e) => setNames((n) => ({ ...n, label_ar: e.target.value }))} /></label>
         <label className="field"><span>{t("zoneLabelEn")}</span>
           <input dir="ltr" lang="en" value={names.label_en} maxLength={80} autoComplete="off"
+            aria-label={`${t("zoneLabelEn")} ${zone.code}`}
             onChange={(e) => setNames((n) => ({ ...n, label_en: e.target.value }))} /></label>
         {renamed ? (
           <button type="submit" className="btn btn-secondary" data-mutation
             disabled={disabled || busy || !names.label_ar.trim() || !names.label_en.trim()}>{t("saveName")}</button>
         ) : null}
         <button type="button" className="btn btn-quiet" data-mutation disabled={disabled || busy}
+          aria-label={`${zone.active ? t("turnOff") : t("turnOn")} ${zone.code}`}
           onClick={() => run((key) => api.updateZone(zone.id, { active: !zone.active }, key), onChanged)}>
           {zone.active ? t("turnOff") : t("turnOn")}
         </button>

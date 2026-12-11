@@ -209,7 +209,6 @@ export const api = {
     call<Schemas["IdResponse"]>("POST", "/api/staff", body, key),
   staffAction: (id: number, action: "role" | "deactivate" | "reactivate", body: Record<string, unknown>, key: string) =>
     call<Schemas["IdResponse"]>("POST", `/api/staff/${id}/${action}`, body, key),
-  // Not replay-stored on the server: the URI is a secret shown once.
   // WhatsApp front desk requests (ADR-0020).
   requestsSummary: () => call<Schemas["RequestsSummary"]>("GET", "/api/requests/summary"),
   bookings: () => call<Schemas["BookingRow"][]>("GET", "/api/requests/bookings"),
@@ -218,15 +217,14 @@ export const api = {
   convertBooking: (id: number, body: Schemas["ConvertBookingRequestRequest"], key: string) =>
     call<Schemas["IdResponse"]>("POST", `/api/requests/bookings/${id}/convert`, body, key),
   carHelp: () => call<Schemas["CarHelpRow"][]>("GET", "/api/requests/car-help"),
-  moveTicket: (id: number, reason: string, key: string) =>
-    call<Schemas["IdResponse"]>("POST", `/api/requests/car-help/${id}/move`, { reason }, key),
+  moveTicket: (id: number, reason: string, identityChecked: boolean, key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/requests/car-help/${id}/move`, { reason, identity_checked: identityChecked }, key),
   rejectCarHelp: (id: number, reason: string, key: string) =>
     call<Schemas["IdResponse"]>("POST", `/api/requests/car-help/${id}/reject`, { reason }, key),
   conversations: () => call<Schemas["ConversationRow"][]>("GET", "/api/requests/conversations"),
   conversation: (id: number) => call<Schemas["ConversationDetail"]>("GET", `/api/requests/conversations/${id}`),
-  // Not replay-stored: a reply is a message to a customer (the server keeps one stored message per send).
-  replyConversation: (id: number, text: string) =>
-    call<Schemas["IdResponse"]>("POST", `/api/requests/conversations/${id}/reply`, { text }),
+  replyConversation: (id: number, text: string, key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/requests/conversations/${id}/reply`, { text }, key),
   closeConversation: (id: number, key: string) =>
     call<Schemas["IdResponse"]>("POST", `/api/requests/conversations/${id}/close`, {}, key),
   requestContact: (kind: "bookings" | "car-help" | "conversations", id: number) =>

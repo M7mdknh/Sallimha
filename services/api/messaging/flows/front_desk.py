@@ -6,15 +6,18 @@ that touches a car goes through a ticket binding (Request my car) or a superviso
 
 from datetime import timedelta
 
-from django.utils import timezone
-
 from core.crypto import keyed_hash
 from core.phone import PhoneInvalid, parse_phone
 from messaging import outbox
 from messaging.models import Conversation
 from messaging.parse import Inbound
 
-MENU_WORDS = {"menu", "القائمة", "قائمة", "start", "ابدأ", "مرحبا", "مرحبًا"}
+# For anyone: "menu" in both languages. Without a ticket, greetings and the ready message also open the menu; a
+# ticket holder's greeting still reaches their project team (ADR-0020).
+TICKET_MENU_WORDS = {"menu", "القائمة", "قائمة"}
+MENU_WORDS = TICKET_MENU_WORDS | {"start", "ابدأ", "مرحبا", "مرحبًا", "مرحبا سلمهم", "مرحبًا سلّمهم", "مرحبا سلّمهم",
+                                  "hi", "hello"}
+IDLE_STEPS = ("idle", "lang", "menu")
 EXPIRY = timedelta(hours=24)
 TEXT_STEPS = {"book_name": ("name", "book_type"), "book_place": ("place", "book_date"),
               "book_date": ("date", "book_start"), "book_start": ("start", "book_end"),
@@ -63,15 +66,53 @@ def _has_ticket(inb: Inbound) -> bool:
 
 # --- entry points ----------------------------------------------------------------------------------------------------
 
-def is_menu_word(text: str | None) -> bool:
-    return " ".join((text or "").strip().lower().split()) in MENU_WORDS
+def is_menu_word(text: str | None, *, ticket_holder: bool = False) -> bool:
+    words = TICKET_MENU_WORDS if ticket_holder else MENU_WORDS
+    return " ".join((text or "").strip().lower().split()) in words
+
+
+def in_conversation(inb: Inbound) -> bool:
+    """A ticket holder mid-way through a front-desk step, or with an open customer-service conversation: their text
+    belongs to the front desk, not to the project team's help alert."""
+    from ops.services import frontdesk
+
+    if not inb.from_phone:
+        return False
+    if frontdesk.open_thread_for(inb.from_phone) is not None:
+        return True
+    conv = Conversation.objects.filter(party_key=_key(inb.from_phone)).first()
+    return bool(conv and conv.step not in IDLE_STEPS and not _expired(conv, inb))
+
+
+def _expired(conv: Conversation, inb: Inbound) -> bool:
+    """An unfinished step expires after 24 hours without a message from the customer (ADR-0020)."""
+    from datetime import datetime
+
+    last = conv.data.get("_at")
+    return bool(last and inb.timestamp - datetime.fromisoformat(last) > EXPIRY)
+
+
+def _arrive(inb: Inbound) -> Conversation | None:
+    """Opens the conversation for this message: none for a sender without a phone number (WhatsApp may identify
+    someone by user id only; the front desk answers numbers). A stale step returns to idle, keeping the language."""
+    if not inb.from_phone:
+        return None
+    outbox.note_inbound(key=_key(inb.from_phone), at=inb.timestamp)  # the customer window for our replies
+    conv = _conversation(inb)
+    if conv.step not in IDLE_STEPS and _expired(conv, inb):
+        conv.step = "idle"
+        conv.data = {k: v for k, v in conv.data.items() if k in ("lang", "_n")}
+    conv.data = {**conv.data, "_at": inb.timestamp.isoformat()}
+    conv.save(update_fields=["step", "data", "updated_at"])
+    return conv
 
 
 def handle_text(inb: Inbound) -> None:
     from ops.services import frontdesk
 
-    outbox.note_inbound(key=_key(inb.from_phone), at=inb.timestamp)  # the customer window for our replies
-    conv = _conversation(inb)
+    conv = _arrive(inb)
+    if conv is None:
+        return None
     text = (inb.text or "").strip()
     if is_menu_word(text):
         return _start(inb, conv)
@@ -81,8 +122,6 @@ def handle_text(inb: Inbound) -> None:
         if text and frontdesk.add_customer_message(thread, text, inb.provider_message_id, inb.timestamp) and first:
             _send(inb, conv, "frontdesk.support_received")
         return None
-    if conv.step != "idle" and conv.updated_at < timezone.now() - EXPIRY:
-        _save(conv, "idle")
     if conv.step in TEXT_STEPS and text:
         field, following = TEXT_STEPS[conv.step]
         _save(conv, following, **{field: text[:160]})
@@ -102,14 +141,15 @@ def handle_text(inb: Inbound) -> None:
         return _prompt(inb, conv)
     if conv.step == "help_plate" and text:
         return _finish_car_help(inb, conv, text[:40])
-    if conv.step in ("idle", "lang", "menu"):
+    if conv.step in IDLE_STEPS:
         return _start(inb, conv)  # welcome again, or the menu
     return _send(inb, conv, "frontdesk.choose")  # a choice is expected here
 
 
 def handle_button(inb: Inbound) -> None:
-    outbox.note_inbound(key=_key(inb.from_phone), at=inb.timestamp)
-    conv = _conversation(inb)
+    conv = _arrive(inb)
+    if conv is None:
+        return None
     _, action, *rest = (inb.button_payload or "").split(":", 2) + [""]
     value = rest[0]
     if action == "lang" and value in ("ar", "en"):
@@ -176,7 +216,7 @@ def _menu_choice(inb: Inbound, conv: Conversation, value: str) -> None:
         return _prompt(inb, conv)
     if value == "support":
         _save(conv, "idle")
-        frontdesk.open_thread(inb.from_phone, _lang(conv))
+        frontdesk.open_thread(inb.from_phone, _lang(conv), customer_wrote=True)
         return _send(inb, conv, "frontdesk.support_open")
     return _send(inb, conv, "frontdesk.choose")
 
@@ -226,9 +266,9 @@ def _place_choices(inb: Inbound, conv: Conversation) -> None:
 def _finish_booking(inb: Inbound, conv: Conversation) -> None:
     from ops.services import frontdesk
 
-    frontdesk.record_booking(inb.from_phone, _lang(conv), conv.data)
+    booking = frontdesk.record_booking(inb.from_phone, _lang(conv), conv.data)
     _reset(conv)
-    return _send(inb, conv, "frontdesk.book_sent")
+    return _send(inb, conv, "frontdesk.book_sent" if booking is not None else "frontdesk.book_limit")
 
 
 def _finish_car_help(inb: Inbound, conv: Conversation, plate: str) -> None:

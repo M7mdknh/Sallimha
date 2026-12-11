@@ -154,7 +154,12 @@ def _overrides(row: MessageOutbox) -> dict:
 
     if row.ticket_id:
         return places.template_overrides(row.ticket.event)  # company ← place ← project (ADR-0019)
-    return config.template_overrides(row.staff.org) if row.staff_id else {}
+    if row.staff_id:
+        return config.template_overrides(row.staff.org)
+    from ops.services.frontdesk import owner_org
+
+    org = owner_org()  # front desk and other replies to a number: the company wording (ADR-0020)
+    return config.template_overrides(org) if org is not None else {}
 
 
 def recover_expired_leases(now) -> int:

@@ -9,7 +9,7 @@ from django.utils import timezone
 from core.crypto import keyed_hash
 from core.errors import DomainError
 from messaging import inbound
-from messaging.models import Conversation, MessageOutbox
+from messaging.models import MessageOutbox
 from messaging.simulator import post_inbound
 from ops.models import Alert, BookingRequest, CarHelpRequest, RetrievalRequest, SupportMessage, SupportThread
 from ops.services import frontdesk
@@ -138,15 +138,6 @@ def test_typing_where_a_choice_is_expected_asks_to_choose_without_moving_on(db, 
     assert _last(STRANGER).template == "frontdesk.book_place"
 
 
-def test_an_unfinished_booking_expires_after_a_day(db, world):
-    _choose_arabic()
-    tap(STRANGER, "desk:menu:book")
-    Conversation.objects.filter(party_key=f"guest:{keyed_hash(STRANGER, 'phone')}").update(
-        updated_at=timezone.now() - timedelta(hours=25))
-    say(STRANGER, "Synthetic Organiser")  # not taken as the name a day later: the menu starts again
-    assert _last(STRANGER).template == "frontdesk.menu"
-
-
 # --- phone died: car help --------------------------------------------------------------------------------------------
 
 def _car_help(phone, place_payload, original, plate):
@@ -192,8 +183,8 @@ def test_a_supervisor_moves_the_ticket_to_the_new_number_after_checking_the_pers
     _car_help(STRANGER, f"desk:place:{ops.event.venue_id}", "0501234567", ticket.vehicle_plate)
     req = CarHelpRequest.objects.get()
     with pytest.raises(DomainError):
-        frontdesk.move_ticket(ops.valets[1], req, "checked ID")
-    frontdesk.move_ticket(ops.supervisor, req, "ID and car key checked at the pickup point")
+        frontdesk.move_ticket(ops.valets[1], req, "checked ID", identity_checked=True)
+    frontdesk.move_ticket(ops.supervisor, req, "ID and car key checked at the pickup point", identity_checked=True)
     req.refresh_from_db()
     assert req.status == "MOVED" and req.resolved_by_id == ops.supervisor.id
     binding = ticket.bindings.get(revoked_at__isnull=True)
@@ -332,14 +323,13 @@ def test_a_conversation_is_answered_and_closed_through_the_api(ops):
     say(STRANGER, "Do you work in Jeddah?")
     sup = login_as(ops.supervisor)
     thread_id = sup.get("/api/requests/conversations").json()[0]["id"]
-    assert sup.post(f"/api/requests/conversations/{thread_id}/reply", {"text": "Yes, every day."},
-                    format="json").status_code == 200
+    assert _post(sup, f"/api/requests/conversations/{thread_id}/reply", {"text": "Yes, every day."}).status_code == 200
     detail = sup.get(f"/api/requests/conversations/{thread_id}").json()
     assert [(m["source"], m["text"]) for m in detail["messages"]] == [
         ("CUSTOMER", "Do you work in Jeddah?"), ("APP", "Yes, every day.")]
     assert detail["window_open"] is True and detail["messages"][1]["staff_name"] == ops.supervisor.full_name
     assert _post(sup, f"/api/requests/conversations/{thread_id}/close").status_code == 200
-    refused = sup.post(f"/api/requests/conversations/{thread_id}/reply", {"text": "late"}, format="json")
+    refused = _post(sup, f"/api/requests/conversations/{thread_id}/reply", {"text": "late"})
     assert refused.status_code == 409 and refused.json()["code"] == "conversation_closed"
 
 

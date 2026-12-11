@@ -137,7 +137,8 @@ class StaffRole(Command):
     @domain_response
     def post(self, request, staff_id):
         actor = actor_of(request)
-        staff = staffdir.change_role(actor, _staff(actor, staff_id), validated(s.RoleRequest, request.data)["role"])
+        data = validated(s.RoleRequest, request.data)
+        staff = staffdir.change_role(actor, _staff(actor, staff_id), data["role"], password=data.get("password"))
         return out(s.IdResponse, {"id": staff.id})
 
 

@@ -136,6 +136,13 @@ def project_settings(event) -> dict:
     hidden = set(event.hidden_zones.values_list("id", flat=True))
     zones = ParkingZone.objects.filter(venue=venue, event__isnull=True) | ParkingZone.objects.filter(event=event)
     inherited = {**config.template_overrides(event.org), **(venue.template_overrides or {})}
+    from django.db.models import Count
+
+    from ops.models import Ticket
+
+    parked = dict(Ticket.objects.filter(event=event, state__in=[Ticket.State.PARKED, Ticket.State.RETRIEVING,
+                                                                 Ticket.State.READY], location_zone__isnull=False)
+                  .values_list("location_zone").annotate(n=Count("id")).values_list("location_zone", "n"))
     return {
         "id": event.id, "name": event.name, "status": event.status, "venue_id": venue.id, "venue_name": venue.name,
         "pickup_point_ar": event.pickup_point_ar, "pickup_point_en": event.pickup_point_en,
@@ -143,7 +150,8 @@ def project_settings(event) -> dict:
         "timings": event.timings or {}, "place_timings": places.place_timings(venue),
         "template_overrides": event.template_overrides or {}, "place_templates": inherited,
         "zones": [{"id": z.id, "code": z.code, "label_ar": z.label_ar, "label_en": z.label_en, "active": z.active,
-                   "source": "project" if z.event_id else "place", "hidden": z.id in hidden}
+                   "source": "project" if z.event_id else "place", "hidden": z.id in hidden,
+                   "parked": parked.get(z.id, 0)}
                   for z in zones.order_by("event_id", "code")],
     }
 

@@ -23,6 +23,10 @@ from ops.models import (
 from ops.permissions import actor_label, has_role, require
 
 CUSTOMER_WINDOW = timedelta(hours=24)  # WhatsApp: free-form replies only within 24 h of the customer's last message
+BOOKINGS_PER_DAY = 3  # new booking requests per number per 24 h; more are not stored (spam)
+MOVE_VALID_FOR = timedelta(hours=12)  # a phone-died request older than this is not acted on: the customer asks again
+WAITING_AFTER = timedelta(minutes=30)  # an unanswered customer is told the team is busy, once per message
+IDLE_CLOSE_AFTER = timedelta(hours=24)  # an idle conversation closes and the number returns to the bot
 EVENT_TYPES = ("wedding", "conference", "party", "hospitality", "other")
 CAR_RANGES = {"lt50": "< 50", "50_150": "50 – 150", "150_300": "150 – 300", "300": "300+"}
 
@@ -49,8 +53,13 @@ def _same_org(actor, org_id, role=Role.SUPERVISOR) -> None:
 
 # --- recorded by the bot ---------------------------------------------------------------------------------------------
 
-def record_booking(phone: str, language: str, data: dict) -> BookingRequest:
+def record_booking(phone: str, language: str, data: dict) -> BookingRequest | None:
+    """None when this number already sent BOOKINGS_PER_DAY new requests in the last day."""
     org = owner_org()
+    recent = BookingRequest.objects.filter(phone_hash=keyed_hash(phone, "phone"), status=BookingRequest.Status.NEW,
+                                           created_at__gte=timezone.now() - timedelta(hours=24)).count()
+    if recent >= BOOKINGS_PER_DAY:
+        return None
     booking = BookingRequest.objects.create(
         org=org, language=language, contact_name=data["name"][:120], event_type=data["type"],
         place_text=data["place"][:160], date_text=data["date"][:60], start_text=data["start"][:60],
@@ -74,32 +83,46 @@ def find_ticket(venue, original_phone: str, plate: str):
 
 def record_car_help(phone: str, language: str, *, venue, place_text: str, original_phone: str,
                     plate: str) -> CarHelpRequest:
-    """Never requests the car: the matched project's supervisors are alerted to check the person (ADR-0020)."""
+    """Never requests the car: supervisors are alerted to check the person (ADR-0020). Matched: that ticket's project.
+    Unmatched: the place's open projects, or every open project when the place was typed. A number with an open
+    request updates it instead of adding another (and alerting again)."""
     from ops.services.alerts import raise_alert
 
     org = owner_org()
     ticket = find_ticket(venue, original_phone, plate)
-    req = CarHelpRequest.objects.create(
-        org=org, language=language, venue=venue, place_text=place_text[:160], plate_text=plate[:40], ticket=ticket,
-        **_phone_fields(phone), **_phone_fields(original_phone, "original_phone"))
-    event = ticket.event if ticket else (venue.events.filter(status=Event.Status.OPEN).order_by("-starts_at").first()
-                                          if venue else None)
-    if event is not None:
-        raise_alert(event, "car_help", ticket=ticket, severity="critical", dedupe_key=f"car_help:{req.id}",
+    fields = {"language": language, "venue": venue, "place_text": place_text[:160], "plate_text": plate[:40],
+              "ticket": ticket, **_phone_fields(original_phone, "original_phone")}
+    existing = CarHelpRequest.objects.filter(phone_hash=keyed_hash(phone, "phone"), status=CarHelpRequest.Status.NEW,
+                                             created_at__gte=timezone.now() - MOVE_VALID_FOR).first()
+    if existing is not None:
+        CarHelpRequest.objects.filter(pk=existing.pk).update(**fields)
+        existing.refresh_from_db()
+        _audit("frontdesk.car_help_updated", None, "car_help", existing.id, matched=ticket is not None)
+        return existing
+    req = CarHelpRequest.objects.create(org=org, **fields, **_phone_fields(phone))
+    if ticket is not None:
+        events = [ticket.event]
+    else:
+        open_events = Event.objects.filter(org=org, status=Event.Status.OPEN)
+        events = list(open_events.filter(venue=venue) if venue else open_events)
+    for event in events:
+        raise_alert(event, "car_help", ticket=ticket, severity="critical", dedupe_key=f"car_help:{req.id}:{event.id}",
                     detail={"car_help_id": req.id, "matched": ticket is not None})
-    _audit("frontdesk.car_help", None, "car_help", req.id, event_id=event.id if event else None,
+    _audit("frontdesk.car_help", None, "car_help", req.id, event_id=events[0].id if len(events) == 1 else None,
            matched=ticket is not None)
     return req
 
 
-def open_thread(phone: str, language: str) -> SupportThread:
-    """One open conversation per number; while open, the bot stays quiet for that number."""
+def open_thread(phone: str, language: str, *, customer_wrote: bool) -> SupportThread:
+    """One open conversation per number; while open, the bot stays quiet for that number. Opened by the team from the
+    Business app (an echo), the customer has not written, so no 24-hour reply window is claimed."""
     existing = open_thread_for(phone)
     if existing is not None:
         return existing
     try:
         with transaction.atomic():
-            thread = SupportThread.objects.create(org=owner_org(), language=language, last_inbound_at=timezone.now(),
+            thread = SupportThread.objects.create(org=owner_org(), language=language,
+                                                  last_inbound_at=timezone.now() if customer_wrote else None,
                                                   **_phone_fields(phone))
     except IntegrityError:
         return open_thread_for(phone)
@@ -126,9 +149,13 @@ def add_customer_message(thread, text: str, provider_message_id: str, at) -> boo
 def record_echo(to_phone: str, text: str, provider_message_id: str) -> None:
     """A reply typed in the WhatsApp Business app on our number (coexistence, ADR-0020): shown in the conversation,
     which it opens if needed, so the bot stays quiet while people talk."""
+    from messaging.models import Conversation
+
     if not to_phone or SupportMessage.objects.filter(provider_message_id=provider_message_id).exists():
         return
-    thread = open_thread_for(to_phone) or open_thread(to_phone, "ar")
+    known = Conversation.objects.filter(party_key=f"guest:{keyed_hash(to_phone, 'phone')}").first()
+    language = (known.data.get("lang") if known else None) or "ar"
+    thread = open_thread_for(to_phone) or open_thread(to_phone, language, customer_wrote=False)
     try:
         with transaction.atomic():
             SupportMessage.objects.create(thread=thread, source=SupportMessage.Source.BUSINESS_APP, text=text[:2000],
@@ -169,32 +196,66 @@ def reply(actor, thread, text: str, now=None) -> SupportMessage:
 
 
 def close_thread(actor, thread) -> SupportThread:
+    """Closing an already closed conversation changes nothing and records nothing."""
     _same_org(actor, thread.org_id)
-    SupportThread.objects.filter(pk=thread.pk, status=SupportThread.Status.OPEN).update(
-        status=SupportThread.Status.CLOSED, closed_at=timezone.now(), closed_by=actor)
-    _audit("frontdesk.support_closed", actor, "support", thread.id)
+    if SupportThread.objects.filter(pk=thread.pk, status=SupportThread.Status.OPEN).update(
+            status=SupportThread.Status.CLOSED, closed_at=timezone.now(), closed_by=actor):
+        _audit("frontdesk.support_closed", actor, "support", thread.id)
     thread.refresh_from_db()
     return thread
 
 
-def move_ticket(actor, req, reason: str, ticket=None) -> CarHelpRequest:
+def housekeeping(now=None) -> int:
+    """Worker step (ADR-0020). A customer whose last message waited WAITING_AFTER without a team reply is told, once,
+    that the team is busy (inside the 24-hour window only). A conversation idle for IDLE_CLOSE_AFTER closes, so the
+    number returns to the bot."""
+    from messaging import outbox
+
+    now = now or timezone.now()
+    done = 0
+    for thread in SupportThread.objects.filter(status=SupportThread.Status.OPEN):
+        last = thread.messages.order_by("-id").first()
+        activity = max(t for t in (thread.created_at, thread.last_inbound_at, last.created_at if last else None) if t)
+        if now - activity > IDLE_CLOSE_AFTER:
+            SupportThread.objects.filter(pk=thread.pk, status=SupportThread.Status.OPEN).update(
+                status=SupportThread.Status.CLOSED, closed_at=now)
+            _audit("frontdesk.support_closed_idle", None, "support", thread.id)
+            done += 1
+        elif (last is not None and last.source == SupportMessage.Source.CUSTOMER
+              and now - last.created_at > WAITING_AFTER and window_open(thread, now)):
+            row = outbox.enqueue("frontdesk.support_waiting", to_phone=decrypt_text(thread.phone_enc),
+                                 template="frontdesk.support_waiting", params={}, language=thread.language,
+                                 dedupe_key=f"frontdesk.waiting:{last.id}", now=now)
+            done += 1 if row is not None else 0
+    return done
+
+
+def move_ticket(actor, req, reason: str, ticket=None, *, identity_checked: bool = False) -> CarHelpRequest:
     """After checking the person in person, a supervisor of the ticket's project moves it to the new number: the old
-    number's links stop working and a new ticket message goes to the new one (the existing phone correction)."""
+    number's links stop working and a new ticket message goes to the new one (the existing phone correction). The
+    request is locked and re-checked, so two supervisors cannot both move it; a stale request (MOVE_VALID_FOR) is
+    refused and the customer asks again."""
     from ops.services.retrieval import correct_guest_phone
 
-    ticket = ticket or req.ticket
-    if ticket is None:
-        raise DomainError("ticket_required")
-    if ticket.event.org_id != req.org_id:
-        raise DomainError("forbidden")
-    require(actor, Role.SUPERVISOR, ticket.event)
-    if req.status != CarHelpRequest.Status.NEW:
-        raise DomainError("invalid_state")
-    correct_guest_phone(actor, ticket, decrypt_text(req.phone_enc), reason, language=req.language)
-    CarHelpRequest.objects.filter(pk=req.pk).update(status=CarHelpRequest.Status.MOVED, ticket=ticket,
-                                                    resolved_by=actor, resolved_at=timezone.now(),
-                                                    note=reason.strip()[:200])
-    _audit("frontdesk.car_help_moved", actor, "car_help", req.id, event_id=ticket.event_id)
+    if not identity_checked:
+        raise DomainError("identity_check_required")
+    with transaction.atomic():
+        req = CarHelpRequest.objects.select_for_update().get(pk=req.pk)
+        ticket = ticket or req.ticket
+        if ticket is None:
+            raise DomainError("ticket_required")
+        if ticket.event.org_id != req.org_id:
+            raise DomainError("forbidden")
+        require(actor, Role.SUPERVISOR, ticket.event)
+        if req.status != CarHelpRequest.Status.NEW:
+            raise DomainError("invalid_state")
+        if timezone.now() - req.created_at > MOVE_VALID_FOR:
+            raise DomainError("request_expired")
+        correct_guest_phone(actor, ticket, decrypt_text(req.phone_enc), reason, language=req.language)
+        CarHelpRequest.objects.filter(pk=req.pk).update(status=CarHelpRequest.Status.MOVED, ticket=ticket,
+                                                        resolved_by=actor, resolved_at=timezone.now(),
+                                                        note=reason.strip()[:200])
+        _audit("frontdesk.car_help_moved", actor, "car_help", req.id, event_id=ticket.event_id, identity_checked=True)
     req.refresh_from_db()
     return req
 
@@ -203,8 +264,10 @@ def reject_car_help(actor, req, note: str) -> CarHelpRequest:
     _same_org(actor, req.org_id)
     if not (note or "").strip():
         raise DomainError("reason_required")
-    CarHelpRequest.objects.filter(pk=req.pk, status=CarHelpRequest.Status.NEW).update(
-        status=CarHelpRequest.Status.REJECTED, resolved_by=actor, resolved_at=timezone.now(), note=note.strip()[:200])
+    if not CarHelpRequest.objects.filter(pk=req.pk, status=CarHelpRequest.Status.NEW).update(
+            status=CarHelpRequest.Status.REJECTED, resolved_by=actor, resolved_at=timezone.now(),
+            note=note.strip()[:200]):
+        raise DomainError("invalid_state")  # already moved or rejected
     _audit("frontdesk.car_help_rejected", actor, "car_help", req.id)
     req.refresh_from_db()
     return req
@@ -214,8 +277,13 @@ def set_booking_status(actor, booking, status: str) -> BookingRequest:
     _same_org(actor, booking.org_id, Role.ADMIN)
     if status not in (BookingRequest.Status.NEW, BookingRequest.Status.CONTACTED, BookingRequest.Status.DECLINED):
         raise DomainError("invalid_input")  # CONVERTED only by turning it into a project
-    BookingRequest.objects.filter(pk=booking.pk).update(status=status, handled_by=actor)
-    _audit("frontdesk.booking_status", actor, "booking", booking.id, status=status)
+    with transaction.atomic():
+        booking = BookingRequest.objects.select_for_update().get(pk=booking.pk)
+        if booking.status == BookingRequest.Status.CONVERTED:
+            raise DomainError("invalid_state")  # a project exists for it
+        BookingRequest.objects.filter(pk=booking.pk).update(status=status, handled_by=actor,
+                                                            updated_at=timezone.now())
+        _audit("frontdesk.booking_status", actor, "booking", booking.id, status=status)
     booking.refresh_from_db()
     return booking
 
@@ -225,9 +293,10 @@ def convert_booking(actor, booking, *, name: str, starts_at, venue=None, new_pla
     from ops.services import events, places
 
     _same_org(actor, booking.org_id, Role.ADMIN)
-    if booking.status == BookingRequest.Status.CONVERTED:
-        raise DomainError("invalid_state")
     with transaction.atomic():
+        booking = BookingRequest.objects.select_for_update().get(pk=booking.pk)
+        if booking.status == BookingRequest.Status.CONVERTED:
+            raise DomainError("invalid_state")
         if venue is None:
             if not new_place:
                 raise DomainError("invalid_input")
@@ -238,7 +307,7 @@ def convert_booking(actor, booking, *, name: str, starts_at, venue=None, new_pla
             raise DomainError("forbidden")
         event = events.create_event(actor, venue, name, starts_at)
         BookingRequest.objects.filter(pk=booking.pk).update(status=BookingRequest.Status.CONVERTED, event=event,
-                                                            handled_by=actor)
+                                                            handled_by=actor, updated_at=timezone.now())
         _audit("frontdesk.booking_converted", actor, "booking", booking.id, event_id=event.id)
     return event
 

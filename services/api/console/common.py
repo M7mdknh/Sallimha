@@ -9,6 +9,7 @@ from rest_framework.exceptions import APIException, PermissionDenied
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
+from core.crypto import keyed_hash
 from core.errors import DomainError
 from core.idempotency import IdempotencyMismatch, idempotent
 from ops.models import ROLE_RANK, Event, EventAssignment, Role, Ticket
@@ -155,8 +156,9 @@ def idempotent_post(fn):
         actor = actor_of(request)
         scope = f"staff:{actor.id}:{request.path}"
         # Secrets never enter the stored fingerprint: an unsalted hash of a short password could be guessed offline.
-        data = {k: v for k, v in request.data.items() if k not in SECRET_FIELDS} if hasattr(request.data, "items") \
-            else request.data
+        # A keyed hash stands in for the secret: a retry with a different password is still told apart (409).
+        data = {k: (keyed_hash(str(v), "idempotency") if k in SECRET_FIELDS else v)
+                for k, v in request.data.items()} if hasattr(request.data, "items") else request.data
         body = json.dumps(data, sort_keys=True, separators=(",", ":"), default=str)
         fingerprint = hashlib.sha256(body.encode()).hexdigest()
 

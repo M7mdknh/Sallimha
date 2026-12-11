@@ -3,7 +3,6 @@ custody, and supervisor-initiated moves."""
 
 from core.errors import DomainError
 from core.phone import normalize_digits
-from ops.models import ParkingZone
 from ops.services import custody, dispatch, handover, relocation
 
 
@@ -102,8 +101,9 @@ def _relocation_text(staff, conv, text, reply) -> None:
         return reply("valet.stale")
     if conv.step == "relocation_location":
         parts = normalize_digits(text).split(maxsplit=1)
-        if not parts or not ParkingZone.objects.filter(venue_id=task.event.venue_id, code__iexact=parts[0],
-                                                       active=True).exists():
+        from ops.services.places import zone_for
+
+        if not parts or zone_for(task.event, parts[0]) is None:  # the project's zones (ADR-0019)
             raise DomainError("zone_invalid")
         _set(conv, "relocation_hook", task.ticket, task_id=task.id, zone=parts[0],
              detail=parts[1] if len(parts) > 1 else "")

@@ -19,16 +19,17 @@ export function rememberZone(zone: string | undefined) {
   }
 }
 
-// 24-hour clock in both languages: an Arabic AM/PM word inside an LTR identifier span would be misplaced (bidi), and
+// Gregorian calendar and Western digits in Arabic (ar-SA may default to the Umm al-Qura calendar), 24-hour clock in
+// both languages: an Arabic AM/PM word inside an LTR identifier span would be misplaced (bidi), and
 // operational times are read like the digits on keys and tickets.
 export const venueTime = (iso: string | number, lang: string, zone = currentZone()) =>
-  new Date(iso).toLocaleString(lang === "ar" ? "ar-SA-u-nu-latn" : "en-GB",
+  new Date(iso).toLocaleString(lang === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-GB",
     { timeZone: zone, dateStyle: "short", timeStyle: "short", hourCycle: "h23" });
 
 export const venueClock = (iso: string | number, lang: string, zone = currentZone()) =>
-  new Date(iso).toLocaleTimeString(lang === "ar" ? "ar-SA-u-nu-latn" : "en-GB", { timeZone: zone, hourCycle: "h23" });
+  new Date(iso).toLocaleTimeString(lang === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-GB", { timeZone: zone, hourCycle: "h23" });
 
 /** Hours and minutes only (e.g. 21:05), in the venue's zone, with Western digits as on keys and tickets. */
 export const venueHM = (iso: string | number, lang: string, zone = currentZone()) =>
-  new Date(iso).toLocaleTimeString(lang === "ar" ? "ar-SA-u-nu-latn" : "en-GB",
+  new Date(iso).toLocaleTimeString(lang === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-GB",
     { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });

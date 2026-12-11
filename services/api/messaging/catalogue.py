@@ -119,6 +119,16 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ar": 'اختر من الخيارات أعلاه، أو اكتب «القائمة» للبدء من جديد.',
         "en": 'Please choose one of the options above, or type “menu” to start again.',
     },
+    "frontdesk.support_waiting": {
+        "ar": "فريقنا مشغول حاليًا وسيرد عليك في أقرب وقت. إن كان الأمر عاجلًا فاكتب «القائمة» لخيارات أخرى.",
+        "en": ("Our team is busy right now and will reply as soon as possible. "
+               "If it is urgent, type “menu” for other options."),
+    },
+    "frontdesk.book_limit": {
+        "ar": "وصلتنا طلباتك السابقة، وسيتواصل معك فريقنا قريبًا. للاستفسار اختر «خدمة العملاء» من القائمة.",
+        "en": ("We already have your earlier requests and our team will contact you soon. "
+               "For questions, choose “Customer service” from the menu."),
+    },
     "frontdesk.reply": {
         "ar": '{text}',
         "en": '{text}',

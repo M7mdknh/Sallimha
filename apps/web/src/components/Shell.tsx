@@ -48,7 +48,7 @@ export function Shell({ me, eventId, children }: { me: Me; eventId?: number; chi
               onClick={(e) => { e.preventDefault(); navigate(href); }}>
               {t(label)}
               {label === "navRequests" && pending > 0 ? (
-                <span className="nav-badge" aria-label={`${pending}`}>{pending}</span>
+                <span className="nav-badge">{pending}<span className="visually-hidden"> {t("pendingRequests")}</span></span>
               ) : null}
             </a>
           ))}

@@ -141,7 +141,10 @@ def test_zone_codes_never_repeat_at_a_place(world):
     with pytest.raises(DomainError, match="zone_exists"):
         places.add_zone(world.admin, event.venue, "C1", "دائم", "Permanent")
     other = make_event(venue=event.venue, name="Second night")
-    assert places.add_zone(world.admin, event.venue, "C1", "مؤقت", "Temporary", project=other)  # per project
+    with pytest.raises(DomainError, match="zone_exists"):  # both open at one place: no shared extra code
+        places.add_zone(world.admin, event.venue, "C1", "مؤقت", "Temporary", project=other)
+    type(event).objects.filter(pk=event.pk).update(status="CLOSED")
+    assert places.add_zone(world.admin, event.venue, "C1", "مؤقت", "Temporary", project=other)  # reusable later
 
 
 def test_a_zone_is_renamed_and_turned_off_and_on(world):

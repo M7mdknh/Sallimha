@@ -11,7 +11,7 @@ import { SettingsTabs } from "./SettingsTabs";
 function FrontDeskEntry() {
   const { t } = useT();
   const poll = usePoll(api.frontDesk, 300_000, []);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"" | "ok" | "failed">("");
   return (
     <section className="card" aria-labelledby="fd-h" data-testid="front-desk">
       <h2 id="fd-h"><Icon name="message" /> {t("frontDeskTitle")}</h2>
@@ -21,11 +21,15 @@ function FrontDeskEntry() {
             <p className="muted">{t("frontDeskHint")}</p>
             <p><Id>{f.number}</Id> · <bdi>{f.text}</bdi></p>
             <p className="row-actions start">
-              <a className="btn btn-secondary" href={f.link} target="_blank" rel="noreferrer" dir="ltr">{f.link}</a>
+              <a className="btn btn-secondary wrap-anywhere" href={f.link} target="_blank" rel="noreferrer" dir="ltr">
+                wa.me/{f.number.replace("+", "")}
+              </a>
               <button type="button" className="btn btn-quiet" onClick={async () => {
-                try { await navigator.clipboard.writeText(f.link); setCopied(true); } catch { setCopied(false); }
+                try { await navigator.clipboard.writeText(f.link); setCopied("ok"); } catch { setCopied("failed"); }
+                window.setTimeout(() => setCopied(""), 4000);
               }}>{t("copyLink")}</button>
-              {copied ? <span className="muted" role="status">{t("copied")}</span> : null}
+              {copied === "ok" ? <span className="muted" role="status">{t("copied")}</span> : null}
+              {copied === "failed" ? <span className="form-error" role="alert">{t("copyFailed")}</span> : null}
             </p>
             <img className="qr-code" src={f.qr_svg_data_uri} alt={t("qrAlt")} width={220} height={220} />
           </>

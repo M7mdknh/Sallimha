@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 
 import { api, type Me, type Schemas } from "../api/client";
 import { Icon } from "../components/Icon";
@@ -22,6 +22,9 @@ function ProjectTeam({ eventId, people, disabled, onChanged }: { eventId: number
     <section className="card" aria-labelledby="team-h" data-testid="project-team">
       <h2 id="team-h"><Icon name="users" /> {t("projectTeam")}</h2>
       <p className="muted">{t("projectTeamHint")}</p>
+      {rows.length > 0 && !rows.some((p) => p.event_ids.includes(eventId)) ? (
+        <p className="notice" role="status" data-testid="team-empty">{t("projectTeamEmpty")}</p>
+      ) : null}
       {rows.length === 0 ? <Empty text={t("staffEmpty")} /> : null}
       <ul className="rows">
         {rows.map((p) => {
@@ -62,6 +65,7 @@ function ProjectZones({ settings, disabled, onChanged }: { settings: Settings; d
             <span className="row-title"><Id>{z.code}</Id> {lang === "ar" ? z.label_ar : z.label_en}</span>
             {!z.active ? <StatusPill tone="neutral" icon="x" label={t("zoneOff")} /> : null}
             {z.hidden ? <StatusPill tone="warning" icon="x" label={t("hiddenHere")} /> : null}
+            {z.parked > 0 ? <span className="row-meta"><Id>{z.parked}</Id> {t("parkedInZone")}</span> : null}
             <span className="row-actions">
               <button type="button" className="btn btn-quiet" data-mutation disabled={disabled || busy}
                 onClick={() => run((key) => api.projectZoneHidden(settings.id, z.id, !z.hidden, key), onChanged)}>
@@ -85,8 +89,10 @@ function ProjectZones({ settings, disabled, onChanged }: { settings: Settings; d
 
 function ProjectPickup({ settings, disabled, onChanged }: { settings: Settings; disabled: boolean; onChanged: () => void }) {
   const { t } = useT();
-  const [form, setForm] = useState({ pickup_point_ar: settings.pickup_point_ar, pickup_point_en: settings.pickup_point_en });
+  const serverKey = JSON.stringify({ pickup_point_ar: settings.pickup_point_ar, pickup_point_en: settings.pickup_point_en });
+  const [form, setForm] = useState(() => JSON.parse(serverKey) as { pickup_point_ar: string; pickup_point_en: string });
   const { run, busy, problem, done } = useCommand();
+  useEffect(() => setForm(JSON.parse(serverKey)), [serverKey]);
   const changed = Boolean(settings.pickup_point_ar || settings.pickup_point_en);
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -122,7 +128,7 @@ function ProjectPickup({ settings, disabled, onChanged }: { settings: Settings; 
 
 /** One project's settings (ADR-0019): it follows its place except what is changed here. */
 export function Project({ eventId, me: _me }: { eventId: number; me: Me }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const poll = usePoll(() => api.projectSettings(eventId), 30_000, [eventId]);
   const people = usePoll(api.staff, 30_000, []);
   const config = usePoll(api.config, 60_000, []);
@@ -135,22 +141,22 @@ export function Project({ eventId, me: _me }: { eventId: number; me: Me }) {
         {(s) => (
           <>
             <p><a className="btn btn-quiet" href="/settings/operation"
-              onClick={(e) => { e.preventDefault(); navigate("/settings/operation"); }}>← {s.venue_name}</a></p>
+              onClick={(e) => { e.preventDefault(); navigate("/settings/operation"); }}>{lang === "ar" ? "→" : "←"} {s.venue_name}</a></p>
             <h1>{s.name} · {t("projectSettings")}</h1>
             <p className="muted">{t("projectHint")}</p>
             {people.data ? <ProjectTeam eventId={s.id} people={people.data} disabled={stale} onChanged={refresh} /> : null}
             <ProjectZones settings={s} disabled={stale} onChanged={refresh} />
-            <ProjectPickup key={`${s.pickup_point_ar}|${s.pickup_point_en}`} settings={s} disabled={stale} onChanged={refresh} />
+            <ProjectPickup settings={s} disabled={stale} onChanged={refresh} />
             <section className="card" aria-labelledby="timings-h">
               <h2 id="timings-h"><Icon name="clock" /> {t("timings")}</h2>
-              <ScopedTimings key={JSON.stringify([s.timings, s.place_timings])} own={s.timings} parent={s.place_timings}
+              <ScopedTimings own={s.timings} parent={s.place_timings}
                 resetLabel="resetToPlace" disabled={stale}
                 save={(changes, key) => api.projectTimings(s.id, changes, key).then((r) => { refresh(); return r; })} />
             </section>
             {config.data ? (
               <section className="card" aria-labelledby="messages-h">
                 <h2 id="messages-h"><Icon name="message" /> {t("templates")}</h2>
-                <ScopedTemplates key={JSON.stringify(s.template_overrides)} own={s.template_overrides}
+                <ScopedTemplates own={s.template_overrides}
                   inherited={s.place_templates} catalogue={config.data.catalogue} resetLabel="resetToPlace" disabled={stale}
                   save={(overrides, key) => api.projectTemplates(s.id, overrides, key).then((r) => { refresh(); return r; })} />
               </section>

@@ -6,6 +6,7 @@ supplied; staging and production refuse to start without real secrets.
 """
 
 import os
+import re
 import sys
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlparse
@@ -330,7 +331,9 @@ WHATSAPP_APP_SECRET_PREVIOUS = os.environ.get("WHATSAPP_APP_SECRET_PREVIOUS", ""
 WHATSAPP_ACCESS_TOKEN = os.environ.get("WHATSAPP_ACCESS_TOKEN", "")
 WHATSAPP_PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")
 # The number customers write to (front desk link and QR, ADR-0020), e.g. +966551989418. Public by design.
-WHATSAPP_DISPLAY_NUMBER = os.environ.get("WHATSAPP_DISPLAY_NUMBER", "").strip()
+WHATSAPP_DISPLAY_NUMBER = re.sub(r"[\s\-()]", "", os.environ.get("WHATSAPP_DISPLAY_NUMBER", ""))
+if WHATSAPP_DISPLAY_NUMBER and not re.fullmatch(r"\+\d{8,15}", WHATSAPP_DISPLAY_NUMBER):
+    raise ImproperlyConfigured("WHATSAPP_DISPLAY_NUMBER must be an international number, e.g. +966551989418")
 WHATSAPP_VERIFY_TOKEN = os.environ.get("WHATSAPP_VERIFY_TOKEN", "")
 # Staff work in the web app; customers use WhatsApp (ADR-0011). "whatsapp" keeps the retired valet conversation for
 # its tests only (decision V1): never in staging or production.

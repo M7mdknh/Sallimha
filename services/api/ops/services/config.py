@@ -64,8 +64,21 @@ def update_timings(actor, org, changes: dict, expected_version: int | None = Non
         after = {**before, **changes}
         if after["offer_window_s"] > after["hard_limit_s"]:
             raise DomainError("invalid_setting")
+        _check_places_still_coherent(org, after)
         _audit("config.timings", actor, org, before, after)
     return after
+
+
+def _check_places_still_coherent(org, company: dict) -> None:
+    """A company change may not leave a place or an open project with an offer window longer than its hard limit
+    (ADR-0019: places and projects override the company per key)."""
+    from ops.models import Event, Venue
+
+    for venue in Venue.objects.filter(org=org):
+        place = {**company, **(venue.timings or {})}
+        resolved = [place] + [{**place, **(e.timings or {})} for e in venue.events.filter(status=Event.Status.OPEN)]
+        if any(r["offer_window_s"] > r["hard_limit_s"] for r in resolved):
+            raise DomainError("invalid_setting")
 
 
 MAX_TEMPLATE_LENGTH = 1000

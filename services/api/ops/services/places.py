@@ -213,7 +213,9 @@ def add_zone(actor, venue, code: str, label_ar: str, label_en: str, *, project=N
     if project is None:
         clash = place_zone.exists() or ParkingZone.objects.filter(venue=venue, code__iexact=code).exists()
     else:
-        clash = place_zone.exists() or ParkingZone.objects.filter(event=project, code__iexact=code).exists()
+        # Projects at one place open at the same time share the key board and often staff: no shared extra code.
+        clash = place_zone.exists() or ParkingZone.objects.filter(
+            Q(event=project) | Q(venue=venue, event__status=Event.Status.OPEN), code__iexact=code).exists()
     if clash:
         raise DomainError("zone_exists")
     try:

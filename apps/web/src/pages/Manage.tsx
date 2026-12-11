@@ -1,9 +1,9 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 
 import { api, type Me, type Schemas } from "../api/client";
 import { Icon } from "../components/Icon";
 import { AddZone, ScopedTemplates, ScopedTimings, ZoneRow } from "../components/Scoped";
-import { Empty, PageData, StaleBanner, StatusPill } from "../components/States";
+import { Empty, PageData, SkeletonRows, StaleBanner, StatusPill } from "../components/States";
 import { navigate } from "../router";
 import { useT } from "../strings";
 import { useCommand } from "../useCommand";
@@ -52,9 +52,12 @@ function AddPlace({ disabled, onDone }: { disabled: boolean; onDone: () => void 
 
 function PlaceDetails({ place, disabled, onDone }: { place: Place; disabled: boolean; onDone: () => void }) {
   const { t } = useT();
-  const [form, setForm] = useState({ name: place.name, hooks: String(place.key_hooks),
+  const fromServer = () => ({ name: place.name, hooks: String(place.key_hooks),
     pickup_point_ar: place.pickup_point_ar, pickup_point_en: place.pickup_point_en });
+  const [form, setForm] = useState(fromServer);
   const { run, busy, problem, done, setProblem } = useCommand();
+  const serverKey = JSON.stringify(fromServer());
+  useEffect(() => setForm(JSON.parse(serverKey)), [serverKey]);
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -119,8 +122,7 @@ function PlaceCard({ place, config, projects, disabled, refresh }: { place: Plac
       <h2 id={`place-${place.id}`}><Icon name="pin" /> {place.name}</h2>
       <details className="disclosure">
         <summary>{t("placeDetails")}</summary>
-        <PlaceDetails key={`${place.name}|${place.key_hooks}|${place.pickup_point_ar}|${place.pickup_point_en}`}
-          place={place} disabled={disabled} onDone={refresh} />
+        <PlaceDetails place={place} disabled={disabled} onDone={refresh} />
       </details>
       <details className="disclosure" open>
         <summary>{t("zonesTitle")}</summary>
@@ -134,13 +136,13 @@ function PlaceCard({ place, config, projects, disabled, refresh }: { place: Plac
       </details>
       <details className="disclosure">
         <summary>{t("placeTimings")}</summary>
-        <ScopedTimings key={JSON.stringify([place.timings, config.timings])} own={place.timings} parent={config.timings}
+        <ScopedTimings own={place.timings} parent={config.timings}
           resetLabel="resetToCompany" disabled={disabled}
           save={(changes, key) => api.placeTimings(place.id, changes, key).then((r) => { refresh(); return r; })} />
       </details>
       <details className="disclosure">
         <summary>{t("placeMessages")}</summary>
-        <ScopedTemplates key={JSON.stringify(place.template_overrides)} own={place.template_overrides}
+        <ScopedTemplates own={place.template_overrides}
           inherited={config.template_overrides} catalogue={config.catalogue} resetLabel="resetToCompany" disabled={disabled}
           save={(overrides, key) => api.placeTemplates(place.id, overrides, key).then((r) => { refresh(); return r; })} />
       </details>
@@ -264,7 +266,7 @@ export function Manage({ me }: { me: Me }) {
             {config.data && projects.data ? rows.map((p) => (
               <PlaceCard key={p.id} place={p} config={config.data!} disabled={stale} refresh={refresh}
                 projects={projects.data!.filter((e) => e.venue_id === p.id)} />
-            )) : null}
+            )) : <SkeletonRows />}
             <VenueCentres disabled={stale} />
           </>
         )}

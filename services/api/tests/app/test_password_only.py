@@ -127,6 +127,4 @@ def test_the_password_never_reaches_the_stored_request_fingerprint(world):
     assert post(admin, "/api/staff", body).status_code == 200
     stored = IdempotencyRecord.objects.filter(scope__endswith="/api/staff").latest("id").fingerprint
     with_password = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    assert stored and stored != with_password
-    without = {k: v for k, v in body.items() if k != "password"}
-    assert stored == hashlib.sha256(json.dumps(without, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    assert stored and stored != with_password  # a keyed hash stands in for the password (server key needed)

@@ -101,8 +101,8 @@ def _text(inb: Inbound) -> None:
     text = " ".join((inb.text or "").strip().lower().split())
     bindings = list(guest_identity.bindings_for_sender(inb))
     authorized = [b for b in bindings if guest_identity.authorize(b, inb)]
-    if not authorized or front_desk.is_menu_word(text):
-        return front_desk.handle_text(inb)  # no active ticket, or "menu": the front desk (ADR-0020)
+    if not authorized or front_desk.is_menu_word(text, ticket_holder=True) or front_desk.in_conversation(inb):
+        return front_desk.handle_text(inb)  # no ticket, "menu", or a front-desk step in progress (ADR-0020)
     if text not in REQUEST_WORDS:
         if not text:
             return _reply(authorized[0], inb, "guest.help")

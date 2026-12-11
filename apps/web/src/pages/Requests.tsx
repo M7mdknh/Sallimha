@@ -7,26 +7,34 @@ import { navigate } from "../router";
 import { useT, type StringKey } from "../strings";
 import { useCommand } from "../useCommand";
 import { usePoll } from "../usePoll";
+import { venueTime } from "../venueTime";
 
 type Tab = "conversations" | "carHelp" | "bookings";
 type Kind = "bookings" | "car-help" | "conversations";
 
+/** Venue time, Gregorian, like every other console page (venueTime). */
 function when(iso: string | null | undefined, lang: string) {
-  return iso ? new Date(iso).toLocaleString(lang === "ar" ? "ar-SA-u-nu-latn" : "en-GB",
-    { dateStyle: "short", timeStyle: "short" }) : "";
+  return iso ? venueTime(iso, lang) : "";
 }
+
+/** "Back" points the way the page reads: right in Arabic, left in English. */
+const back = (lang: string) => (lang === "ar" ? "→" : "←");
 
 /** The full number, opened on request (audited server-side), with a Call link. */
 function ShowNumber({ kind, id }: { kind: Kind; id: number }) {
   const { t, error } = useT();
   const [phone, setPhone] = useState("");
   const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
   if (phone) return <a className="btn btn-secondary" href={`tel:${phone}`} dir="ltr"><Icon name="send" /> {phone}</a>;
   return (
     <>
-      <button type="button" className="btn btn-quiet" onClick={async () => {
-        try { setPhone((await api.requestContact(kind, id)).phone); }
+      <button type="button" className="btn btn-quiet" disabled={busy} onClick={async () => {
+        setBusy(true);
+        setProblem("");
+        try { setPhone((await api.requestContact(kind, id)).phone); }  // each opening is audited: one per tap
         catch (err) { setProblem(error((err as { code?: string }).code ?? "generic")); }
+        finally { setBusy(false); }
       }}>{t("showNumber")}</button>
       {problem ? <p className="form-error span-all" role="alert">{problem}</p> : null}
     </>
@@ -36,32 +44,22 @@ function ShowNumber({ kind, id }: { kind: Kind; id: number }) {
 // --- customer service ------------------------------------------------------------------------------------------------
 
 function ConversationView({ id, onBack }: { id: number; onBack: () => void }) {
-  const { t, lang, error } = useT();
+  const { t, lang } = useT();
   const poll = usePoll(() => api.conversation(id), 10_000, [id]);
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
+  const reply = useCommand();
   const close = useCommand();
-  async function send(e: FormEvent) {
+  function send(e: FormEvent) {
     e.preventDefault();
-    if (!text.trim()) return;
-    setBusy(true);
-    setProblem("");
-    try {
-      await api.replyConversation(id, text.trim());
-      setText("");
-      void poll.refresh();
-    } catch (err) {
-      setProblem(error((err as { code?: string }).code ?? "generic"));
-    } finally {
-      setBusy(false);
-    }
+    if (!text.trim() || reply.busy) return;
+    // One idempotency key per intended reply: a double tap or a retry never sends the customer the text twice.
+    void reply.run((key) => api.replyConversation(id, text.trim(), key), () => { setText(""); void poll.refresh(); });
   }
   const source = (m: Schemas["ConversationMessage"]) => m.source === "CUSTOMER" ? t("fromCustomer")
     : m.source === "BUSINESS_APP" ? t("fromBusinessApp") : (m.staff_name ?? t("fromApp"));
   return (
     <section className="card" aria-labelledby="conv-h" data-testid="conversation">
-      <p><button type="button" className="btn btn-quiet" onClick={onBack}>← {t("conversationsTab")}</button></p>
+      <p><button type="button" className="btn btn-quiet" onClick={onBack}>{back(lang)} {t("conversationsTab")}</button></p>
       <PageData poll={poll}>
         {(c) => (
           <>
@@ -85,9 +83,9 @@ function ConversationView({ id, onBack }: { id: number; onBack: () => void }) {
                 <form className="form-grid" onSubmit={send} noValidate>
                   <label className="field span-all"><span>{t("replyLabel")}</span>
                     <textarea rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} /></label>
-                  {problem ? <p className="form-error span-all" role="alert">{problem}</p> : null}
+                  {reply.problem ? <p className="form-error span-all" role="alert">{reply.problem}</p> : null}
                   <div className="span-all row-actions start">
-                    <button type="submit" className="btn btn-primary" disabled={busy || !text.trim()}>
+                    <button type="submit" className="btn btn-primary" disabled={reply.busy || !text.trim()}>
                       <Icon name="send" /> {t("sendReply")}
                     </button>
                   </div>
@@ -110,11 +108,15 @@ function ConversationView({ id, onBack }: { id: number; onBack: () => void }) {
   );
 }
 
+/** The list, or one conversation (the list stops polling while a conversation is open). */
 function Conversations() {
+  const [open, setOpen] = useState<number | null>(null);
+  return open !== null ? <ConversationView id={open} onBack={() => setOpen(null)} /> : <ConversationList onOpen={setOpen} />;
+}
+
+function ConversationList({ onOpen }: { onOpen: (id: number) => void }) {
   const { t, lang } = useT();
   const poll = usePoll(api.conversations, 15_000, []);
-  const [open, setOpen] = useState<number | null>(null);
-  if (open !== null) return <ConversationView id={open} onBack={() => { setOpen(null); void poll.refresh(); }} />;
   return (
     <section className="card" aria-labelledby="convs-h">
       <h2 id="convs-h"><Icon name="message" /> {t("conversationsTab")}</h2>
@@ -132,7 +134,7 @@ function Conversations() {
                   <span className="row-meta"><bdi>{c.last_text}</bdi></span>
                   <span className="row-meta">{when(c.last_at, lang)}</span>
                   <span className="row-actions">
-                    <button type="button" className="btn btn-secondary" onClick={() => setOpen(c.id)}>{t("open")}</button>
+                    <button type="button" className="btn btn-secondary" onClick={() => onOpen(c.id)}>{t("open")}</button>
                   </span>
                 </li>
               ))}
@@ -146,11 +148,15 @@ function Conversations() {
 
 // --- phone-died car help ---------------------------------------------------------------------------------------------
 
-function CarHelpRow({ r, onChanged }: { r: Schemas["CarHelpRow"]; onChanged: () => void }) {
+function CarHelpRow({ r, onChanged }: { r: Schemas["CarHelpRow"]; onChanged: () => Promise<unknown> | void }) {
   const { t, lang } = useT();
   const [reason, setReason] = useState("");
-  const move = useCommand();
-  const reject = useCommand();
+  const [checked, setChecked] = useState(false);
+  // One command for the row: Move and Reject never run together, and stay disabled until the list has refreshed.
+  const action = useCommand();
+  const [settling, setSettling] = useState(false);
+  const after = async () => { setSettling(true); try { await onChanged(); } finally { setSettling(false); } };
+  const busy = action.busy || settling;
   const statusLabel: Record<string, StringKey> = { NEW: "carHelpNew", MOVED: "carHelpMoved", REJECTED: "carHelpRejected" };
   const go = (href: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(href); };
   return (
@@ -175,20 +181,26 @@ function CarHelpRow({ r, onChanged }: { r: Schemas["CarHelpRow"]; onChanged: () 
           {r.ticket ? <p className="muted">{t("moveHint")}</p> : null}
           <label className="field"><span>{t("howChecked")}</span>
             <textarea rows={2} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+          {r.ticket ? (
+            <label className="check">
+              <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+              <span>{t("identityChecked")}</span>
+            </label>
+          ) : null}
           <div className="row-actions start">
             {r.ticket ? (
-              <button type="button" className="btn btn-primary" data-mutation disabled={move.busy || !reason.trim()}
-                onClick={() => move.run((key) => api.moveTicket(r.id, reason.trim(), key), onChanged)}>
+              <button type="button" className="btn btn-primary" data-mutation disabled={busy || !reason.trim() || !checked}
+                onClick={() => action.run((key) => api.moveTicket(r.id, reason.trim(), checked, key), after)}>
                 {t("moveTicket")}
               </button>
             ) : null}
-            <button type="button" className="btn btn-quiet" data-mutation disabled={reject.busy || !reason.trim()}
-              onClick={() => reject.run((key) => api.rejectCarHelp(r.id, reason.trim(), key), onChanged)}>
+            <button type="button" className="btn btn-quiet" data-mutation disabled={busy || !reason.trim()}
+              onClick={() => action.run((key) => api.rejectCarHelp(r.id, reason.trim(), key), after)}>
               {t("rejectRequest")}
             </button>
             <ShowNumber kind="car-help" id={r.id} />
           </div>
-          {move.problem || reject.problem ? <p className="form-error" role="alert">{move.problem || reject.problem}</p> : null}
+          {action.problem ? <p className="form-error" role="alert">{action.problem}</p> : null}
         </form>
       ) : null}
     </li>
@@ -225,6 +237,9 @@ function Convert({ b, places, onDone }: { b: Schemas["BookingRow"]; places: Sche
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!form.name.trim() || !form.starts_at) return setProblem(t("error_invalid_input"));
+    if (form.venue_id === "new" && (!form.new_place_name.trim() || !/^\d+$/.test(form.hooks.trim()))) {
+      return setProblem(t("error_invalid_input"));
+    }
     const where = form.venue_id === "new"
       ? { new_place_name: form.new_place_name.trim(), new_place_hooks: Number(form.hooks) }
       : { venue_id: Number(form.venue_id) };
@@ -258,10 +273,12 @@ function Convert({ b, places, onDone }: { b: Schemas["BookingRow"]; places: Sche
 }
 
 function BookingRow({ b, places, onChanged }: { b: Schemas["BookingRow"]; places: Schemas["VenueRow"][];
-  onChanged: () => void }) {
+  onChanged: () => Promise<unknown> | void }) {
   const { t, lang } = useT();
   const [converting, setConverting] = useState(false);
   const status = useCommand();
+  const [settling, setSettling] = useState(false);
+  const after = async () => { setSettling(true); try { await onChanged(); } finally { setSettling(false); } };
   const labels: Record<string, StringKey> = { NEW: "bookingNew", CONTACTED: "bookingContacted",
     CONVERTED: "bookingConverted", DECLINED: "bookingDeclined" };
   const go = (href: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(href); };
@@ -286,15 +303,15 @@ function BookingRow({ b, places, onChanged }: { b: Schemas["BookingRow"]; places
         ) : (
           <>
             {b.status !== "CONTACTED" ? (
-              <button type="button" className="btn btn-secondary" data-mutation disabled={status.busy}
-                onClick={() => status.run((key) => api.bookingStatus(b.id, "CONTACTED", key), onChanged)}>{t("markContacted")}</button>
+              <button type="button" className="btn btn-secondary" data-mutation disabled={status.busy || settling}
+                onClick={() => status.run((key) => api.bookingStatus(b.id, "CONTACTED", key), after)}>{t("markContacted")}</button>
             ) : null}
             <button type="button" className="btn btn-primary" aria-expanded={converting} onClick={() => setConverting(!converting)}>
               {t("createProject")}
             </button>
             {b.status !== "DECLINED" ? (
-              <button type="button" className="btn btn-quiet" data-mutation disabled={status.busy}
-                onClick={() => status.run((key) => api.bookingStatus(b.id, "DECLINED", key), onChanged)}>{t("declineBooking")}</button>
+              <button type="button" className="btn btn-quiet" data-mutation disabled={status.busy || settling}
+                onClick={() => status.run((key) => api.bookingStatus(b.id, "DECLINED", key), after)}>{t("declineBooking")}</button>
             ) : null}
           </>
         )}

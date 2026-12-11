@@ -4,7 +4,7 @@ conversations (supervisors and admins). Numbers are masked; the full one is open
 from urllib.parse import quote
 
 from django.conf import settings
-from django.db.models import Q
+from django.db.models import Case, F, OuterRef, Q, Subquery, When
 from django.http import Http404
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiResponse, extend_schema
@@ -14,7 +14,7 @@ from console import serializers as s
 from console.common import IsConsoleStaff, actor_of, domain_response, events_for, idempotent_post, out, validated
 from console.views import REFUSALS, command_schema
 from core.crypto import decrypt_text
-from ops.models import BookingRequest, CarHelpRequest, Role, SupportThread, Ticket, Venue
+from ops.models import BookingRequest, CarHelpRequest, Role, SupportMessage, SupportThread, Ticket, Venue
 from ops.permissions import has_role, require
 from ops.services import frontdesk
 from ops.services.localtime import parse_local_at
@@ -49,8 +49,8 @@ def _car_help_scope(actor):
     rows = CarHelpRequest.objects.filter(org_id=actor.org_id)
     if has_role(actor, Role.ADMIN):
         return rows
-    events = events_for(actor)
-    return rows.filter(Q(ticket__event__in=events) | Q(ticket__isnull=True, venue__events__in=events)).distinct()
+    # Unmatched requests go to every supervisor: nobody knows yet whose project it is (review fix, ADR-0020).
+    return rows.filter(Q(ticket__event__in=events_for(actor)) | Q(ticket__isnull=True)).distinct()
 
 
 def _get(qs, pk):
@@ -167,7 +167,7 @@ class CarHelpMove(Command):
         d = validated(s.MoveTicketRequest, request.data)
         ticket = (_get(Ticket.objects.filter(event__org_id=actor.org_id), d["ticket_id"]) if d.get("ticket_id")
                   else None)
-        frontdesk.move_ticket(actor, req, d["reason"], ticket=ticket)
+        frontdesk.move_ticket(actor, req, d["reason"], ticket=ticket, identity_checked=d["identity_checked"])
         return out(s.IdResponse, {"id": req.id})
 
 
@@ -185,10 +185,13 @@ class CarHelpReject(Command):
 # --- conversations ---------------------------------------------------------------------------------------------------
 
 def _conversation(t, messages=None) -> dict:
-    last = messages[-1] if messages else t.messages.order_by("-id").first()
+    if messages is not None:
+        last_text, last_at = (messages[-1].text, messages[-1].created_at) if messages else ("", None)
+    else:  # list rows carry the last message as annotations (one query for the whole list)
+        last_text, last_at = t.last_text or "", t.last_at
     row = {"id": t.id, "phone_masked": _masked(t.phone_enc), "language": t.language, "status": t.status,
-           "window_open": frontdesk.window_open(t), "last_text": last.text[:140] if last else "",
-           "last_at": last.created_at if last else t.last_inbound_at, "created_at": t.created_at}
+           "window_open": frontdesk.window_open(t), "last_text": last_text[:140],
+           "last_at": last_at or t.last_inbound_at, "created_at": t.created_at}
     if messages is not None:
         row["messages"] = [{"id": m.id, "source": m.source, "text": m.text, "created_at": m.created_at,
                             "staff_name": m.staff.full_name if m.staff_id else None} for m in messages]
@@ -200,7 +203,11 @@ class Conversations(Command):
     @domain_response
     def get(self, request):
         actor = _supervisor(request)
-        rows = SupportThread.objects.filter(org_id=actor.org_id).order_by("status", "-last_inbound_at")[:200]
+        last = SupportMessage.objects.filter(thread=OuterRef("pk")).order_by("-id")
+        rows = (SupportThread.objects.filter(org_id=actor.org_id)
+                .annotate(last_text=Subquery(last.values("text")[:1]), last_at=Subquery(last.values("created_at")[:1]),
+                          open_first=Case(When(status="OPEN", then=0), default=1))
+                .order_by("open_first", F("last_at").desc(nulls_last=True), "-id")[:200])
         return out(s.ConversationRow, [_conversation(t) for t in rows])
 
 
@@ -215,10 +222,11 @@ class Conversation(Command):
 
 
 class ConversationReply(Command):
-    """Not replay-stored: a repeated tap must not send the customer the same text twice; the outbox dedupes per
-    stored message, and a retry after a lost response shows the message already in the thread."""
+    """Replay-stored by Idempotency-Key: a repeated tap or a retry after a lost response returns the first result and
+    never sends the customer the same text twice."""
 
-    @extend_schema(request=s.ReplyRequest, responses={200: s.IdResponse, **REFUSALS})
+    @command_schema(s.ReplyRequest, s.IdResponse)
+    @idempotent_post
     @domain_response
     def post(self, request, thread_id):
         actor = _supervisor(request)

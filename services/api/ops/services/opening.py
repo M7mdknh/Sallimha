@@ -42,8 +42,14 @@ def dead_letters(org):
     DEAD (never delivered) and DELIVERY_UNKNOWN (the provider may have it; never resent automatically)."""
     from django.db.models import Q
 
+    from ops.services.frontdesk import owner_org
+
+    scope = Q(staff__org=org) | Q(ticket__event__org=org)
+    owner = owner_org()
+    if owner is not None and owner.id == org.id:  # replies to a number (front desk): the installation's organisation
+        scope |= Q(staff__isnull=True, binding__isnull=True, ticket__isnull=True)
     return (MessageOutbox.objects.filter(status__in=[MessageOutbox.Status.DEAD, MessageOutbox.Status.DELIVERY_UNKNOWN])
-            .filter(Q(staff__org=org) | Q(ticket__event__org=org)).distinct().order_by("id"))
+            .filter(scope).distinct().order_by("id"))
 
 
 def replay_dead_letter(actor, row) -> bool:

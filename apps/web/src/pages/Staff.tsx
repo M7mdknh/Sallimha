@@ -63,7 +63,7 @@ function AddPerson({ eventId, disabled, onDone }: { eventId?: number; disabled: 
 
 /** An admin sets a new password for anyone, themselves included (ADR-0018). The password stays in this form only;
  *  saving ends that person's other sessions. */
-function SetPassword({ person, disabled }: { person: Person; disabled: boolean }) {
+function SetPassword({ person, self, disabled }: { person: Person; self: boolean; disabled: boolean }) {
   const { t, error } = useT();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
@@ -101,7 +101,9 @@ function SetPassword({ person, disabled }: { person: Person; disabled: boolean }
           </button>
         </form>
       ) : null}
-      {saved ? <p className="notice notice-success span-all" role="status">{t("passwordSaved")}</p> : null}
+      {saved ? (
+        <p className="notice notice-success span-all" role="status">{self ? t("passwordSavedSelf") : t("passwordSaved")}</p>
+      ) : null}
     </>
   );
 }
@@ -110,8 +112,11 @@ function SetPassword({ person, disabled }: { person: Person; disabled: boolean }
 function RoleChange({ person, disabled, onDone }: { person: Person; disabled: boolean; onDone: () => void }) {
   const { t } = useT();
   const [role, setRole] = useState<Role>(person.role);
+  const [password, setPassword] = useState("");
   const { run, busy, problem } = useCommand();
   const staged = role !== person.role;
+  // A valet who becomes a supervisor or admin needs a new 12+ character password with the change (ADR-0018).
+  const promoting = staged && person.role === "VALET" && role !== "VALET";
   return (
     <>
       <label className="field inline-field">
@@ -123,8 +128,16 @@ function RoleChange({ person, disabled, onDone }: { person: Person; disabled: bo
       </label>
       {staged ? (
         <span className="confirm-inline">
-          <button type="button" className="btn btn-primary" data-mutation disabled={disabled || busy}
-            onClick={() => run((key) => api.staffAction(person.id, "role", { role }, key), onDone)}>
+          {promoting ? (
+            <label className="field">
+              <span>{t("newPassword")}</span>
+              <input dir="ltr" type="text" value={password} autoComplete="new-password" spellCheck={false}
+                autoCapitalize="none" aria-describedby={`promote-${person.id}`} onChange={(e) => setPassword(e.target.value)} />
+              <small id={`promote-${person.id}`} className="muted">{t("promotePasswordHint")}</small>
+            </label>
+          ) : null}
+          <button type="button" className="btn btn-primary" data-mutation disabled={disabled || busy || (promoting && !password)}
+            onClick={() => run((key) => api.staffAction(person.id, "role", promoting ? { role, password } : { role }, key), onDone)}>
             {t("changeRole")}
           </button>
           <button type="button" className="btn btn-quiet" onClick={() => setRole(person.role)}>{t("cancel")}</button>
@@ -201,13 +214,13 @@ export function People({ me, rows, eventId, disabled, onChanged }: { me: Me; row
                 ) : null}
                 {eventId && onTeam ? <StatusPill tone="info" icon="users" label={t("onTeam")} /> : null}
                 {self && p.enabled ? (
-                  <div className="row-actions"><SetPassword person={p} disabled={disabled} /></div>
+                  <div className="row-actions"><SetPassword person={p} self disabled={disabled} /></div>
                 ) : null}
                 {!self ? (
                   <div className="row-actions">
                     {p.enabled ? (
                       <>
-                        <SetPassword person={p} disabled={disabled} />
+                        <SetPassword person={p} self={false} disabled={disabled} />
                         {eventId ? (
                           <SimpleCommand label={onTeam ? t("takeOffTeam") : t("putOnTeam")} disabled={disabled}
                             send={(key) => api.setTeam(p.id, eventId, !onTeam, key)} onDone={onChanged} />

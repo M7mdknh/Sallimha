@@ -12,7 +12,7 @@ from core.phone import normalize_digits
 from messaging import outbox
 from messaging.models import Conversation
 from messaging.parse import Inbound
-from ops.models import ParkingZone, Staff, Ticket
+from ops.models import Staff, Ticket
 from ops.services import intake, shifts, tokens
 
 log = logging.getLogger(__name__)
@@ -69,8 +69,9 @@ def _command(text: str) -> str | None:
 
 
 def _zones(ticket: Ticket) -> str:
-    return "، ".join(ParkingZone.objects.filter(venue_id=ticket.event.venue_id, active=True)
-                    .order_by("code").values_list("code", flat=True))
+    from ops.services.places import zones_for
+
+    return "، ".join(zones_for(ticket.event).values_list("code", flat=True))  # the project's zones (ADR-0019)
 
 
 def _set(conv: Conversation, step: str, ticket=None, **data) -> None:

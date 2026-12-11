@@ -533,6 +533,8 @@ class CreateStaffRequest(serializers.Serializer):
 
 class RoleRequest(serializers.Serializer):
     role = serializers.ChoiceField(choices=ROLES)
+    password = serializers.CharField(max_length=512, required=False, trim_whitespace=False,
+                                     help_text="Required when a valet becomes a supervisor or admin (12+ characters)")
 
 
 class LatLng(serializers.Serializer):
@@ -624,6 +626,7 @@ class HiddenRequest(serializers.Serializer):
 class ProjectZone(PlaceZone):
     source = serializers.ChoiceField(choices=["place", "project"])
     hidden = serializers.BooleanField(help_text="A place zone hidden in this project")
+    parked = serializers.IntegerField(help_text="This project's cars parked there now (shown before hiding a zone)")
 
 
 class ProjectSettings(serializers.Serializer):
@@ -1264,6 +1267,8 @@ class CarHelpRow(serializers.Serializer):
 
 class MoveTicketRequest(serializers.Serializer):
     reason = serializers.CharField(max_length=200, help_text="How the person was checked")
+    identity_checked = serializers.BooleanField(
+        help_text="The supervisor confirms ID and car key were checked in person")
     ticket_id = serializers.IntegerField(required=False, allow_null=True,
                                          help_text="Only when no ticket matched and staff found it themselves")
 

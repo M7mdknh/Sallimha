@@ -4,7 +4,7 @@ import { ApiError, api } from "../api/client";
 import { setLang } from "../i18n";
 import { useT } from "../strings";
 
-/** Mobile number and the password an admin gave the person (ADR-0018). No second factor, no first-time step. */
+/** Mobile number and the password an admin gave the person (ADR-0018). */
 export function Login({ onSignedIn }: { onSignedIn: () => void }) {
   const { t, lang, error } = useT();
   const [username, setUsername] = useState("");
@@ -19,6 +19,7 @@ export function Login({ onSignedIn }: { onSignedIn: () => void }) {
     try {
       const result = await api.login({ username: username.trim(), password });
       if (result.ok) onSignedIn();
+      else setProblem(error("generic"));
     } catch (err) {
       setProblem(error(err instanceof ApiError ? err.code : "generic"));
     } finally {

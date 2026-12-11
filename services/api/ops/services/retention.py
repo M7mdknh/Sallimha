@@ -38,7 +38,7 @@ def _redact_contact_traces(cutoff) -> tuple[int, int]:
     # The outbox requires a recipient (staff, binding or a number), so the number becomes an encrypted empty value.
     replies = (MessageOutbox.objects.filter(binding__isnull=True, staff__isnull=True, created_at__lt=cutoff)
                .exclude(status__in=[MessageOutbox.Status.PENDING, MessageOutbox.Status.SENDING])
-               .exclude(to_phone_hash="").update(to_phone_enc=encrypt_text(""), to_phone_hash=""))
+               .exclude(to_phone_hash="").update(to_phone_enc=encrypt_text(""), to_phone_hash="", params={}))
     return inbox, replies
 
 

@@ -64,6 +64,10 @@ def create_staff(actor, full_name: str, phone: str, role: str, *, password: str 
         raise DomainError("forbidden")
     if not full_name.strip():
         raise DomainError("name_required")
+    from ops.services.bootstrap import SIGN_IN_NAME
+
+    if username and not SIGN_IN_NAME.fullmatch(username.strip()):
+        raise DomainError("invalid_input")  # a number-shaped name could never be typed back (sign-in normalises it)
     try:
         parsed = parse_phone(phone)
     except PhoneInvalid as exc:
@@ -101,11 +105,6 @@ def normalize_identifier(identifier: str) -> str:
         return identifier
 
 
-def find_by_identifier(identifier: str):
-    user = get_user_model().objects.filter(username__iexact=normalize_identifier(identifier)).first()
-    return getattr(user, "staff", None) if user else None
-
-
 def _apply_password(staff, user, password: str) -> None:
     try:
         validate_password(password, user, password_validators=_password_rules(staff))
@@ -136,7 +135,9 @@ def set_password(actor, staff, password: str) -> Staff:
     return staff
 
 
-def change_role(actor, staff, role: str) -> Staff:
+def change_role(actor, staff, role: str, password: str | None = None) -> Staff:
+    """A valet who becomes a supervisor or admin needs a new password that meets the stronger rule (12+), given by the
+    admin with the change (ADR-0018); otherwise an 8-character valet password would guard an admin account."""
     if role not in Role.values or not _may_manage(actor, staff) or not can_grant(actor, role):
         raise DomainError("forbidden")
     with transaction.atomic():
@@ -147,6 +148,15 @@ def change_role(actor, staff, role: str) -> Staff:
             raise DomainError("custody_open")  # finish or transfer their car before they stop being a valet
         before = staff.role
         staff.role = role
+        if before == Role.VALET and role != Role.VALET:
+            if not password:
+                raise DomainError("password_required")
+            try:
+                with transaction.atomic():
+                    user = _ensure_user(staff)
+            except IntegrityError as exc:
+                raise DomainError("duplicate") from exc
+            _apply_password(staff, user, password)  # validated against the new role's rule
         staff.session_epoch += 1  # every existing session must sign in again with the new privileges
         staff.save(update_fields=["role", "session_epoch"])
         _audit("staff.role", actor, staff, before=before, after=role)

@@ -1005,8 +1005,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description Not replay-stored: a repeated tap must not send the customer the same text twice; the outbox dedupes per
-         *     stored message, and a retry after a lost response shows the message already in the thread.
+         * @description Replay-stored by Idempotency-Key: a repeated tap or a retry after a lost response returns the first result and
+         *     never sends the customer the same text twice.
          */
         post: operations["requests_conversations_reply_create"];
         delete?: never;
@@ -2847,6 +2847,8 @@ export interface components {
         MoveTicketRequestRequest: {
             /** @description How the person was checked */
             reason: string;
+            /** @description The supervisor confirms ID and car key were checked in person */
+            identity_checked: boolean;
             /** @description Only when no ticket matched and staff found it themselves */
             ticket_id?: number | null;
         };
@@ -3062,6 +3064,8 @@ export interface components {
             source: components["schemas"]["ProjectZoneSourceEnum"];
             /** @description A place zone hidden in this project */
             hidden: boolean;
+            /** @description This project's cars parked there now (shown before hiding a zone) */
+            parked: number;
         };
         /**
          * @description * `place` - place
@@ -3221,6 +3225,8 @@ export interface components {
         RoleEnum: "VALET" | "SUPERVISOR" | "ADMIN";
         RoleRequestRequest: {
             role: components["schemas"]["RoleEnum"];
+            /** @description Required when a valet becomes a supervisor or admin (12+ characters) */
+            password?: string;
         };
         ScopedTemplatesRequestRequest: {
             /** @description null: follow the parent again (ADR-0019) */
@@ -6712,7 +6718,10 @@ export interface operations {
     requests_conversations_reply_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
             path: {
                 thread_id: number;
             };
