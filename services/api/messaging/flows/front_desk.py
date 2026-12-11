@@ -182,9 +182,11 @@ def handle_location(inb: Inbound) -> None:
 def handle_flow(inb: Inbound) -> None:
     """The completed booking form. Accepted while a booking is under way; a form that is incomplete or out of range is
     sent back, filled in with what was valid."""
+    from ops.services import frontdesk
+
     conv = _arrive(inb)
-    if conv is None:
-        return None
+    if conv is None or frontdesk.open_thread_for(inb.from_phone) is not None:
+        return None  # people are answering this number: an old form changes nothing
     if conv.step not in (*FORM_BOOKING, "book_confirm"):
         return _prompt(inb, conv) if conv.step not in IDLE_STEPS else _start(inb, conv)
     answers, complete = clean_form(inb.flow_data or {}, today=_today())
@@ -524,10 +526,9 @@ def clean_form(raw: dict, *, today: date) -> tuple[dict, bool]:
         return " ".join(str(value).split())[:limit] if isinstance(value, str | int) else ""
 
     answers = {"name": text("name", 120), "place": text("place", 160), "notes": text("notes", 500)}
-    if raw.get("type") in TYPE_LABELS:
-        answers["type"] = raw["type"]
-    if raw.get("cars") in CAR_LABELS:
-        answers["cars"] = raw["cars"]
+    for key, allowed in (("type", TYPE_LABELS), ("cars", CAR_LABELS)):
+        if isinstance(raw.get(key), str) and raw[key] in allowed:
+            answers[key] = raw[key]
     try:
         day = date.fromisoformat(str(raw.get("date", "")))
         if today <= day <= today + timedelta(days=366):

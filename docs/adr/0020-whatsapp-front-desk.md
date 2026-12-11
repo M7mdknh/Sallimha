@@ -113,8 +113,9 @@ Five independent reviews checked:
   - Screen 2: a calendar (today to a year ahead, sent with the form because a Flow without an endpoint has no clock),
     **from** and **to** in 30-minute slots, and notes.
   - A "to" at or before "from" is the next day.
-  - The answers are checked again on arrival. An incomplete or out-of-range form is sent back, with the typed
-    answers kept.
+  - The answers are checked again on arrival. An incomplete or out-of-range form is sent back.
+  - **Edit** and a sent-back form refill only the typed fields (name, venue, notes); the customer picks the type, cars,
+    date and times again. An empty or stale value in a list or the calendar could stop a Flow from opening.
 - Without the setting, the chat questions remain, now with a location step.
 
 **Location**
@@ -122,7 +123,8 @@ Five independent reviews checked:
   message offering Skip, Back and Cancel. That message type carries only its own button.
 - Stored: the pin's coordinates, name and address. The team sees an **Open in Google Maps** link; no Maps key is used.
 - A pin shared during a customer-service conversation reaches the team as a Maps link.
-- A car-help request's pin is cleared with the other guest contact data at retention.
+- Shared pins (bookings and car help) are cleared with the other guest contact data at retention; a booking's pin can
+  be a home.
 
 **Menu**
 - The menu is always a list, so every option has a second line:

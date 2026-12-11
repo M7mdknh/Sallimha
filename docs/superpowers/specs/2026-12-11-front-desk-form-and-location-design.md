@@ -25,7 +25,8 @@
         than "from" means the next day), notes (optional).
    2. On Submit, the bot asks for the **location** with WhatsApp's "Send location" button. The customer can also
       choose **Skip**.
-   3. The bot shows a summary with **Send**, **Edit** (reopens the form, filled in) and **Cancel**.
+   3. The bot shows a summary with **Send**, **Edit** (reopens the form with the typed fields filled in; type, cars, date and times are picked
+      again, build decision) and **Cancel**.
 3. **Phone off**
    1. Place: the places running a project now, or **Another place**. Another place asks for the location pin, or for
       the name to be typed.

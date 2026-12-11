@@ -124,7 +124,7 @@ def test_a_completed_form_asks_for_the_location_then_shows_the_summary_and_recor
 
 
 @pytest.mark.parametrize("change", [{"date": "2020-01-01"}, {"start": "20:15"}, {"type": "concert"}, {"name": ""},
-                                    {"cars": "1000"}])
+                                    {"cars": "1000"}, {"type": ["wedding"]}, {"cars": {"x": 1}}, {"date": 5}])
 def test_an_incomplete_or_out_of_range_form_is_sent_back_filled_in(db, world, form, change):
     _arabic()
     tap(STRANGER, "desk:menu:book")
@@ -316,3 +316,45 @@ def test_the_published_flow_json_matches_what_the_front_desk_sends_and_reads():
     assert completed["name"] == "complete" and when["terminal"] is True
     answers, _ = clean_form({k: "x" for k in completed["payload"]}, today=date(2026, 12, 11))
     assert set(completed["payload"]) == set(answers) | {"type", "cars", "date", "start", "end"}
+
+
+def test_a_ticket_holder_sharing_a_pin_outside_the_front_desk_does_not_get_the_menu(ops):
+    from tests.ops.intake_helpers import park
+
+    guest = "+966501239876"
+    ticket = park(ops.valets[0], ops.event, guest)
+    share_location(guest)
+    binding = ticket.bindings.get(revoked_at__isnull=True)
+    sent = MessageOutbox.objects.filter(binding=binding).order_by("-id")
+    assert not sent.filter(template__startswith="frontdesk.").exists()
+    assert not _out(guest).filter(template__startswith="frontdesk.").exists()
+    assert sent.first().template == "guest.help"  # today's reply to a non-text message from a ticket holder
+
+
+def test_retention_clears_a_finished_bookings_shared_location(db, world, form):
+    from django.utils import timezone
+
+    from ops.services import config, frontdesk, retention
+    from tests.factories import make_staff
+
+    _arabic()
+    tap(STRANGER, "desk:menu:book")
+    submit_form(STRANGER, _answers())
+    share_location(STRANGER)
+    tap(STRANGER, "desk:send")
+    admin = make_staff(world.org, "ADMIN")
+    booking = BookingRequest.objects.get()
+    frontdesk.set_booking_status(admin, booking, "DECLINED")
+    config.update_retention(admin, world.org, {"guest_contact": 30})
+    retention.apply(admin, world.org, now=timezone.now() + timedelta(days=31))
+    booking.refresh_from_db()
+    assert (booking.latitude, booking.longitude) == (None, None)
+    assert (booking.location_name, booking.location_address) == ("", "")
+
+
+def test_a_form_submitted_during_a_conversation_is_ignored(db, world, form):
+    _arabic()
+    tap(STRANGER, "desk:menu:support")
+    before = _out().count()
+    submit_form(STRANGER, _answers())
+    assert _out().count() == before and not BookingRequest.objects.exists()
