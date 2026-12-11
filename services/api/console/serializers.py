@@ -66,6 +66,7 @@ class EventSummary(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
     venue = serializers.CharField()
+    venue_id = serializers.IntegerField(help_text="The project's place (ADR-0019)")
     status = serializers.ChoiceField(choices=EVENT_STATUSES)
     starts_at = serializers.DateTimeField()
     time_zone = serializers.CharField(help_text="The venue's IANA time zone; console times are shown in it")
@@ -539,10 +540,22 @@ class LatLng(serializers.Serializer):
     lng = serializers.FloatField()
 
 
-class ZoneRow(serializers.Serializer):
+class TemplateCopyOut(serializers.Serializer):
+    ar = serializers.CharField()
+    en = serializers.CharField()
+
+
+class TemplateCopyIn(serializers.Serializer):
+    ar = serializers.CharField(max_length=1000)
+    en = serializers.CharField(max_length=1000)
+
+
+class PlaceZone(serializers.Serializer):
+    id = serializers.IntegerField()
     code = serializers.CharField()
     label_ar = serializers.CharField()
     label_en = serializers.CharField()
+    active = serializers.BooleanField(help_text="Off: no new car is parked there; parked cars keep it")
 
 
 class ZoneRequest(serializers.Serializer):
@@ -553,12 +566,84 @@ class ZoneRequest(serializers.Serializer):
 
 
 class VenueRow(serializers.Serializer):
+    """A place (ADR-0019) with the defaults its projects follow."""
+
     id = serializers.IntegerField()
     name = serializers.CharField()
     time_zone = serializers.CharField()
-    zones = ZoneRow(many=True, help_text="Active parking zones (ADR-0015: admins add them)")
+    zones = PlaceZone(many=True, help_text="The place's zones, on and off (a project's extra zones are not listed)")
     key_hooks = serializers.IntegerField()
+    pickup_point_ar = serializers.CharField()
+    pickup_point_en = serializers.CharField()
+    timings = serializers.DictField(child=serializers.IntegerField(), help_text="The place's own timing changes")
+    template_overrides = serializers.DictField(child=TemplateCopyOut(), help_text="The place's own text changes")
     centre = LatLng(allow_null=True, help_text="Where the parking map opens")
+
+
+class CreatePlaceRequest(serializers.Serializer):
+    name = serializers.CharField(max_length=120)
+    time_zone = serializers.CharField(max_length=64, default="Asia/Riyadh")
+    hooks = serializers.IntegerField(min_value=1, max_value=5000, help_text="Hooks on the key board")
+    pickup_point_ar = serializers.CharField(max_length=120, allow_blank=True, default="")
+    pickup_point_en = serializers.CharField(max_length=120, allow_blank=True, default="")
+
+
+class UpdatePlaceRequest(serializers.Serializer):
+    name = serializers.CharField(max_length=120, required=False)
+    pickup_point_ar = serializers.CharField(max_length=120, required=False)
+    pickup_point_en = serializers.CharField(max_length=120, required=False)
+    hooks = serializers.IntegerField(min_value=1, max_value=5000, required=False,
+                                     help_text="Lowered only while no key hangs above the new count")
+
+
+class ZoneUpdateRequest(serializers.Serializer):
+    label_ar = serializers.CharField(max_length=80, required=False)
+    label_en = serializers.CharField(max_length=80, required=False)
+    active = serializers.BooleanField(required=False)
+
+
+class ScopedTimingsRequest(serializers.Serializer):
+    timings = serializers.DictField(child=serializers.IntegerField(allow_null=True),
+                                    help_text="null: follow the parent again (ADR-0019)")
+
+
+class ScopedTemplatesRequest(serializers.Serializer):
+    overrides = serializers.DictField(child=TemplateCopyIn(allow_null=True),
+                                      help_text="null: follow the parent again (ADR-0019)")
+
+
+class PickupRequest(serializers.Serializer):
+    pickup_point_ar = serializers.CharField(max_length=120, allow_blank=True)
+    pickup_point_en = serializers.CharField(max_length=120, allow_blank=True)
+
+
+class HiddenRequest(serializers.Serializer):
+    hidden = serializers.BooleanField()
+
+
+class ProjectZone(PlaceZone):
+    source = serializers.ChoiceField(choices=["place", "project"])
+    hidden = serializers.BooleanField(help_text="A place zone hidden in this project")
+
+
+class ProjectSettings(serializers.Serializer):
+    """A project's own values and what it follows from its place (ADR-0019). Empty or absent: follows the place."""
+
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    status = serializers.ChoiceField(choices=EVENT_STATUSES)
+    venue_id = serializers.IntegerField()
+    venue_name = serializers.CharField()
+    pickup_point_ar = serializers.CharField(allow_blank=True)
+    pickup_point_en = serializers.CharField(allow_blank=True)
+    place_pickup_point_ar = serializers.CharField()
+    place_pickup_point_en = serializers.CharField()
+    timings = serializers.DictField(child=serializers.IntegerField(), help_text="This project's own changes")
+    place_timings = serializers.DictField(child=serializers.IntegerField(), help_text="What it follows otherwise")
+    template_overrides = serializers.DictField(child=TemplateCopyOut())
+    place_templates = serializers.DictField(child=TemplateCopyOut(),
+                                            help_text="Company and place texts this project follows otherwise")
+    zones = ProjectZone(many=True)
 
 
 class VenueCentreRequest(serializers.Serializer):

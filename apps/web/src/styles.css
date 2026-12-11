@@ -633,6 +633,15 @@ html[lang="ar"] .plate-input:lang(ar) { letter-spacing: normal; }
   background: var(--sl-surface); }
 .zone-chips li bdi, .zone-chips li .id { font-weight: 700; }
 .zone-form .zone-code input { max-width: 8ch; text-transform: uppercase; }
+/* Places and projects (ADR-0019). */
+.btn-link { background: none; border: 0; padding: 0; min-height: 24px; color: var(--sl-plum); font: inherit;
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.btn-link:disabled { opacity: .5; cursor: not-allowed; }
+.place-card { display: grid; gap: 12px; }
+.place-card > h2 { margin: 0; }
+.place-card .disclosure { border: 1px solid var(--sl-border); border-radius: 12px; padding: 10px 14px; }
+.zone-row { display: grid; gap: 8px; }
+.zone-row.is-disabled .row-title { opacity: .6; }
 
 /* --- ADR-0015: searchable lists and the car fields --- */
 .vehicle-fields { display: grid; gap: 14px; }

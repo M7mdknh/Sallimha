@@ -8,15 +8,15 @@ from core.errors import DomainError
 from core.views_health import whatsapp_status, worker_status
 from messaging import outbox
 from messaging.models import MessageOutbox
-from ops.models import EventAssignment, KeyStation, ParkingZone, Role, Shift
+from ops.models import EventAssignment, KeyStation, Role, Shift
 from ops.permissions import actor_label, require
-from ops.services import carryover
+from ops.services import carryover, places
 
 
 def opening_check(event) -> dict:
     worker = worker_status()
     whatsapp = whatsapp_status()
-    zones = ParkingZone.objects.filter(venue=event.venue, active=True).count()
+    zones = places.zones_for(event).count()
     hooks = sum(KeyStation.objects.filter(venue=event.venue).values_list("hook_count", flat=True))
     on_shift = set(Shift.objects.filter(event=event, ended_at__isnull=True).values_list("staff_id", flat=True))
     not_started = EventAssignment.objects.filter(event=event, staff__enabled=True).exclude(

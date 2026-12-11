@@ -23,14 +23,13 @@ from ops.models import (
     KeyOccupancy,
     KeyStation,
     Media,
-    ParkingZone,
     RetrievalRequest,
     Role,
     Task,
     Ticket,
 )
 from ops.permissions import actor_label, can_access_event, has_role
-from ops.services import shifts, tokens
+from ops.services import places, shifts, tokens
 from ops.services.alerts import raise_alert
 from ops.services.media import store_private
 
@@ -385,8 +384,7 @@ def record_location(valet, ticket, zone_code: str, detail: str, now=None, *, flo
         _require_owner(valet, ticket)
         if ticket.parking_started_at is None:
             raise DomainError("parking_not_started")
-        zone = ParkingZone.objects.filter(venue_id=ticket.event.venue_id, code__iexact=zone_code.strip(),
-                                          active=True).first()
+        zone = places.zone_for(ticket.event, zone_code)
         if zone is None:
             raise DomainError("zone_invalid")
         apply_place(ticket, zone=zone, spot=detail, floor=floor, note=note, pin=pin, now=now)

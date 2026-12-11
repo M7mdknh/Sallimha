@@ -2,6 +2,25 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-11 — Places and projects (ADR-0019); password-only sign-in (ADR-0018)
+- **Places and projects** (owner: "projects inside a place, like a parent and sub-sections"):
+  - A place holds the key board, the time zone, its zones and the default pickup point, timings and message wording.
+  - Each project (operation) follows its place, except what is changed for that project:
+    - its own team, copied from the last project at that place when created;
+    - extra zones for that project only, and place zones hidden in it;
+    - its own pickup point, timings and wording, each with a reset back to the place.
+  - Zones can be renamed and turned off or on, never deleted; cars already parked keep their zone.
+  - Admins can add more places.
+  - Every server-side parking, move and outage entry checks the project's zones.
+  - Timings and wording resolve company ← place ← project.
+- **Password-only sign-in** (merged as PR #5, live): admins give and change every password; no second factor.
+- **Checks:**
+  - Backend: 926 passed (21 new for places and projects).
+  - Browser suite: 65 passed, 33 skipped by design, 0 failed (2 new tests: place zones, project settings).
+  - Lint, types, contract and dead code: clean.
+  - Both new screens checked at 390 px and desktop width in Arabic.
+- **Not pushed,** at the owner's request: it ships together with the next addition.
+
 ## 2026-12-08 — Low-cost staging on Vercel, Neon and Cloudflare (ADR-0017)
 - **Owner's choice:** Vercel, at the lowest cost. MongoDB was replaced by Neon's free PostgreSQL: the app's
   row locks, constraints and audit trigger need a transactional PostgreSQL database (CLAUDE.md), so MongoDB would

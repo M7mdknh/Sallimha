@@ -44,15 +44,15 @@ test("an admin has Dashboard, Operations, Team and Settings, with technical tool
   await expect(page.getByTestId("add-person")).toHaveAttribute("open", "");
   await mainNav(page).getByRole("link", { name: "لوحة المتابعة" }).click();
   await mainNav(page).getByRole("link", { name: "الإعدادات" }).click();
-  // ADR-0015: the admin adds a parking zone (Settings → Operation and venue); valets see it when parking.
-  await page.getByRole("navigation", { name: "الإعدادات" }).getByRole("link", { name: "العملية والموقع" }).click();
-  const zones = page.getByTestId("venue-zones");
+  // ADR-0015/0019: the admin adds a zone to the place (Settings → Places and projects); its projects show it.
+  await page.getByRole("navigation", { name: "الإعدادات" }).getByRole("link", { name: "الأماكن والمشاريع" }).click();
+  const place = page.locator(".place-card").first();
   const code = info.project.name === "desktop" ? "P1" : "P2";
-  await zones.getByLabel("الرمز").first().fill(code.toLowerCase());
-  await zones.getByLabel("الاسم بالعربية").first().fill("الساحة الخارجية");
-  await zones.getByLabel("الاسم بالإنجليزية").first().fill("Outside yard");
-  await zones.getByRole("button", { name: "إضافة منطقة" }).first().click();
-  await expect(zones.locator(".zone-chips").first()).toContainText(code);
+  await place.getByLabel("الرمز").fill(code.toLowerCase());
+  await place.getByLabel("الاسم بالعربية").last().fill("الساحة الخارجية");
+  await place.getByLabel("الاسم بالإنجليزية").last().fill("Outside yard");
+  await place.getByRole("button", { name: "إضافة منطقة" }).click();
+  await expect(place.getByTestId(`zone-${code}`)).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "الإعدادات" });
   await expect(tabs).toContainText("متقدم");
   await tabs.getByRole("link", { name: "حالة واتساب" }).click();
@@ -111,4 +111,41 @@ test("an admin adds a valet with a password, the valet signs in, and only the ad
   await row.getByRole("button", { name: "تغيير الدور" }).click();
   await expect(row).toContainText("مسؤول النظام");
   await expect(row.getByRole("button", { name: "تغيير كلمة المرور" })).toBeVisible();
+});
+
+
+test("a project follows its place, adds its own zone, hides one and changes a timing", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const n = info.project.name === "desktop" ? "1" : "2";
+  await loginAs(page, "admin");
+  await page.goto("/settings/operation");
+  const place = page.locator(".place-card").first();
+  await place.getByTestId(/^event-/).first().getByRole("link", { name: "الإعدادات" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("إعدادات المشروع");
+  await expect(page.getByTestId("project-team")).toContainText("ضمن الفريق"); // the demo team is on the project
+
+  // An extra zone for this project only, renamed in place.
+  const zones = page.getByTestId("project-zones");
+  await zones.getByLabel("الرمز").fill(`q${n}`);
+  await zones.getByLabel("الاسم بالعربية").last().fill("موقف مؤقت");
+  await zones.getByLabel("الاسم بالإنجليزية").last().fill("Temporary lot");
+  await zones.getByRole("button", { name: "إضافة منطقة لهذا المشروع" }).click();
+  const extra = zones.getByTestId(`zone-Q${n}`);
+  await expect(extra).toContainText("لهذا المشروع فقط");
+
+  // A place zone hidden here, then shown again (other tests park in it).
+  const zoneA = zones.getByTestId("zone-A");
+  await zoneA.getByRole("button", { name: "إخفاء هنا" }).click();
+  await expect(zoneA).toContainText("مخفية في هذا المشروع");
+  await zoneA.getByRole("button", { name: "إظهار هنا" }).click();
+  await expect(zoneA).not.toContainText("مخفية في هذا المشروع");
+
+  // A timing changed for this project, then reset to follow the place.
+  const timings = page.locator("section", { has: page.getByRole("heading", { name: /أزمنة التوزيع/ }) });
+  await timings.getByLabel("مهلة قبول العرض").fill("50");
+  await timings.getByRole("button", { name: "حفظ" }).click();
+  await expect(timings).toContainText("مُغيَّر هنا");
+  await timings.getByRole("button", { name: "إعادة إلى المكان" }).click();
+  await expect(timings).not.toContainText("مُغيَّر هنا");
+  await noHorizontalOverflow(page, "project settings");
 });

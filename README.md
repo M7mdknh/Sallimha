@@ -53,7 +53,7 @@ The app opens in Arabic; **English** switches language (valets: menu at the top)
      and what you typed stays. The same plate still active in this operation is flagged before anything is registered.
    - **الصور وبدء الركن** (Photos, then parking): take four photos (front, back, both sides); the customer's ticket
      message shows its real status (waiting to send, sent, delivered, read, not delivered). Then **بدء الركن**.
-   - **مكان السيارة والمفتاح** (Where the car is, and the key): zone (an admin adds zones in Settings → Parking zones),
+   - **مكان السيارة والمفتاح** (Where the car is, and the key): zone (the project's zones; an admin manages them in Settings → Places and projects),
      spot and a short description (`بجانب العمود 12`); optionally **استخدم موقعي** beside the car for a pin (shown with its accuracy; too approximate or old
      positions are not saved; the map shows only when a Google Maps key is configured), then the key hook `15` and
      **تم الركن** (Parked). There is no question about whether the ticket arrived (ADR-0013).

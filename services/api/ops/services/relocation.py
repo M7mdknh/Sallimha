@@ -17,9 +17,9 @@ from core.audit import audit
 from core.context import staff_channel
 from core.errors import DomainError
 from messaging import outbox
-from ops.models import KeyOccupancy, ParkingZone, Role, Task, Ticket
+from ops.models import KeyOccupancy, Role, Task, Ticket
 from ops.permissions import actor_label, require
-from ops.services import shifts, tokens
+from ops.services import places, shifts, tokens
 
 CONFIRMED_VIA = ("in_person", "radio")
 
@@ -262,8 +262,7 @@ def complete_relocation(actor, task, *, zone_code: str, detail: str, hook_number
                 raise DomainError("not_accepted")
             if task.status != Task.Status.ACCEPTED or (by_mover and task.assignee_id != actor.id):
                 raise DomainError("invalid_state")
-            zone = ParkingZone.objects.filter(venue_id=ticket.event.venue_id, code__iexact=zone_code.strip(),
-                                              active=True).first()
+            zone = places.zone_for(ticket.event, zone_code)
             if zone is None:
                 raise DomainError("zone_invalid")
             old = KeyOccupancy.objects.select_for_update(no_key=True).filter(ticket=ticket,

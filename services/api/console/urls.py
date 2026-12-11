@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.urls import path
 
-from console import views, views_admin, views_outage, views_valet
+from console import views, views_admin, views_outage, views_places, views_valet
 from messaging import simulator_api
 
 urlpatterns = [
@@ -71,9 +71,20 @@ urlpatterns = [
     path("staff/<int:staff_id>/role", views_admin.StaffRole.as_view()),
     path("staff/<int:staff_id>/deactivate", views_admin.StaffDeactivate.as_view()),
     path("staff/<int:staff_id>/reactivate", views_admin.StaffReactivate.as_view()),
-    path("venues", views_admin.Venues.as_view()),
+    # Places and projects (ADR-0019).
+    path("venues", views_places.Places.as_view()),
+    path("venues/<int:venue_id>", views_places.Place.as_view()),
     path("venues/<int:venue_id>/map-centre", views_admin.VenueCentre.as_view()),
-    path("venues/<int:venue_id>/zones", views_admin.VenueZones.as_view()),
+    path("venues/<int:venue_id>/zones", views_places.PlaceZones.as_view()),
+    path("venues/<int:venue_id>/timings", views_places.PlaceTimings.as_view()),
+    path("venues/<int:venue_id>/templates", views_places.PlaceTemplates.as_view()),
+    path("zones/<int:zone_id>", views_places.Zone.as_view()),
+    path("events/<int:event_id>/settings", views_places.ProjectSettings.as_view()),
+    path("events/<int:event_id>/pickup", views_places.ProjectPickup.as_view()),
+    path("events/<int:event_id>/timings", views_places.ProjectTimings.as_view()),
+    path("events/<int:event_id>/templates", views_places.ProjectTemplates.as_view()),
+    path("events/<int:event_id>/zones", views_places.ProjectZones.as_view()),
+    path("events/<int:event_id>/zones/<int:zone_id>/hidden", views_places.ProjectZoneHidden.as_view()),
     path("events", views_admin.CreateEvent.as_view()),
     path("events/<int:event_id>/close", views_admin.CloseEvent.as_view()),
     path("events/<int:event_id>/report", views_admin.event_report),

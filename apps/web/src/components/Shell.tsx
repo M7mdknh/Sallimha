@@ -18,6 +18,7 @@ function navLinks(me: Me, eventId?: number): [string, StringKey][] {
 function section(path: string, links: [string, StringKey][]): string | undefined {
   const find = (key: StringKey) => links.find(([, k]) => k === key)?.[0];
   if (/^\/events\/\d+\/report/.test(path)) return find("navDashboard");
+  if (/^\/events\/\d+\/settings/.test(path)) return find("navSettings");
   if (/^\/(events|operations|outages|carryover)/.test(path)) return find("navOps");
   if (path.startsWith("/settings") || path.startsWith("/dev/")) return find("navSettings");
   return links.map(([href]) => href).find((href) => path === href || path.startsWith(`${href}/`));

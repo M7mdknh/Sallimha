@@ -1,7 +1,7 @@
 // Console times are the venue's wall-clock time (Venue.timezone; Saudi venues default to Asia/Riyadh), never the
 // browser's. The zone of the event being worked is remembered when its live view or event list loads.
 const KEY = "sallimha.tz";
-export const DEFAULT_ZONE = "Asia/Riyadh";
+const DEFAULT_ZONE = "Asia/Riyadh";
 
 export function currentZone(): string {
   try {

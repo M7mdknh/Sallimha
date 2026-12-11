@@ -97,7 +97,8 @@ def me(request):
 def events(request):
     actor = actor_of(request)
     rows = open_first(events_for(actor).select_related("venue"))
-    return out(s.EventSummary, [{"id": e.id, "name": e.name, "venue": e.venue.name, "status": e.status,
+    return out(s.EventSummary, [{"id": e.id, "name": e.name, "venue": e.venue.name, "venue_id": e.venue_id,
+                                 "status": e.status,
                                  "starts_at": e.starts_at, "time_zone": e.venue.timezone} for e in rows])
 
 

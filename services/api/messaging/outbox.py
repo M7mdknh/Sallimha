@@ -150,10 +150,11 @@ def render(row: MessageOutbox, now) -> OutboundPayload:
 
 
 def _overrides(row: MessageOutbox) -> dict:
-    from ops.services.config import template_overrides
+    from ops.services import config, places
 
-    org = row.staff.org if row.staff_id else (row.ticket.event.org if row.ticket_id else None)
-    return template_overrides(org) if org is not None else {}
+    if row.ticket_id:
+        return places.template_overrides(row.ticket.event)  # company ← place ← project (ADR-0019)
+    return config.template_overrides(row.staff.org) if row.staff_id else {}
 
 
 def recover_expired_leases(now) -> int:
