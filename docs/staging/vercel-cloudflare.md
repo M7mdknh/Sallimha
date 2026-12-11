@@ -100,8 +100,8 @@ step 5 needs them once on your computer.
 | `MEDIA_S3_BUCKET` | `sallimhum-staging-photos` |
 | `MEDIA_S3_REGION` | `auto` |
 | `MEDIA_S3_ENDPOINT_URL` | the R2 endpoint |
-| `MEDIA_S3_SSE` | **empty** (R2 does not document the AES256 header; R2 at-rest encryption to be confirmed) |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | the R2 token. The names say AWS; R2 uses the same format |
+| `MEDIA_S3_SSE` | `none` (R2 does not document the AES256 header; R2 at-rest encryption to be confirmed) |
+| `MEDIA_S3_ACCESS_KEY_ID`, `MEDIA_S3_SECRET_ACCESS_KEY` | the R2 token. Not the `AWS_*` names: Neon's integration already uses `AWS_ACCESS_KEY_ID` |
 
 **WhatsApp.** The app does not start without these two, so do section 7, steps 1, 2 and 4, before the first deploy:
 

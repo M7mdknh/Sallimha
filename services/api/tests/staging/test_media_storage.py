@@ -67,3 +67,27 @@ def test_custom_s3_endpoints_use_path_style_addressing(settings):
     assert client.meta.config.s3["addressing_style"] == "path"
     assert client.meta.endpoint_url == settings.MEDIA_S3_ENDPOINT_URL
     media.reset_storage()
+
+
+def test_the_bucket_uses_its_own_keys_not_another_services_aws_keys(settings, monkeypatch):
+    """ADR-0017: on Vercel, Neon's integration already occupies AWS_ACCESS_KEY_ID, so the photo bucket's key has its
+    own names and wins over the AWS_* pair."""
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "someone-elses-key")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "someone-elses-secret")
+    settings.MEDIA_STORAGE, settings.MEDIA_S3_BUCKET, settings.MEDIA_S3_REGION = "s3", BUCKET, "auto"
+    settings.MEDIA_S3_ENDPOINT_URL = "https://account.r2.cloudflarestorage.com"
+    settings.MEDIA_S3_ACCESS_KEY_ID, settings.MEDIA_S3_SECRET_ACCESS_KEY = "r2-key-id", "r2-secret"
+    media.reset_storage()
+    credentials = media.storage().client._request_signer._credentials
+    assert (credentials.access_key, credentials.secret_key) == ("r2-key-id", "r2-secret")
+    media.reset_storage()
+
+
+def test_without_its_own_keys_the_bucket_falls_back_to_the_standard_chain(settings, monkeypatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "standard-key")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "standard-secret")
+    settings.MEDIA_STORAGE, settings.MEDIA_S3_BUCKET, settings.MEDIA_S3_REGION = "s3", BUCKET, "eu-central-1"
+    settings.MEDIA_S3_ENDPOINT_URL, settings.MEDIA_S3_ACCESS_KEY_ID, settings.MEDIA_S3_SECRET_ACCESS_KEY = "", "", ""
+    media.reset_storage()
+    assert media.storage().client._request_signer._credentials.access_key == "standard-key"
+    media.reset_storage()

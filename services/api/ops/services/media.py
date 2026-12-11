@@ -46,9 +46,13 @@ class S3Storage:
 
         self.bucket = settings.MEDIA_S3_BUCKET
         style = settings.MEDIA_S3_ADDRESSING_STYLE or ("path" if settings.MEDIA_S3_ENDPOINT_URL else "auto")
+        own_key = {}
+        if settings.MEDIA_S3_ACCESS_KEY_ID:  # the bucket's own key (ADR-0017), else the standard credential chain
+            own_key = {"aws_access_key_id": settings.MEDIA_S3_ACCESS_KEY_ID,
+                       "aws_secret_access_key": settings.MEDIA_S3_SECRET_ACCESS_KEY}
         self.client = boto3.client("s3", region_name=settings.MEDIA_S3_REGION or None,
                                    endpoint_url=settings.MEDIA_S3_ENDPOINT_URL or None,
-                                   config=Config(s3={"addressing_style": style}))
+                                   config=Config(s3={"addressing_style": style}), **own_key)
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         extra = {"ServerSideEncryption": settings.MEDIA_S3_SSE} if settings.MEDIA_S3_SSE else {}
