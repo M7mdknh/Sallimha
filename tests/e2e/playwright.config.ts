@@ -25,7 +25,9 @@ export default defineConfig({
       command: "../../scripts/run-local-backend.sh",
       url: "http://127.0.0.1:8100/readyz",
       // A booking form id makes the front desk use the WhatsApp Flow path; the simulator answers it (SIMULATED).
-      env: { DATABASE_URL: databaseUrl, SALLIMHA_ENV: "test", WHATSAPP_BOOKING_FLOW_ID: "1000000000000001" },
+      // A synthetic public number for the customer page's WhatsApp button.
+      env: { DATABASE_URL: databaseUrl, SALLIMHA_ENV: "test", WHATSAPP_BOOKING_FLOW_ID: "1000000000000001",
+        WHATSAPP_DISPLAY_NUMBER: "+966500000999" },
       reuseExistingServer: process.env.E2E_REUSE === "1",
       timeout: 180_000,
     },

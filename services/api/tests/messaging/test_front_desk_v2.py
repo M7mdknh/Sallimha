@@ -393,3 +393,13 @@ def test_a_new_place_from_a_booking_takes_the_pin_the_customer_shared(ops, form)
     event = frontdesk.convert_booking(ops.admin, BookingRequest.objects.get(), name="Wedding",
                                       starts_at=timezone.now(), new_place={"name": "Hall 9", "hooks": 50})
     assert (float(event.venue.latitude), float(event.venue.longitude)) == (PIN["latitude"], PIN["longitude"])
+
+
+def test_the_customer_page_reads_the_public_whatsapp_link_without_signing_in(db, settings):
+    from django.test import Client
+
+    settings.WHATSAPP_DISPLAY_NUMBER = "+966551989418"
+    body = Client().get("/api/public/contact").json()
+    assert body["link"].startswith("https://wa.me/966551989418?text=") and body["number"] == "+966551989418"
+    assert body["qr_svg_data_uri"].startswith("data:image/svg+xml")
+    assert set(body) == {"number", "text", "link", "qr_svg_data_uri"}  # nothing beyond the public contact

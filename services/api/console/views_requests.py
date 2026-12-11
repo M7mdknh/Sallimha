@@ -8,6 +8,7 @@ from django.db.models import Case, F, OuterRef, Q, Subquery, When
 from django.http import Http404
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiResponse, extend_schema
+from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
 from console import serializers as s
@@ -75,6 +76,18 @@ class Summary(Command):
             "conversations_open": SupportThread.objects.filter(org_id=actor.org_id, status="OPEN").count()})
 
 
+def front_desk_entry() -> dict:
+    """The public number, its ready-message link and the link's QR code (all public by design)."""
+    number = settings.WHATSAPP_DISPLAY_NUMBER
+    link = f"https://wa.me/{number.lstrip('+')}?text={quote(READY_TEXT)}" if number else ""
+    qr = ""
+    if link:
+        import segno
+
+        qr = segno.make(link, error="m").svg_data_uri(scale=8, border=2)
+    return {"number": number, "text": READY_TEXT, "link": link, "qr_svg_data_uri": qr}
+
+
 class FrontDesk(Command):
     """The ready-message link and its QR code, to print or share (ADR-0020)."""
 
@@ -82,14 +95,19 @@ class FrontDesk(Command):
     @domain_response
     def get(self, request):
         _admin(request)
-        number = settings.WHATSAPP_DISPLAY_NUMBER
-        link = f"https://wa.me/{number.lstrip('+')}?text={quote(READY_TEXT)}" if number else ""
-        qr = ""
-        if link:
-            import segno
+        return out(s.FrontDeskEntry, front_desk_entry())
 
-            qr = segno.make(link, error="m").svg_data_uri(scale=8, border=2)
-        return out(s.FrontDeskEntry, {"number": number, "text": READY_TEXT, "link": link, "qr_svg_data_uri": qr})
+
+class PublicContact(APIView):
+    """The customer page's WhatsApp button (ADR-0021): the same public number, link and QR as the front desk, readable
+    without signing in. Nothing else is exposed here."""
+
+    authentication_classes: list = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: s.FrontDeskEntry}, auth=[])
+    def get(self, request):
+        return out(s.FrontDeskEntry, front_desk_entry())
 
 
 # --- bookings --------------------------------------------------------------------------------------------------------

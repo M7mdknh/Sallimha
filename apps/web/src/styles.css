@@ -714,3 +714,4 @@ html[lang="ar"] .plate-input:lang(ar) { letter-spacing: normal; }
 .map-readout a { color: var(--sl-purple); font-weight: 700; }
 .map-results { max-height: 220px; overflow-y: auto; }
 @media (max-width: 480px) { .map-box { height: 240px; } }
+.lp-loading { min-height: 100vh; background: var(--sl-plum); }

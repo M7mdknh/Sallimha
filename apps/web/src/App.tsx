@@ -9,6 +9,8 @@ import { navigate, usePath } from "./router";
 // Each role downloads only its own screens (bundle split at the role boundary).
 const ValetApp = lazy(() => import("./valet/ValetApp").then((m) => ({ default: m.ValetApp })));
 const Console = lazy(() => import("./Console"));
+// The customer page at the site root (ADR-0021): its own chunk, so staff screens never load it and it never loads them.
+const Landing = lazy(() => import("./pages/Landing"));
 
 type Session = { status: "loading" } | { status: "anonymous" } | { status: "error" } | { status: "ready"; me: Me };
 
@@ -75,7 +77,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (session.status === "anonymous" && path !== "/login") {
+    if (session.status === "anonymous" && path !== "/login" && path !== "/") {
       remember(path);
       navigate("/login", true);
     }
@@ -84,6 +86,15 @@ export function App() {
     }
   }, [session, path]);
 
+  // Visitors at the site root see the customer page at once; a signed-in person is sent on to their screens as soon as
+  // the session check answers (the effect above), and a failed check never shows a staff error to a visitor.
+  if (path === "/" && session.status !== "ready") {
+    return (
+      <ChunkBoundary fallback={<main className="page"><LoadFailed onRetry={() => window.location.reload()} /></main>}>
+        <Suspense fallback={<div className="lp-loading" />}><Landing /></Suspense>
+      </ChunkBoundary>
+    );
+  }
   if (session.status === "loading") return <main className="page"><SkeletonRows /></main>;
   if (session.status === "error") return <main className="page"><LoadFailed onRetry={load} /></main>;
   if (session.status === "anonymous") return <Login onSignedIn={load} />;

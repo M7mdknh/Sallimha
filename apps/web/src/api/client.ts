@@ -230,6 +230,7 @@ export const api = {
   requestContact: (kind: "bookings" | "car-help" | "conversations", id: number) =>
     call<Schemas["ContactResponse"]>("POST", `/api/requests/${kind}/${id}/contact`),
   frontDesk: () => call<Schemas["FrontDeskEntry"]>("GET", "/api/front-desk"),
+  publicContact: () => call<Schemas["FrontDeskEntry"]>("GET", "/api/public/contact"),
   // Places and projects (ADR-0019): a place's defaults; a project's own changes over its place.
   venues: () => call<Schemas["VenueRow"][]>("GET", "/api/venues"),
   createPlace: (body: Schemas["CreatePlaceRequestRequest"], key: string) =>

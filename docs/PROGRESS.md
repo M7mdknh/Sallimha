@@ -2,6 +2,23 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-11 — Customer page at the site root (ADR-0021)
+- `/` now shows a customer page to visitors; staff still land on their screens, and sign in at `/login` (footer link).
+- **Content:**
+  - the brand line;
+  - Madinah valet parking;
+  - the real WhatsApp messages guests receive, on a ticket stub with a labelled sample number;
+  - organisers book on WhatsApp;
+  - phone switched off;
+  - the registered name and registration number, with the official Saudi Business Center verification link from the
+    certificate's QR code.
+- **WhatsApp:** a large action (QR code beside it on desktop), a floating button on phones, and the public
+  `GET /api/public/contact`.
+- **Link previews:** og tags and image. The emblem and preview image are derived from the supplied logo; their
+  provenance is in brand/assets/README.md.
+- **Tests:** a backend test for the public endpoint; browser tests for the page and the floating button. The design
+  detector found nothing; an independent design review followed.
+
 ## 2026-12-11 — Operations by project; places with a location; Places reorganised (ADR-0019 amendment)
 - **Operations:** one card per open project, with live counts (parked, requests in progress, incidents). Admins see
   all projects; supervisors see their assigned ones. Each project is worked on its own page, with an "All projects"

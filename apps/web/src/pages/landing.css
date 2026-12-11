@@ -1,0 +1,188 @@
+/* The customer page (site root). Brand tokens from /brand/tokens.css; plum owns the first viewport and the close. */
+.lp {
+  --lp-gold-ink: #E4C68A; /* gold lettering on plum: 8.9:1 */
+  --lp-on-plum: #F2EDF7; /* body on plum: 14:1 */
+  --lp-on-plum-soft: #CFC4DD; /* secondary on plum: 9.6:1 */
+  --lp-ease: cubic-bezier(.16, 1, .3, 1);
+  min-height: 100vh;
+  background: var(--sl-paper);
+  color: var(--sl-ink);
+  overflow-x: clip;
+}
+.lp ::selection { background: var(--sl-gold); color: var(--sl-plum); }
+.lp :focus-visible { outline: 2px solid var(--sl-purple); outline-offset: 3px; }
+.lp-hero :focus-visible, .lp-top :focus-visible, .lp-close :focus-visible { outline-color: var(--lp-gold-ink); }
+
+/* Top bar on plum */
+.lp-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 16px max(16px, calc((100vw - 1160px) / 2)); background: var(--sl-plum);
+}
+.lp-top-mark { width: 48px; height: auto; display: block; }
+.lp-lang {
+  min-height: 44px; padding: 0 16px; border-radius: var(--sl-radius-input); border: 1px solid rgba(228, 198, 138, .45);
+  background: transparent; color: var(--lp-gold-ink); font: inherit; font-weight: 700; cursor: pointer;
+}
+.lp-lang:hover { background: rgba(228, 198, 138, .12); }
+
+/* Hero: words and the WhatsApp action, then the ticket stub rising into the first viewport */
+.lp-hero {
+  display: grid; gap: 32px; align-items: start;
+  padding: 8px max(16px, calc((100vw - 1160px) / 2)) 0;
+  background: var(--sl-plum);
+  color: var(--lp-on-plum);
+}
+.lp-hero-copy { display: grid; gap: 12px; align-content: start; }
+.lp-emblem { display: none; }
+.lp-hero h1 {
+  margin: 8px 0 0; font-size: clamp(2.25rem, 1.6rem + 3.2vw, 3.5rem); line-height: 1.3; font-weight: 700;
+  color: #FFFFFF; text-wrap: balance;
+}
+[lang="en"] .lp-hero h1 { line-height: 1.12; letter-spacing: -0.01em; }
+.lp-what { margin: 0; text-wrap: balance; font-size: clamp(1.125rem, 1rem + .6vw, 1.375rem); font-weight: 700; color: var(--lp-gold-ink); }
+.lp-how { margin: 0; max-width: 34em; font-size: 1rem; line-height: 1.75; color: var(--lp-on-plum-soft); }
+.lp-hero-action { display: grid; gap: 8px; margin-top: 12px; }
+.lp-number { margin: 0; color: var(--lp-on-plum-soft); font-size: .9375rem; }
+.lp-qr { display: none; }
+
+/* The WhatsApp action */
+.lp-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 28px;
+  border-radius: 14px; font-weight: 700; font-size: 1.125rem; text-decoration: none; cursor: pointer;
+  transition: transform 160ms var(--lp-ease), box-shadow 160ms var(--lp-ease), background-color 160ms var(--lp-ease);
+}
+.lp-action-gold { background: var(--sl-gold); color: var(--sl-plum); box-shadow: 0 6px 18px rgba(10, 6, 16, .35); }
+.lp-action-gold:hover { background: #D4B06C; transform: translateY(-1px); box-shadow: 0 10px 24px rgba(10, 6, 16, .4); }
+.lp-action.is-waiting { opacity: .75; cursor: progress; }
+.lp-action.is-failed { font: inherit; font-weight: 700; font-size: 1rem; border: 0; text-align: start; }
+.lp-hero-action .lp-action { width: 100%; }
+
+/* The ticket stub: white paper, a perforated tear, the big ticket number, the stages */
+.lp-ticket {
+  position: relative; background: var(--sl-surface); color: var(--sl-ink); border-radius: 18px;
+  box-shadow: 0 24px 48px -12px rgba(10, 6, 16, .45), 0 2px 6px rgba(10, 6, 16, .2);
+  padding: 24px 20px 20px; max-width: 560px; width: 100%; justify-self: center;
+  margin-bottom: -72px; z-index: 1; /* the stub stands on the plum and reaches into the next section */
+}
+.lp-ticket-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.lp-ticket-head h2 { margin: 0; font-size: 1.125rem; line-height: 1.5; color: var(--sl-plum); max-width: 14em; }
+.lp-ticket-number { margin: 0; display: grid; justify-items: end; color: var(--sl-muted); font-size: .875rem; font-weight: 700; }
+.lp-ticket-number bdi {
+  font-size: 3.5rem; line-height: 1; color: var(--sl-plum); font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+}
+.lp-tear {
+  position: relative; height: 2px; margin: 20px -20px 4px;
+  background: repeating-linear-gradient(90deg, var(--sl-border) 0 8px, transparent 8px 14px);
+}
+.lp-tear::before, .lp-tear::after {
+  content: ""; position: absolute; top: 50%; width: 22px; height: 22px; border-radius: 50%; transform: translateY(-50%);
+  background: var(--sl-plum);
+}
+.lp-tear::before { inset-inline-start: -11px; }
+.lp-tear::after { inset-inline-end: -11px; }
+.lp-stages { list-style: none; margin: 0; padding: 0; display: grid; }
+.lp-stages li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; padding: 16px 0; }
+.lp-stages li + li { border-top: 1px solid #EEE9F2; }
+.lp-stages h3 { margin: 2px 0 8px; font-size: 1rem; color: var(--sl-plum); }
+.lp-stamp {
+  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--sl-tint-neutral, #F1EDF5); color: var(--sl-muted);
+  transition: background-color 280ms var(--lp-ease), color 280ms var(--lp-ease), transform 420ms var(--lp-ease);
+  transition-delay: calc(var(--i) * 420ms);
+}
+.lp-ticket.is-stamped .lp-stamp { background: var(--sl-gold); color: var(--sl-plum); transform: rotate(-8deg); }
+.lp-msg {
+  margin: 0; padding: 12px 14px; border-radius: 12px; background: #F6F3F9; color: var(--sl-ink);
+  font-size: .9375rem; line-height: 1.7;
+}
+.lp-msg p { margin: 0; }
+.lp-msg-button {
+  display: inline-block; margin-top: 10px; padding: 6px 14px; border-radius: 999px;
+  border: 1px solid var(--sl-control-border); color: var(--sl-purple); font-weight: 700; font-size: .875rem;
+}
+.lp-stage-note { margin: 8px 0 0; color: var(--sl-muted); font-size: .875rem; line-height: 1.6; }
+.lp-sample { margin: 8px 0 0; color: var(--sl-muted); font-size: .875rem; line-height: 1.6; }
+
+/* Sections below */
+.lp-wrap { max-width: 1160px; margin: 0 auto; padding: 0 16px; display: grid; gap: 16px; justify-items: start; }
+.lp-book, .lp-phone, .lp-reg { padding: 56px 0; }
+.lp-book { padding-top: 128px; }
+.lp main h2 { margin: 0; font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); line-height: 1.4; color: var(--sl-plum); text-wrap: balance; }
+.lp-lead { margin: 0; max-width: 40em; font-size: 1.0625rem; line-height: 1.8; color: var(--sl-ink); }
+/* Event types: plain words joined by gold dots, not chips (nothing here is tappable). */
+.lp-types { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 0;
+  color: var(--sl-plum); font-weight: 700; font-size: 1.0625rem; }
+.lp-types li:not(:last-child)::after { content: "·"; color: var(--sl-gold); font-weight: 700; margin-inline: 10px; }
+.lp-phone { border-top: 1px solid var(--sl-border); }
+/* The registration as one badge: a white slip with the emblem, the facts and the verify action. */
+.lp-reg { padding-top: 24px; }
+.lp-badge {
+  display: grid; gap: 16px; justify-items: start; width: 100%; max-width: 920px; padding: 24px; box-sizing: border-box;
+  background: var(--sl-surface); border: 1px solid var(--sl-border); border-radius: 16px;
+  box-shadow: 0 12px 28px -14px rgba(37, 27, 53, .35);
+}
+.lp-badge-mark { width: 56px; height: auto; }
+.lp-reg-facts { margin: 0; display: grid; gap: 12px 40px; grid-template-columns: minmax(0, 1fr); width: 100%; }
+.lp-reg-facts div { display: grid; gap: 2px; }
+.lp-reg-facts dt { color: var(--sl-muted); font-size: .875rem; }
+.lp-reg-facts dd { margin: 0; font-weight: 700; font-size: 1.0625rem; color: var(--sl-plum); font-variant-numeric: tabular-nums; }
+.lp-reg-latin { display: block; font-weight: 400; font-size: .9375rem; color: var(--sl-muted); }
+.lp-verify {
+  display: inline; padding-block: 10px; line-height: 1.7; color: var(--sl-purple); font-weight: 700;
+  text-underline-offset: 4px;
+}
+.lp-verify svg { display: inline-block; vertical-align: -3px; margin-inline-start: 6px; }
+[dir="rtl"] .lp-verify svg { transform: scaleX(-1); }
+
+/* The close, on plum */
+.lp-close { background: var(--sl-plum); color: var(--lp-on-plum); padding: 56px 0 96px; }
+.lp-close h2 { margin: 0; font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem); line-height: 1.35; color: #FFFFFF; }
+.lp-close p { margin: 0; color: var(--lp-on-plum-soft); font-size: 1.0625rem; line-height: 1.7; }
+.lp-close .lp-action { margin-top: 8px; }
+.lp-foot {
+  display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 32px !important; padding-top: 20px; width: 100%;
+  border-top: 1px solid rgba(207, 196, 221, .25); font-size: .875rem;
+}
+.lp-foot a { color: var(--lp-gold-ink); text-underline-offset: 4px; }
+
+/* Floating WhatsApp, shown while the page's own actions are off screen */
+.lp-float {
+  position: fixed; inset-block-end: 16px; inset-inline-end: 16px; z-index: 20;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 20px 0 16px; border-radius: 999px;
+  background: var(--sl-gold); color: var(--sl-plum); font-weight: 700; text-decoration: none;
+  box-shadow: 0 10px 28px rgba(10, 6, 16, .35);
+  opacity: 0; transform: translateY(16px) scale(.96); pointer-events: none;
+  transition: opacity 200ms var(--lp-ease), transform 260ms var(--lp-ease);
+}
+.lp-float.is-shown { opacity: 1; transform: none; pointer-events: auto; }
+
+@media (min-width: 900px) {
+  .lp-top-mark { visibility: hidden; }
+  .lp-hero {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 56px; padding-top: 0; padding-bottom: 0;
+  }
+  .lp-hero-copy { padding-block: 8px 72px; grid-template-columns: auto 1fr; column-gap: 24px; }
+  .lp-hero-copy > * { grid-column: 1 / -1; }
+  .lp-emblem { display: block; width: 168px; height: auto; margin-bottom: 8px; }
+  .lp-hero-action { grid-column: 1; align-self: center; }
+  .lp-hero-action .lp-action { width: auto; min-width: 260px; }
+  .lp-qr {
+    grid-column: 2; display: flex; align-items: center; gap: 12px; margin: 12px 0 0; justify-self: start;
+    color: var(--lp-on-plum-soft); font-size: .875rem; max-width: 220px;
+  }
+  .lp-qr img { width: 96px; height: 96px; border-radius: 10px; background: #fff; padding: 4px; }
+  .lp-ticket { margin-top: 24px; margin-bottom: -96px; padding: 28px 28px 24px; }
+  .lp-book { padding-top: 152px; }
+  .lp-tear { margin-inline: -28px; }
+  .lp-reg-facts { grid-template-columns: max-content max-content max-content; column-gap: 48px; }
+  .lp-reg-facts dd, .lp-reg-facts dt { white-space: nowrap; }
+  .lp-badge { grid-template-columns: auto 1fr; column-gap: 20px; padding: 28px 32px; }
+  .lp-badge > :not(.lp-badge-mark) { grid-column: 2; }
+  .lp-badge-mark { grid-row: 1 / span 3; width: 72px; }
+  .lp-float { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-stamp, .lp-action, .lp-float { transition: none; }
+  .lp-ticket.is-stamped .lp-stamp { transform: none; }
+}
