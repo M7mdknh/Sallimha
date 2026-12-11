@@ -1,3 +1,8 @@
+import { randomUUID } from "node:crypto";
+import { appendFileSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { type Browser, type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
 
 // Demo accounts are synthetic and local-only (services/api/ops/management/commands/seed_demo.py).
@@ -97,7 +102,19 @@ export const CAMRY = { search: "camry", option: /^Camry$/ };
 
 /** Stage 1 inputs: the customer's number and the car. Test plates are typed as "Other plate" (as written); the car is
  *  a white Toyota Camry picked from the lists (the rest of the test's vehicle text is not used). */
+/** A paired card for a test registration (ADR-0022): every registration in a run gets its own number (100–998, above
+ *  the demo seed's tickets), whichever worker makes it. Workers append a token to one file per run (an O_APPEND write is
+ *  atomic) and take their token's line as the number, so parallel tests never hold the same card. */
+const CARD_FILE = join(tmpdir(), `sallimha-e2e-cards-${process.env.E2E_RUN_ID ?? "local"}.txt`);
+export function nextCard(): string {
+  const token = randomUUID();
+  appendFileSync(CARD_FILE, `${token}\n`);
+  return String(100 + (readFileSync(CARD_FILE, "utf8").split("\n").indexOf(token) % 899));
+}
+
 export async function enterCar(flow: Locator, guest: string, vehicle: string) {
+  const card = flow.getByLabel(/^(رقم البطاقة|Card number)$/);
+  if (await card.count()) await card.fill(nextCard()); // the valet app; a supervisor's relayed registration has none
   await flow.getByLabel(/^(رقم جوال العميل|Customer's mobile number)$/).fill(guest);
   const [, plate, rest] = vehicle.match(/^(\S+ \S+)\s*(.*)$/) ?? [vehicle, vehicle, ""];
   await flow.locator(".segment", { hasText: /لوحة أخرى|Other plate/ }).click();

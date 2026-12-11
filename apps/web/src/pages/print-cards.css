@@ -1,0 +1,63 @@
+/* Paired cards (ADR-0022): exact A4 sheets in millimetres. Physical layout is left-to-right whatever the page language,
+   so the back page's mirrored columns line up after a long-edge flip. */
+.pc-preview { display: grid; gap: 24px; overflow-x: auto; padding-bottom: 16px; }
+.pc-pair { display: flex; flex-wrap: wrap; gap: 16px; zoom: .42; }
+.pc-sheet {
+  direction: ltr; width: 210mm; height: 297mm; box-sizing: border-box; background: #fff; color: #251B35;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  box-shadow: 0 2px 10px rgba(37, 27, 53, .18); flex: none;
+}
+.pc-sheet-tags { gap: 2mm; }
+.pc-sheet-cards { gap: 2mm; }
+.pc-row { display: flex; gap: 2mm; }
+.pc-sheet-cards .pc-row { gap: 4mm; }
+.pc-piece { box-sizing: border-box; position: relative; overflow: hidden; }
+.pc-empty { visibility: hidden; }
+.pc-sheet-tags .pc-piece { width: 30mm; height: 50mm; }
+.pc-sheet-cards .pc-piece { width: 86mm; height: 54mm; }
+
+/* Cut lines: a hairline outline with rounded corners. */
+.pc-tag, .pc-card { border: .2mm solid #C9C1D3; border-radius: 3mm; }
+
+/* Key tag: a punch hole at the top on both sides, the emblem / the number. */
+.pc-tag { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2mm; padding-top: 8mm; }
+.pc-hole {
+  position: absolute; top: 3mm; left: 50%; width: 4mm; height: 4mm; margin-left: -2mm; border-radius: 50%;
+  border: .3mm dashed #857990;
+}
+.pc-tag-emblem { width: 22mm; height: auto; }
+.pc-tag-name { font: 700 2.6mm/1.2 "Noto Sans Arabic", "Noto Sans", sans-serif; color: #8A6B2E; }
+.pc-tag-number {
+  font: 700 13mm/1 "Noto Sans", "Noto Sans Arabic", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+  color: #251B35;
+}
+
+/* Customer card: the full logo / the QR code to the site and the same number. */
+.pc-card-front { display: grid; place-items: center; }
+.pc-card-logo { height: 42mm; width: auto; }
+.pc-card-back { display: flex; align-items: center; gap: 4mm; padding: 4mm 5mm; direction: rtl; }
+.pc-card-qr { display: grid; justify-items: center; gap: 1mm; flex: none; }
+.pc-card-qr img { width: 26mm; height: 26mm; padding: 2mm; background: #fff; }
+.pc-card-qr span { font: 700 2.4mm/1 "Noto Sans", sans-serif; color: #655D70; }
+.pc-card-info { display: grid; gap: 1mm; min-width: 0; }
+.pc-card-label { font: 700 2.8mm/1.3 "Noto Sans Arabic", "Noto Sans", sans-serif; color: #8A6B2E; }
+.pc-card-number {
+  font: 700 17mm/1 "Noto Sans", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: #251B35;
+  direction: ltr; text-align: right;
+}
+.pc-card-hint { font: 400 2.5mm/1.45 "Noto Sans Arabic", "Noto Sans", sans-serif; color: #25202D; }
+.pc-card-hint[lang="en"] { text-align: right; }
+
+.pc-steps { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; line-height: 1.6; }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { background: #fff !important; }
+  body * { visibility: hidden; }
+  .pc-preview, .pc-preview * { visibility: visible; }
+  .pc-preview { position: absolute; inset: 0 auto auto 0; display: block; padding: 0; overflow: visible; }
+  .pc-pair { display: block; zoom: 1; }
+  .pc-sheet { box-shadow: none; break-after: page; page-break-after: always; }
+  .pc-empty { visibility: hidden !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

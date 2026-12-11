@@ -3647,6 +3647,8 @@ export interface components {
              * @default ar
              */
             display_language: components["schemas"]["LanguageEnum"];
+            /** @description The paired card handed to the customer; the ticket takes it */
+            card_number: number;
             guest_phone: string;
             /**
              * @description Country the number is read in when it has no + (ISO 3166-1 alpha-2)

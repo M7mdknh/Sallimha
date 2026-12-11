@@ -63,8 +63,20 @@ def _bump(ticket, *fields):
     ticket.save(update_fields=[*fields, "version"])
 
 
-def register_vehicle(valet, now=None) -> Ticket:
+CARD_NUMBERS = range(1, 1000)  # the paired key-tag and customer cards are numbered 001–999 (ADR-0022)
+FREE_STATES = (Ticket.State.DELIVERED, Ticket.State.CANCELLED)  # a card's number is free again after these
+
+
+def _number_in_use(event, number: int) -> bool:
+    return Ticket.objects.filter(event=event, display_number=number).exclude(state__in=FREE_STATES).exists()
+
+
+def register_vehicle(valet, now=None, *, card_number: int | None = None) -> Ticket:
+    """`card_number`: the paired card handed to the customer, whose key tag goes on the key (ADR-0022); the ticket
+    takes its number. Without one (the retired WhatsApp flow, setup commands) the next free number is used."""
     now = now or timezone.now()
+    if card_number is not None and (not isinstance(card_number, int) or card_number not in CARD_NUMBERS):
+        raise DomainError("card_invalid")
     shift = shifts.open_shift_for(valet)
     if shift is None or not valet.enabled:
         raise DomainError("not_on_shift")
@@ -81,14 +93,23 @@ def register_vehicle(valet, now=None) -> Ticket:
             event = Event.objects.select_for_update(no_key=True).get(pk=shift.event_id)
             if event.status != Event.Status.OPEN:
                 raise DomainError("event_closed")
-            event.display_seq += 1
-            event.save(update_fields=["display_seq"])
-            ticket = Ticket.objects.create(event=event, display_number=event.display_seq, registered_by=valet,
-                                           created_at=now)
+            if card_number is not None:
+                if _number_in_use(event, card_number):
+                    raise DomainError("card_in_use", ticket=f"#{card_number:03d}")
+                number = card_number
+            else:
+                event.display_seq += 1
+                while _number_in_use(event, event.display_seq):  # skip a number a card already holds
+                    event.display_seq += 1
+                event.save(update_fields=["display_seq"])
+                number = event.display_seq
+            ticket = Ticket.objects.create(event=event, display_number=number, registered_by=valet, created_at=now)
             Task.objects.create(event=event, ticket=ticket, type=Task.Type.INTAKE, status=Task.Status.ACCEPTED,
                                 assignee=valet, reserved_at=now, accepted_at=now)
             _audit("ticket.register", valet, ticket)
     except IntegrityError as exc:
+        if card_number is not None and _number_in_use(Event.objects.get(pk=shift.event_id), card_number):
+            raise DomainError("card_in_use", ticket=f"#{card_number:03d}") from exc  # a race for the same card
         raise DomainError("busy") from exc
     return ticket
 
@@ -246,7 +267,7 @@ def correct_vehicle(valet, ticket, entry: VehicleEntry, *, confirm_duplicate: bo
 
 
 def register_with_guest(valet, guest_phone: str, entry: VehicleEntry, language: str = "ar", *, region: str = "SA",
-                        confirm_duplicate: bool = False, now=None) -> Ticket:
+                        confirm_duplicate: bool = False, card_number: int | None = None, now=None) -> Ticket:
     """Staff app, stage 1 (ADR-0011, ADR-0013): the customer's number and the car, then the ticket is queued. One
     transaction registers the car in the valet's custody, records the vehicle, binds the customer and queues their
     WhatsApp ticket; a refused number, plate or unconfirmed possible duplicate leaves nothing behind."""
@@ -255,7 +276,7 @@ def register_with_guest(valet, guest_phone: str, entry: VehicleEntry, language: 
         raise DomainError("invalid_input")
     parsed = guest_number(guest_phone, region)
     with transaction.atomic():
-        ticket = register_vehicle(valet, now=now)
+        ticket = register_vehicle(valet, now=now, card_number=card_number)
         twin = possible_duplicate(ticket, entry.key)
         if twin is not None and not confirm_duplicate:
             raise _duplicate(twin, valet)

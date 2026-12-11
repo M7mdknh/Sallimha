@@ -31,6 +31,10 @@ function Stages({ stage }: { stage: number }) {
 }
 
 const PHONE_CODES = /^phone_/;
+const CARD_CODES = /^card_/;
+/** The paired card's number as typed: Arabic-Indic digits read as 0–9, anything else dropped (ADR-0022). */
+const cardDigits = (raw: string) => raw.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+  .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0)).replace(/\D/g, "").slice(0, 3);
 const PLATE_CODES = /^plate_/;
 const MAKE_CODES = /^(vehicle_make_|vehicle_colour_)/;
 type Duplicate = { ticket: string; state: string; mine: boolean };
@@ -41,7 +45,7 @@ function CustomerStage({ refresh }: { refresh: () => Promise<void> }) {
   const { t, verror, state, lang } = useT();
   const [d, setD] = useState<Draft>(readDraft);
   const [busy, setBusy] = useState(false);
-  const [errors, setErrors] = useState<{ phone?: string; plate?: string; make?: string; model?: string;
+  const [errors, setErrors] = useState<{ card?: string; phone?: string; plate?: string; make?: string; model?: string;
     other?: string }>({});
   const [duplicate, setDuplicate] = useState<Duplicate | null>(null);
   const phoneInput = useRef<HTMLDivElement>(null);
@@ -56,7 +60,9 @@ function CustomerStage({ refresh }: { refresh: () => Promise<void> }) {
 
   async function send(confirmDuplicate = false) {
     if (busy) return;
-    const body = { guest_phone: d.phone.raw, guest_region: d.phone.region, language: d.language,
+    const card = Number(d.card);
+    if (!d.card || card < 1 || card > 999) return setErrors({ card: t("cardNumberMissing") });
+    const body = { card_number: card, guest_phone: d.phone.raw, guest_region: d.phone.region, language: d.language,
       ...plateBody(d.plate), ...carBody(d.car, lang), confirm_duplicate: confirmDuplicate };
     const fingerprint = JSON.stringify(body);
     if (sent.current?.body !== fingerprint) sent.current = { body: fingerprint, key: newKey() };
@@ -73,7 +79,8 @@ function CustomerStage({ refresh }: { refresh: () => Promise<void> }) {
       if (code === "possible_duplicate" && err instanceof ApiError) {
         setDuplicate({ ticket: String(err.detail.ticket ?? ""), state: String(err.detail.ticket_state ?? ""),
           mine: Boolean(err.detail.mine) });
-      } else if (PHONE_CODES.test(code)) setErrors({ phone: verror(code) });
+      } else if (CARD_CODES.test(code)) setErrors({ card: verror(code) });
+      else if (PHONE_CODES.test(code)) setErrors({ phone: verror(code) });
       else if (PLATE_CODES.test(code)) setErrors({ plate: verror(code) });
       else if (MAKE_CODES.test(code)) setErrors({ make: verror(code) });
       else if (code === "vehicle_model_invalid") setErrors({ model: verror(code) });
@@ -90,8 +97,18 @@ function CustomerStage({ refresh }: { refresh: () => Promise<void> }) {
 
   return (
     <form className="task-form" onSubmit={submit} noValidate data-stage="customer">
+      {/* The paired card (ADR-0022): the customer keeps the card, its key tag goes on the key, the ticket takes its number. */}
+      <div className="field card-field">
+        <label htmlFor="card-number">{t("cardNumber")}</label>
+        <p className="field-hint" id="card-number-hint">{t("cardNumberHint")}</p>
+        <input id="card-number" className="card-number-input" inputMode="numeric" dir="ltr" autoComplete="off" maxLength={3}
+          value={d.card} onChange={(e) => set({ card: cardDigits(e.target.value) })} autoFocus
+          aria-describedby={errors.card ? "card-number-hint card-number-error" : "card-number-hint"}
+          aria-invalid={errors.card ? true : undefined} />
+        {errors.card ? <p className="form-error" id="card-number-error" role="alert">{errors.card}</p> : null}
+      </div>
       <div ref={phoneInput}>
-        <PhoneField value={d.phone} onChange={(phone) => set({ phone })} error={errors.phone} autoFocus />
+        <PhoneField value={d.phone} onChange={(phone) => set({ phone })} error={errors.phone} />
       </div>
       <fieldset className="choices choices-inline">
         <legend>{t("messageLanguage")}</legend>
@@ -282,8 +299,8 @@ function StartOver({ task, refresh }: { task: ValetTask; refresh: () => Promise<
       if (!reason || !keysBack) return;
       void run(`start-over:${reason}`, (key) => api.valet.startOver(task.ticket.id,
         { reason, guest_has_vehicle_and_keys: keysBack }, key), () => {
-        if (entry) { // the car as entered comes back to the first stage; the number is typed again
-          saveDraft({ phone: EMPTY_PHONE, language: entry.language, car: carFromEntry(entry),
+        if (entry) { // the car and its card come back to the first stage (the card is free again); the number is typed again
+          saveDraft({ card: String(Number(task.ticket.number.replace(/\D/g, "")) || ""), phone: EMPTY_PHONE, language: entry.language, car: carFromEntry(entry),
             plate: { kind: entry.plate_kind === "NONE" ? "OTHER" : entry.plate_kind, letters: entry.plate_letters,
               digits: entry.plate_digits,
               text: entry.plate_text, reason: entry.plate_missing_reason } });

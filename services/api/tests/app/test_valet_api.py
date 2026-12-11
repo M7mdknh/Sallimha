@@ -12,7 +12,7 @@ from messaging.models import MessageOutbox
 from ops.models import ActionToken, RetrievalRequest, Task, Ticket
 from ops.services import dispatch, retrieval
 from tests.console.conftest import login_as
-from tests.factories import open_shift
+from tests.factories import next_card, open_shift
 from tests.ops.intake_helpers import JPEG
 from tests.wa import button, last, tap
 
@@ -55,7 +55,7 @@ def toyota_camry_white() -> dict:
 def car(vehicle: str) -> dict:
     """The structured entry (ADR-0013, ADR-0015) for a test car: its plate typed as an 'other' plate, and a Toyota
     Camry from the catalogue."""
-    return {"plate_kind": "OTHER", "plate_text": vehicle, **toyota_camry_white()}
+    return {"plate_kind": "OTHER", "plate_text": vehicle, "card_number": next_card(), **toyota_camry_white()}
 
 
 def register(client, phone=GUEST, vehicle="ABC 1234"):

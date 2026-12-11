@@ -2,6 +2,17 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-11 — Paired cards: key tag and customer card (ADR-0022)
+- **Registration:** the valet must type the card number; it becomes the ticket number (WhatsApp, key tag and card all
+  match). Cards are reused: a number is held only while its car is with us (partial unique constraint, migration
+  0018); a number in use is refused with `card_in_use`.
+- **Handover:** the valet matches the customer's card **or** their WhatsApp ticket, then the plate. The other
+  processes are unchanged.
+- **Printing:** Settings → Paired cards prints A4 front and back sheets: key tags 30 × 50 mm (30 per sheet), customer
+  cards 86 × 54 mm (10 per sheet), with a QR code to sallimhom.app. Generated PDFs for 001–500 are under `print/`
+  (git-ignored).
+- **Tests:** 7 backend tests (tests/app/test_paired_cards.py); browser test helpers type card numbers; a print page test.
+
 ## 2026-12-11 — Customer page at the site root (ADR-0021)
 - `/` now shows a customer page to visitors; staff still land on their screens, and sign in at `/login` (footer link).
 - **Content:**

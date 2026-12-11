@@ -82,7 +82,10 @@ class Ticket(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["event", "display_number"], name="uniq_display_number_per_event"),
+            # The number is the paired card's (ADR-0022): cards are reused, so a number is held only while its car is
+            # with us; delivered and cancelled tickets free it.
+            models.UniqueConstraint(fields=["event", "display_number"], name="uniq_active_display_number_per_event",
+                                    condition=~Q(state__in=["DELIVERED", "CANCELLED"])),
             models.UniqueConstraint(fields=["event", "id"], name="uniq_ticket_event_id"),
             # A pin is whole or absent: both coordinates and its source together; a GPS fix carries its accuracy.
             models.CheckConstraint(

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import {
+import { nextCard,
   PHONE, cameraPhoto, customerRequests, device, enterCar, loginAs, loginValet, noHorizontalOverflow, openTicket, parkHere,
   registerAndPark, takeFromList, taskStep,
 } from "./helpers";
@@ -54,6 +54,7 @@ test("every main screen fits phones and tablets in Arabic and English", async ({
   const registering = await device(browser, PHONE);
   await loginValet(registering.page, "sara");
   await registering.page.getByRole("link", { name: "تسجيل سيارة" }).click();
+  await registering.page.getByLabel("رقم البطاقة").fill(nextCard());
   await registering.page.getByLabel("رقم جوال العميل").fill("0501239902");
   await registering.page.getByLabel("الحروف").fill("ا ب ح");
   await registering.page.getByLabel("الأرقام").fill("٨٨١٢");

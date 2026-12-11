@@ -24,8 +24,10 @@ def ops(world):
 
 def intake(client, **fields):
     from tests.app.test_valet_api import toyota_camry_white
+    from tests.factories import next_card
 
-    body = {"guest_phone": "0501234567", "plate_kind": "SAUDI", "plate_letters": "ا ب ح", "plate_digits": "١٢٣٤",
+    body = {"guest_phone": "0501234567", "card_number": next_card(), "plate_kind": "SAUDI", "plate_letters": "ا ب ح",
+            "plate_digits": "١٢٣٤",
             **toyota_camry_white(), **fields}
     return post(client, "/api/valet/intake", body)
 

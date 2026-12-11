@@ -1093,6 +1093,8 @@ class AvailabilityResponse(serializers.Serializer):
 
 
 class ValetIntakeRequest(VehicleEntryFields):
+    card_number = serializers.IntegerField(min_value=1, max_value=999,
+                                           help_text="The paired card handed to the customer; the ticket takes it")
     guest_phone = serializers.CharField(max_length=40)
     guest_region = _guest_region()
     language = serializers.ChoiceField(choices=["ar", "en"], required=False, default="ar")

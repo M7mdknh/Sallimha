@@ -43,3 +43,13 @@ def world(db):
     assign(event, supervisor, *valets)
     return type("World", (), {"event": event, "org": org, "admin": admin, "manager": admin,
                               "supervisor": supervisor, "valets": valets})
+
+
+@pytest.fixture(autouse=True)
+def _cards_start_at_one():
+    """Card numbers (ADR-0022) restart for every test, so a test's first registration is #001 as before."""
+    import itertools
+
+    from tests import factories
+
+    factories._cards = itertools.count(1)

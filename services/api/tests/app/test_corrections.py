@@ -145,7 +145,7 @@ def test_start_over_is_refused_once_parking_has_started(ops):
 def test_the_registration_shows_the_car_as_entered_so_a_correction_starts_from_it(ops):
     app = login_as(ops.valets[0])
     car = toyota_camry_white()
-    response = post(app, "/api/valet/intake", {"guest_phone": "0501234567", "plate_kind": "SAUDI",
+    response = post(app, "/api/valet/intake", {"guest_phone": "0501234567", "card_number": 41, "plate_kind": "SAUDI",
                                                "plate_letters": "ا ب ح", "plate_digits": "1234", **car})
     assert response.status_code == 200, response.content
     entry = work(app)["intake"]["ticket"]["entry"]
