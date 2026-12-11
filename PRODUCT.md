@@ -35,7 +35,7 @@ WhatsApp-first valet operations where taking work is database-guarded: oldest re
 - *(open)* Real WhatsApp sender and templates; hosting region; retention durations; peak volumes.
 
 ## Brand Commitments
-Approved identity in `DESIGN.md` and `brand/` (plum/gold palette, Noto Sans Arabic + Noto Sans, supplied handoff mark and outlined lockups). Voice: composed, clear, attentive; no luxury clichés, technology jargon or invented arrival estimates.
+Approved identity in `DESIGN.md` and `brand/` (plum/gold palette, Noto Sans Arabic + Noto Sans, the owner's سلّمهم / Sallimhum gold logo supplied 7 Dec 2026). Voice: composed, clear, attentive; no luxury clichés, technology jargon or invented arrival estimates.
 
 ## Evidence on Hand
 Brand guide PDF, preview PNG, SVG logos, licensed fonts and tokens in the repository. No customer testimonials, metrics or venue photography exist; none may be fabricated. Demo data is synthetic and must be labelled as such.

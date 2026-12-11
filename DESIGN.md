@@ -1,29 +1,56 @@
-# Sallimha brand and interface system
+# Sallimhum brand and interface system
 
-Version 1.0.1 — 15 November 2026. **Identity approved by the user on 15 Nov 2026 as supplied.** v1.0.1 changes only the CSS font inheritance in `brand/tokens.css` (ADR-0005 C9); colours, fonts, logos and rules are unchanged. This refines the plum/purple and gold direction visible in the original guides. It is not a claim of an established registered identity or trademark clearance.
+Version 1.1 — 11 December 2026. Colours, fonts and interface rules are as approved on 15 Nov 2026 (v1.0.1 changed only
+the CSS font inheritance, ADR-0005 C9). v1.1 records the identity the owner supplied on 7 Dec 2026, the name
+سلّمهم / Sallimhum and its gold logo, which replaced the earlier سلّمها / Sallimha proposal, and the customer page
+(ADR-0021). This is not a claim of a registered trademark or trademark clearance.
 
 ## Brand foundation
-- Arabic name: **سلّمها**. Display wordmark may use **سَلِّمها**. Never split or letter-space Arabic lettering.
-- English name: **Sallimha**. Keep this spelling in UI, repository and public content.
-- Arabic descriptor: **خدمة صفّ المركبات**. English descriptor: **Valet, handled.**
-- Proposed brand line: **وصلت، والباقي علينا.** English adaptation: **Arrive. We’ll take it from here.** This is a service promise in tone, not a guaranteed retrieval time.
+- Arabic name: **سلّمهم**. Never split or letter-space Arabic lettering.
+- English name: **Sallimhum**. Keep this spelling in the UI and in public content. The repository and code keep the
+  original project name, Sallimha.
+- Registered establishment: **مؤسسة فريق سلمهم لصف السيارات** (fariq salammahum Establishment), Commercial
+  Registration 7055500784, Madinah.
+- Descriptor in the logo: **خدمة صف السيارات** / **VALET PARKING**.
+- Brand line: **وصلت، والباقي علينا.** English adaptation: **Arrive. We’ll take it from here.** This is a service
+  promise in tone, not a guaranteed retrieval time.
 - Positioning: a calm, accountable valet service with a clear handoff at every stage.
 - Personality: composed, clear, attentive. Operational confidence without luxury clichés or technology jargon.
 - Principles: one obvious next action; show real status; preserve accountability; respect the guest's time.
 
 ## Logo system
-The supplied **handoff mark** uses two opposing rounded paths: one receives, the other returns. It references the service exchange without depicting a specific car brand or claiming to be an Arabic letter. The Arabic wordmark is the primary name; the English name supports mixed-language contexts.
+The owner's logo is a round gold emblem of two hands, one receiving and one returning, above the name
+**سلمهم**, "VALET PARKING" in purple and "خدمة صف السيارات" in gold. It was supplied as raster images; the files are
+cut from them, not traced vectors. Ask the owner for the original vectors before print, signage or larger sizes.
 
-Files in `brand/assets/`:
-- `mark.svg`: plum/gold transparent vector.
-- `mark-on-plum.svg`: white/gold on plum square for avatar/icon use.
-- `mark-mono.svg` and `mark-white.svg`: single-color variants.
-- `logo-ar.svg`, `logo-en.svg`, `logo-bilingual.svg`: outlined typography; no font installation needed to render the logos.
-- `logo-bilingual-reversed.svg`: white/gold lettering for dark backgrounds.
+Files in `brand/assets/` (provenance in its README):
+- `sallimhum-logo.webp`: the full stacked logo, for **light** surfaces only (the sign-in card). Its purple lettering
+  does not read on plum.
+- `sallimhum-emblem.webp`: the emblem alone, cropped unscaled from the logo. Used on plum: the customer page.
+- `sallimhum-mark-64.png` and `sallimhum-mark-128.png`: the emblem for the app header on plum and the browser tab.
+- `og-image.png`: the full logo centred on paper, at 1200 × 630, for link previews.
+- The `mark*.svg` and `logo*.svg` files are the earlier Sallimha proposal, kept for history. Do not use them.
 
-Use at least one stroke-width of clear space around the mark; preferred clear space is 16 units on its 128-unit canvas. Minimum standalone mark: 24 CSS px, with monochrome preferred below 32 px. Arabic/English lockups: minimum 160 px wide; bilingual lockup: 220 px. At smaller sizes show the mark alone and a text accessible name.
+Rules:
+- Minimum emblem size: 24 CSS px. Below the full logo's legible size (about 160 px wide), show the emblem alone
+  with a text accessible name.
+- Do not stretch, rotate, recolour, add shadows or glows, or rebuild the wordmark in a font.
+- Do not recolour the brand to WhatsApp green.
+- Do not place the logo on busy photos.
+- Never mirror the logo when the direction switches.
+- Never upscale the raster files past their own size.
 
-Do not stretch, rotate, add shadows/glows, rebuild the Arabic wordmark in another font, recolor the brand to WhatsApp green, or place it on busy photos. Never mirror the logo when switching direction. Use a full light or reversed asset rather than applying CSS filters. For production app icons, export exact platform sizes from the vector and inspect small-size legibility.
+## Customer page (ADR-0021)
+- The site root, for visitors. It is a Persuade surface and keeps the same tokens and faces.
+- Plum owns the first viewport and the close, with the gold emblem as the one large object.
+- The guest steps sit on a white ticket stub: a dashed tear and a big Western-digit ticket number, labelled as a
+  sample.
+- The paper ground carries organisers, the phone-off note and the registration badge, a white slip with the emblem.
+- Every WhatsApp action is gold with plum text. A floating button appears on phones only while the page's own actions
+  are off screen.
+- Plum lettering colours: `#E4C68A` for gold text, `#F2EDF7` for body text and `#CFC4DD` for secondary text. Each is
+  checked at AA or better.
+- No government emblem: the registration links to the official record instead.
 
 ## Color tokens
 | Token | Hex | Role |
