@@ -238,6 +238,8 @@ export const api = {
   publicContact: () => call<Schemas["FrontDeskEntry"]>("GET", "/api/public/contact"),
   // Places and projects (ADR-0019): a place's defaults; a project's own changes over its place.
   venues: () => call<Schemas["VenueRow"][]>("GET", "/api/venues"),
+  /** The coordinates in a Google Maps link, a share link from the app included (ADR-0027). Changes nothing. */
+  resolveMapLink: (url: string) => call<Schemas["LatLng"]>("POST", "/api/maps/resolve", { url }),
   /** Archived places included (ADR-0024). */
   allVenues: () => call<Schemas["VenueRow"][]>("GET", "/api/venues?archived=1"),
   placeRemoval: (venueId: number) => call<Schemas["RemovalCheck"]>("GET", `/api/venues/${venueId}/removal`),

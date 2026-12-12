@@ -2,6 +2,13 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-13 — Free place search on the map (ADR-0027)
+- **Suggestions while typing:** from Photon (free, OpenStreetMap data), inside Saudi Arabia, near the map's view.
+- **Share links:** a Google Maps link from the app (`maps.app.goo.gl`) now sets the pin. The server reads the
+  redirect without following it and without any Google API.
+- **Fallback:** Nominatim, now Saudi-only.
+- BLOCKED until a real share link is resolved on the deployed server.
+
 ## 2026-12-13 — Key tag = hook; Saudi plates in both rows (ADR-0026)
 - **Parking:** the key field is now «رقم الميدالية», as at registration. The number must be the ticket's, or it is
   refused (`tag_mismatch`) with nothing saved. The key hangs on that number's hook, and the place's hook count no

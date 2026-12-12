@@ -91,6 +91,7 @@ urlpatterns = [
     path("venues/<int:venue_id>", views_places.Place.as_view()),
     path("venues/<int:venue_id>/map-centre", views_admin.VenueCentre.as_view()),
     path("venues/<int:venue_id>/zones", views_places.PlaceZones.as_view()),
+    path("maps/resolve", views_places.MapLink.as_view()),
     path("venues/<int:venue_id>/removal", views_places.PlaceRemoval.as_view()),
     path("venues/<int:venue_id>/restore", views_places.PlaceRestore.as_view()),
     path("venues/<int:venue_id>/timings", views_places.PlaceTimings.as_view()),

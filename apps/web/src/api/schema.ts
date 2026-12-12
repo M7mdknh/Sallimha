@@ -808,6 +808,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The coordinates in a Google Maps link, a share link from the app included (ADR-0027). Admins: the map picker
+         *     is on the Places screens.
+         */
+        post: operations["maps_resolve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/media/{media_id}": {
         parameters: {
             query?: never;
@@ -2953,6 +2973,10 @@ export interface components {
         LoginResponse: {
             ok: boolean;
             role?: components["schemas"]["RoleEnum"];
+        };
+        MapLinkRequestRequest: {
+            /** @description A Google Maps link, full or shared from the app */
+            url: string;
         };
         /** @description The browser key is restricted to approved sites and the Maps JavaScript API (docs/staging/google-maps.md). */
         MapsConfig: {
@@ -6439,6 +6463,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MapsConfig"];
+                };
+            };
+        };
+    };
+    maps_resolve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapLinkRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MapLinkRequestRequest"];
+                "multipart/form-data": components["schemas"]["MapLinkRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LatLng"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
