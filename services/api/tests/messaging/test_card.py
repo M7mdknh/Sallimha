@@ -62,3 +62,33 @@ def test_the_photo_metadata_is_never_copied():
 def test_an_unknown_language_draws_the_arabic_card():
     data = card.CardData(number="#001", plate="", car="", venue="", language="fr")
     assert _open(card.render(data)).size == (card.WIDTH, card.BAND + card.FOOT)
+
+
+# --- the car line in the customer's language (ops.services.vehicles.described) ---------------------------------------
+
+def _ticket(**fields):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(**({"vehicle_make": "", "vehicle_model": "", "vehicle_colour": "",
+                               "vehicle_description": ""} | fields))
+
+
+def test_the_car_is_described_in_the_customers_language(db):
+    from ops.models import VehicleMake
+    from ops.services import vehicles
+
+    vehicles.ensure_catalogue()
+    make = VehicleMake.objects.get(name_en="Toyota")
+    ticket = _ticket(vehicle_make="Toyota", vehicle_model="Camry", vehicle_colour="white",
+                     vehicle_description="تويوتا كامري أبيض")  # written in the valet's language
+    assert vehicles.described(ticket, "en") == "Toyota Camry White"
+    assert vehicles.described(ticket, "ar") == f"{make.label('ar')} Camry أبيض"
+
+
+def test_a_typed_make_and_a_ticket_from_before_the_catalogue_keep_their_words(db):
+    from ops.services import vehicles
+
+    typed = _ticket(vehicle_make="Synthetic Motors", vehicle_model="X1", vehicle_colour="other")
+    assert vehicles.described(typed, "en") == "Synthetic Motors X1 Other colour"
+    old = _ticket(vehicle_description="سيارة بيضاء صغيرة")
+    assert vehicles.described(old, "en") == "سيارة بيضاء صغيرة"

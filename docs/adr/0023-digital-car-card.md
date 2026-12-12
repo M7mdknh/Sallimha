@@ -1,6 +1,7 @@
 # ADR-0023: Digital car card on WhatsApp
 
-- Status: accepted by the owner on 2026-12-12.
+- Status: direction accepted by the owner on 2026-12-12 (the two choices below). The card's visual design is
+  **proposed**: sample images were sent for review and are awaiting the owner's answer.
 - The owner's words: "I will remove the cards that we planned to give to drivers, instead I want a "digital card" that
   driver will receive in WhatsApp after the car is parking to match him and deliver his car".
 - The owner's choices (2026-12-12):
@@ -46,10 +47,16 @@
     handover. There is no printed card to fall back on.
 
 ## Consequences
-- Meta templates: `guest_ticket` and `guest_parked_photo` have new body text and must be edited and re-approved. Until
-  then Meta sends the old text with the card image, which still works.
+- Meta template: `guest_parked_photo` has new body text. Edit it only when no event is running: an edited template is
+  back in review and cannot be sent until it is approved again. Until the edit, Meta sends the old text ("here is its
+  photo") with the card image, which still works. `guest_ticket` is unchanged ("we will send you a photo" stays true:
+  the card carries the photo).
+- **Open question to the owner:** the card is an image, so it can be forwarded or screenshotted, for example to a
+  driver collecting the car. Is a forwarded card acceptable at handover, or must the valet see it in the customer's
+  chat with our number? Until answered, the valet matches number and plate, as before (ADR-0014).
 - New dependencies: `pillow`, `arabic-reshaper`, `python-bidi`.
 - **BLOCKED until observed on real phones:**
   - the card as a template image header outside the 24-hour window, and as the reply-buttons header inside it;
   - how the 1200 × 1200 card (1200 × 724 without a photo) is cropped in the chat bubble on Android and iPhone;
-  - the drawing time on the deployed function.
+  - the card actually drawn on the deployed function (a missing font or library falls back to the text version with
+    only a log line, so someone must see the image itself), and its drawing time.

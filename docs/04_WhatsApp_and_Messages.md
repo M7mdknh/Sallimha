@@ -48,7 +48,7 @@ Arabic is default. Preserve the guest's selected language; English is supported.
 
 | Trigger | Arabic | English |
 |---|---|---|
-| Registered (button: Request my car) | استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم {ticket} لدى {venue}. سنرسل لك بطاقة سيارتك عند اكتمال الركن. عندما تستعد للمغادرة اطلب مركبتك من هنا. | We have received your car and are parking it now. Your ticket is {ticket} at {venue}. We will send you your car card when it is parked. When you are ready to leave, request your car here. |
+| Registered (button: Request my car) | استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم {ticket} لدى {venue}. سنرسل لك صورتها عند اكتمال الركن. عندما تستعد للمغادرة اطلب مركبتك من هنا. | We have received your car and are parking it now. Your ticket is {ticket} at {venue}. We will send you a photo when it is parked. When you are ready to leave, request your car here. |
 | Request button | اطلب سيارتي | Request my car |
 | Parked, with the digital card as the image (number, plate, car, venue and the first drop-off photo; button: Request my car; ADR-0016, ADR-0023) | تم ركن مركبتك، وهذه بطاقتها. تذكرتك {ticket}. أظهر البطاقة للفاليه عند استلام سيارتك. عندما تستعد للمغادرة اضغط «اطلب سيارتي». | Your car is parked; here is its card. Ticket {ticket}. Show the card to the valet when you collect your car. When you are ready to leave, tap “Request my car”. |
 | Parked, the card could not be drawn (button: Request my car) | تم ركن مركبتك. تذكرتك {ticket}. عندما تستعد للمغادرة اضغط «اطلب سيارتي». | Your car is parked. Ticket {ticket}. When you are ready to leave, tap “Request my car”. |

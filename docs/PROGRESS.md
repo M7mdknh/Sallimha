@@ -16,7 +16,7 @@ Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT 
 - **BLOCKED until observed on real phones:**
   - the Flow end to end;
   - the card as a template header and as a session header, and its crop in the chat bubble;
-  - re-approval of `guest_ticket` and `guest_parked_photo` with their new wording.
+  - re-approval of `guest_parked_photo` with its new wording (to be edited only when no event is running).
 
 ## 2026-12-11 — Paired cards: key tag and customer card (ADR-0022)
 - **Registration:** the valet must type the card number; it becomes the ticket number (WhatsApp, key tag and card all
