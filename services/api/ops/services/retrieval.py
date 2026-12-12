@@ -147,7 +147,7 @@ def _parsed(raw_phone: str, region: str):
 
 def _reissue(actor, ticket, parsed, language, reason: str, now, *, by_valet: bool):
     from ops.services.handover import announce_ready
-    from ops.services.intake import _create_binding, _require_owner, send_ticket
+    from ops.services.intake import _create_binding, _require_owner, send_parked, send_ticket
 
     if language not in (None, "ar", "en"):
         raise DomainError("invalid_input")
@@ -178,6 +178,8 @@ def _reissue(actor, ticket, parsed, language, reason: str, now, *, by_valet: boo
         ticket.version += 1
         ticket.save(update_fields=["contact_state", "guest_language", "version"])
         send_ticket(ticket, binding, now)
+        if ticket.state in (Ticket.State.PARKED, Ticket.State.RETRIEVING, Ticket.State.READY):
+            send_parked(ticket, binding, now)  # the new number needs the digital card for the handover (ADR-0023)
         if ticket.state == Ticket.State.READY:
             announce_ready(ticket, binding, now)
         from ops.services.guest_messages import close_issue_after_correction

@@ -143,16 +143,14 @@ def send_ticket(ticket, binding, now=None) -> None:
 
 
 def send_parked(ticket, binding, now=None) -> None:
-    """"Your car is parked" with the Request my car button and, when there is one, the car's first drop-off photo
-    (ADR-0016). The photo is read only when the message is sent, so a photo deleted meanwhile is never sent."""
-    params = {"ticket": f"#{ticket.display_number:03d}"}
-    photo = Media.objects.filter(ticket=ticket, kind=Media.Kind.INTAKE, deleted_at__isnull=True).order_by("id").first()
-    if photo is not None:
-        params["__photo_id"] = photo.id
+    """"Your car is parked" with the Request my car button and the customer's digital card (ADR-0023): the ticket
+    number, plate, car and venue, drawn when the message is sent. No car photo (the owner's choice, 2026-12-12). Each
+    number the ticket is bound to gets its own card (a corrected number after parking)."""
     token = tokens.issue("guest_request", ticket=ticket, binding=binding)
-    outbox.enqueue("guest.parked", binding=binding, ticket=ticket,
-                   template="guest.parked_photo" if photo is not None else "guest.parked", params=params,
-                   buttons=[(token, "request_car")], dedupe_key=f"guest.parked:{ticket.id}", now=now)
+    outbox.enqueue("guest.parked", binding=binding, ticket=ticket, template="guest.parked_photo",
+                   params={"ticket": f"#{ticket.display_number:03d}", "__card": True},
+                   buttons=[(token, "request_car")], dedupe_key=f"guest.parked:{ticket.id}:{binding.revision}",
+                   now=now)
 
 
 def confirm_guest_phone(valet, ticket, e164: str, language: str = "ar", now=None) -> GuestBinding:

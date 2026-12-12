@@ -38,7 +38,7 @@ test("phone and Saudi plate entry; a denied location still parks with the descri
   const flow = valet.page.getByTestId("register");
   const phone = flow.getByLabel("رقم جوال العميل");
 
-  await flow.getByLabel("رقم البطاقة").fill(nextCard());
+  await flow.getByLabel("رقم الميدالية").fill(nextCard());
   await phone.fill("0501");
   await flow.getByLabel("الحروف").fill("أ ب ح");
   await flow.getByLabel("الأرقام").fill("٧٧١٢");
@@ -82,7 +82,7 @@ test("a Latin plate keeps its order in English; a possible duplicate is caught; 
     await loginValet(sara.page, "sara");
     await sara.page.getByRole("link", { name: "Register car" }).click();
     const flow = sara.page.getByTestId("register");
-    await flow.getByLabel("Card number").fill(nextCard());
+    await flow.getByLabel("Key tag number").fill(nextCard());
     await flow.getByLabel("Customer's mobile number").fill("0501239882");
     await flow.getByLabel("Letters").fill("abj");
     await flow.getByLabel("Numbers").fill("4321");
@@ -109,7 +109,7 @@ test("a Latin plate keeps its order in English; a possible duplicate is caught; 
     await loginValet(fahad.page, "fahad");
     await fahad.page.getByRole("link", { name: "تسجيل سيارة" }).click();
     const other = fahad.page.getByTestId("register");
-    await other.getByLabel("رقم البطاقة").fill(nextCard());
+    await other.getByLabel("رقم الميدالية").fill(nextCard());
     await other.getByLabel("رقم جوال العميل").fill("0501239883");
     await other.getByLabel("الحروف").fill("ا ب ح");
     await other.getByLabel("الأرقام").fill("4321");
@@ -229,12 +229,12 @@ test("the parking pin follows the valet's phone without a tap; the customer gets
     await expect(valet.page.getByTestId("parked-done")).toBeVisible();
     await valet.context.close();
 
-    // The customer's thread: "we've received your car", then the parked message with the car photo and the button.
+    // The customer's thread: "we've received your car", then the parked message with the digital card and the button.
     await loginAs(page, "supervisor");
     await customerThread(page, "+966501239885");
     const log = page.getByRole("log");
     await expect(log.locator(".bubble-out").first()).toContainText("استلمنا مركبتك ونقوم بركنها");
-    const photoMessage = log.locator(".bubble-out").filter({ hasText: "تم ركن مركبتك، وهذه صورتها" });
+    const photoMessage = log.locator(".bubble-out").filter({ hasText: "تم ركن مركبتك، وهذه بطاقتها" });
     await expect(photoMessage).toBeVisible({ timeout: 30_000 });
     const photo = photoMessage.getByRole("img", { name: "صورة المركبة" });
     await expect(photo).toBeVisible();

@@ -89,38 +89,46 @@ def test_booking_opens_the_form_with_todays_range_and_the_customers_language(db,
     _arabic()
     tap(STRANGER, "desk:menu:book")
     flow, alt = _out()[1], _out()[0]
-    assert flow.template == "frontdesk.book_form" and flow.params["progress"] == "الخطوة 1 من 2\n"
+    assert flow.template == "frontdesk.book_form" and flow.params["progress"] == ""
     ui = flow.params["__ui"]
     assert (ui["kind"], ui["flow_id"], ui["screen"]) == ("flow", "1234567890", "DETAILS")
     assert ui["data"]["min_date"] == _today().isoformat()
     assert ui["data"]["max_date"] == (_today() + timedelta(days=365)).isoformat()
     assert {"id": "20:30", "title": "8:30 م"} in ui["data"]["times"] and len(ui["data"]["times"]) == 48
     assert ui["data"]["types"][0] == {"id": "wedding", "title": "زواج"}
-    assert alt.template == "frontdesk.book_form_alt" and _payloads(alt) == ["desk:back"]
+    assert alt.template == "frontdesk.book_form_alt" and _payloads(alt) == ["desk:cancel"]  # no Back
+    assert _conv().step == "book_form"
 
 
-def test_a_completed_form_asks_for_the_location_then_shows_the_summary_and_records_it(db, world, form):
+def test_a_completed_form_is_recorded_at_once_then_the_pin_is_asked_for(db, world, form):
     _arabic()
     tap(STRANGER, "desk:menu:book")
     submit_form(STRANGER, _answers())
-    ask, alt = _out()[1], _out()[0]
-    assert ask.template == "frontdesk.book_location" and ask.params["__ui"]["kind"] == "location"
-    assert ask.params["progress"] == "الخطوة 2 من 2\n"
-    assert _payloads(alt) == ["desk:skip", "desk:back", "desk:cancel"]
-    share_location(STRANGER)
-    summary = _last()
-    assert summary.template == "frontdesk.book_summary"
-    assert summary.params["location"] == "Synthetic Hall"
-    assert summary.params["start"] == "8:00 م" and summary.params["end"] == "1:00 ص (اليوم التالي)"
-    assert not BookingRequest.objects.exists()
-    tap(STRANGER, "desk:send")
-    booking = BookingRequest.objects.get()
+    booking = BookingRequest.objects.get()  # no summary, no Send: the form is the booking
     assert booking.event_date == _today() + timedelta(days=9)
     assert (booking.start_time, booking.end_time, booking.ends_next_day) == (time(20), time(1), True)
+    assert (booking.cars_range, booking.event_type, booking.notes) == ("150_300", "wedding", "Two entrances")
+    assert (booking.contact_name, booking.place_text) == ("Synthetic Organiser", "Synthetic Hall")
+    received, pin = _out()[1], _out()[0]
+    assert received.template == "frontdesk.book_received" and received.params["ref"] == f"B-{booking.id}"
+    assert "8:00 م – 1:00 ص (اليوم التالي)" in received.params["details"]
+    assert "Synthetic Hall" in received.params["details"]
+    assert pin.template == "frontdesk.book_pin" and pin.params["__ui"]["kind"] == "location"
+    assert _conv().step == "book_pin"
+    share_location(STRANGER)
+    booking.refresh_from_db()
     assert (booking.latitude, booking.longitude, booking.location_address) == (
         PIN["latitude"], PIN["longitude"], PIN["address"])
-    assert (booking.cars_range, booking.event_type, booking.notes) == ("150_300", "wedding", "Two entrances")
-    assert _last().params["ref"] == f"B-{booking.id}" and _conv().step == "menu"
+    assert _last().template == "frontdesk.book_pin_thanks" and _conv().step == "menu"
+
+
+def test_the_pin_is_optional(db, world, form):
+    _arabic()
+    tap(STRANGER, "desk:menu:book")
+    submit_form(STRANGER, _answers())
+    say(STRANGER, "مرحبا")
+    assert _last().template == "frontdesk.menu"
+    assert BookingRequest.objects.get().latitude is None
 
 
 @pytest.mark.parametrize("change", [{"date": "2020-01-01"}, {"start": "20:15"}, {"type": "concert"}, {"name": ""},
@@ -133,6 +141,8 @@ def test_an_incomplete_or_out_of_range_form_is_sent_back_filled_in(db, world, fo
     assert flow.template == "frontdesk.book_form_invalid"
     assert flow.params["__ui"]["data"]["init_place"] == "Synthetic Hall"  # what was valid is kept
     assert _conv().step == "book_form" and not BookingRequest.objects.exists()
+    submit_form(STRANGER, _answers())
+    assert BookingRequest.objects.count() == 1
 
 
 def test_a_form_reply_that_is_not_json_is_an_empty_form(db, world, form):
@@ -141,35 +151,30 @@ def test_a_form_reply_that_is_not_json_is_an_empty_form(db, world, form):
     assert parse_inbound(raw)[0].flow_data == {}
 
 
-def test_edit_reopens_the_form_filled_in_and_returns_to_the_summary(db, world, form):
+def test_a_completed_form_from_the_menu_or_after_cancel_is_still_a_booking(db, world, form):
     _arabic()
     tap(STRANGER, "desk:menu:book")
-    submit_form(STRANGER, _answers())
-    share_location(STRANGER)
-    tap(STRANGER, "desk:edit")
-    flow = _out()[1]
-    assert flow.template == "frontdesk.book_form" and flow.params["__ui"]["data"]["init_name"] == "Synthetic Organiser"
-    assert flow.params["__ui"]["data"]["init_notes"] == "Two entrances"
-    submit_form(STRANGER, _answers(cars="300"))
-    assert _last().template == "frontdesk.book_summary"  # the location was kept
-    tap(STRANGER, "desk:send")
-    assert BookingRequest.objects.get().cars_range == "300"
+    tap(STRANGER, "desk:cancel")
+    submit_form(STRANGER, _answers())  # the form was already open on the customer's phone
+    assert BookingRequest.objects.count() == 1 and _out()[1].template == "frontdesk.book_received"
 
 
-def test_a_form_submitted_outside_a_booking_is_not_recorded(db, world, form):
+def test_a_form_during_a_car_help_question_asks_that_question_again(db, world, form):
     _arabic()
+    tap(STRANGER, "desk:menu:help")
     submit_form(STRANGER, _answers())
-    assert not BookingRequest.objects.exists() and _last().template == "frontdesk.menu"
+    assert not BookingRequest.objects.exists() and _conv().step == "help_place"
 
 
-def test_skipping_the_location_still_allows_sending(db, world, form):
+def test_the_daily_limit_applies_to_forms(db, world, form):
+    from ops.services.frontdesk import BOOKINGS_PER_DAY
+
     _arabic()
-    tap(STRANGER, "desk:menu:book")
-    submit_form(STRANGER, _answers())
-    tap(STRANGER, "desk:skip")
-    assert _last().params["location"] == "—"
-    tap(STRANGER, "desk:send")
-    assert BookingRequest.objects.get().latitude is None
+    for _ in range(BOOKINGS_PER_DAY + 1):
+        tap(STRANGER, "desk:menu:book")
+        submit_form(STRANGER, _answers())
+    assert BookingRequest.objects.count() == BOOKINGS_PER_DAY
+    assert _last().template == "frontdesk.book_limit"
 
 
 # --- back, cancel and progress ---------------------------------------------------------------------------------------
@@ -340,7 +345,6 @@ def test_retention_clears_a_finished_bookings_shared_location(db, world, form):
     tap(STRANGER, "desk:menu:book")
     submit_form(STRANGER, _answers())
     share_location(STRANGER)
-    tap(STRANGER, "desk:send")
     admin = make_staff(world.org, "ADMIN")
     booking = BookingRequest.objects.get()
     frontdesk.set_booking_status(admin, booking, "DECLINED")
@@ -351,12 +355,18 @@ def test_retention_clears_a_finished_bookings_shared_location(db, world, form):
     assert (booking.location_name, booking.location_address) == ("", "")
 
 
-def test_a_form_submitted_during_a_conversation_is_ignored(db, world, form):
+def test_a_form_submitted_while_a_conversation_is_open_is_still_recorded(db, world, form):
+    """The phone test's lost answers (2026-12-12): an open «تواصل معنا» thread must not swallow a completed form."""
     _arabic()
+    tap(STRANGER, "desk:menu:book")
     tap(STRANGER, "desk:menu:support")
-    before = _out().count()
+    assert SupportThread.objects.filter(status="OPEN").exists()
     submit_form(STRANGER, _answers())
-    assert _out().count() == before and not BookingRequest.objects.exists()
+    booking = BookingRequest.objects.get()
+    assert _out()[1].template == "frontdesk.book_received" and _out()[1].params["ref"] == f"B-{booking.id}"
+    share_location(STRANGER)  # the pin right after the form belongs to the booking, not the thread
+    booking.refresh_from_db()
+    assert booking.latitude == PIN["latitude"]
 
 
 def test_a_booking_without_a_pin_needs_a_location_for_a_new_place(ops, form):
@@ -367,9 +377,7 @@ def test_a_booking_without_a_pin_needs_a_location_for_a_new_place(ops, form):
 
     _arabic()
     tap(STRANGER, "desk:menu:book")
-    submit_form(STRANGER, _answers())
-    tap(STRANGER, "desk:skip")  # no pin
-    tap(STRANGER, "desk:send")
+    submit_form(STRANGER, _answers())  # no pin
     booking = BookingRequest.objects.get()
     with pytest.raises(DomainError, match="place_location_required"):
         frontdesk.convert_booking(ops.admin, booking, name="Wedding", starts_at=timezone.now(),
@@ -388,7 +396,6 @@ def test_a_new_place_from_a_booking_takes_the_pin_the_customer_shared(ops, form)
     tap(STRANGER, "desk:menu:book")
     submit_form(STRANGER, _answers())
     share_location(STRANGER)
-    tap(STRANGER, "desk:send")
     event = frontdesk.convert_booking(ops.admin, BookingRequest.objects.get(), name="Wedding",
                                       starts_at=timezone.now(), new_place={"name": "Hall 9", "hooks": 50})
     assert (float(event.venue.latitude), float(event.venue.longitude)) == (PIN["latitude"], PIN["longitude"])

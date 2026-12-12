@@ -27,24 +27,16 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": 'Cancelled. How can we help you?',
     },
     "frontdesk.book_form": {
-        "ar": '{progress}اضغط «تعبئة الحجز» واختر التاريخ والوقت وأدخل تفاصيل المناسبة.',
-        "en": '{progress}Tap “Fill in booking” to choose the date and time and add the event details.',
+        "ar": 'يسعدنا خدمتك! 🚗\nاضغط «تعبئة الحجز» وأدخل تفاصيل المناسبة واختر التاريخ والوقت، ثم «إرسال».',
+        "en": 'Happy to help! 🚗\nTap “Fill in booking”, add the event details, choose the date and time, then “Send”.',
     },
     "frontdesk.book_form_alt": {
-        "ar": 'غيّرت رأيك؟ اضغط «رجوع» للعودة إلى القائمة.',
-        "en": 'Changed your mind? Tap “Back” to return to the menu.',
+        "ar": 'غيّرت رأيك؟ اضغط «إلغاء».',
+        "en": 'Changed your mind? Tap “Cancel”.',
     },
     "frontdesk.book_form_invalid": {
         "ar": 'لم تكتمل بيانات الحجز. اضغط «تعبئة الحجز» وأكمل الحقول المطلوبة.',
         "en": 'Some booking details are missing. Tap “Fill in booking” and complete the required fields.',
-    },
-    "frontdesk.book_location": {
-        "ar": '{progress}أرسل موقع المناسبة: اضغط «إرسال الموقع» واختر المكان على الخريطة.',
-        "en": '{progress}Send the event location: tap “Send location” and pick the place on the map.',
-    },
-    "frontdesk.book_location_alt": {
-        "ar": 'لا تعرف الموقع الآن؟ اضغط «تخطي».',
-        "en": 'Not sure of the location yet? Tap “Skip”.',
     },
     "frontdesk.book_details": {
         "ar": 'يسعدنا خدمتك! 🚗\nانسخ الرسالة التالية، واكتب إجابتك بعد كل سطر، ثم أرسلها مرة واحدة. اكتب ما تعرفه، '
@@ -92,38 +84,6 @@ MESSAGES: dict[str, dict[str, str]] = {
     "frontdesk.book_pin_thanks": {
         "ar": 'شكرًا، أضفنا الموقع إلى طلبك.',
         "en": 'Thank you, the location is added to your request.',
-    },
-    "frontdesk.book_summary": {
-        "ar": (
-            "راجع طلبك:\n"
-            "الاسم: {name}\n"
-            "نوع المناسبة: {type}\n"
-            "المكان: {place}\n"
-            "الموقع: {location}\n"
-            "التاريخ: {date}\n"
-            "الوقت: من {start} إلى {end}\n"
-            "عدد السيارات: {cars}\n"
-            "ملاحظات: {notes}"
-        ),
-        "en": (
-            "Please check your request:\n"
-            "Name: {name}\n"
-            "Event type: {type}\n"
-            "Place: {place}\n"
-            "Location: {location}\n"
-            "Date: {date}\n"
-            "Time: from {start} to {end}\n"
-            "Cars: {cars}\n"
-            "Notes: {notes}"
-        ),
-    },
-    "frontdesk.location_shared": {
-        "ar": 'تم إرسال الموقع 📍',
-        "en": 'Location shared 📍',
-    },
-    "frontdesk.book_sent": {
-        "ar": 'شكرًا لك! وصلنا طلبك رقم {ref}، وسيتواصل معك فريقنا قريبًا بالسعر والتفاصيل.',
-        "en": 'Thank you! We have your request {ref}. Our team will contact you soon with a price and details.',
     },
     "frontdesk.help_place": {
         "ar": '{progress}نأسف لذلك، سنساعدك. في أي مكان ركنّا سيارتك؟',
@@ -190,21 +150,23 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     # --- Guest -----------------------------------------------------------------------------
     "guest.ticket": {
-        "ar": "استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم {ticket} لدى {venue}. سنرسل لك صورتها عند اكتمال "
-        "الركن. عندما تستعد للمغادرة اطلب مركبتك من هنا.",
+        "ar": "استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم {ticket} لدى {venue}. سنرسل لك بطاقة سيارتك عند "
+        "اكتمال الركن. عندما تستعد للمغادرة اطلب مركبتك من هنا.",
         "en": "We have received your car and are parking it now. Your ticket is {ticket} at {venue}. We will send "
-        "you a photo when it is parked. When you are ready to leave, request your car here.",
+        "you your car card when it is parked. When you are ready to leave, request your car here.",
     },
-    # Sent when the valet records the car parked, with the Request my car button. The photo version carries the car's
-    # first drop-off photo as its image header; the text version is used when there is no photo to send.
+    # Sent when the valet records the car parked, with the Request my car button. The image version carries the
+    # customer's digital card (ADR-0023: number, plate, car and venue; no car photo) as its image header;
+    # the text version is used only when the card cannot be drawn.
     "guest.parked": {
         "ar": "تم ركن مركبتك. تذكرتك {ticket}. عندما تستعد للمغادرة اضغط «اطلب سيارتي».",
         "en": "Your car is parked. Ticket {ticket}. When you are ready to leave, tap “Request my car”.",
     },
     "guest.parked_photo": {
-        "ar": "تم ركن مركبتك، وهذه صورتها. تذكرتك {ticket}. عندما تستعد للمغادرة اضغط «اطلب سيارتي».",
-        "en": "Your car is parked; here is its photo. Ticket {ticket}. When you are ready to leave, tap “Request my "
-        "car”.",
+        "ar": "تم ركن مركبتك، وهذه بطاقتها. تذكرتك {ticket}. أظهر البطاقة للفاليه عند استلام سيارتك. عندما تستعد "
+        "للمغادرة اضغط «اطلب سيارتي».",
+        "en": "Your car is parked; here is its card. Ticket {ticket}. Show the card to the valet when you collect your "
+        "car. When you are ready to leave, tap “Request my car”.",
     },
     "guest.early_request": {
         "ar": "استلمنا طلبك. يجري استكمال ركن المركبة، وسنتابع طلب الإحضار فور جاهزيتها.",
@@ -470,7 +432,6 @@ BUTTONS: dict[str, dict[str, str]] = {
     "menu_lang_ar": {"ar": "العربية", "en": "العربية"},
     "back": {"ar": "رجوع", "en": "Back"},
     "cancel": {"ar": "إلغاء", "en": "Cancel"},
-    "edit": {"ar": "تعديل", "en": "Edit"},
     "end_chat": {"ar": "إنهاء المحادثة", "en": "End chat"},
     "flow_cta": {"ar": "تعبئة الحجز", "en": "Fill in booking"},
     "location_cta": {"ar": "إرسال الموقع", "en": "Send location"},
@@ -483,8 +444,6 @@ BUTTONS: dict[str, dict[str, str]] = {
     "cars_50_150": {"ar": "50 – 150", "en": "50 – 150"},
     "cars_150_300": {"ar": "150 – 300", "en": "150 – 300"},
     "cars_300": {"ar": "أكثر من 300", "en": "Over 300"},
-    "skip": {"ar": "تخطي", "en": "Skip"},
-    "send": {"ar": "إرسال", "en": "Send"},
     "place_choice": {"ar": "{place}", "en": "{place}"},
     "place_other": {"ar": "مكان آخر", "en": "Another place"},
     "request_car": {"ar": "اطلب سيارتي", "en": "Request my car"},

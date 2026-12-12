@@ -205,3 +205,31 @@ Decided with the owner: the booking is one message, answered once. The form rema
 **BLOCKED until observed on a real phone:**
 - copying the listed message;
 - the location request after the booking.
+
+## Amendment 2026-12-12 (later): the booking form is the booking path
+
+The owner published the Flow from `infra/whatsapp/booking-flow.json` unchanged: "the flow is done now please implement
+it instead of the previous method". Setting `WHATSAPP_BOOKING_FLOW_ID` makes the form the booking path. The phone test
+of the chat booking (too long; answers lost; Back not wanted) shaped the form path too:
+
+- «احجز سلّمهم» sends the form with **Cancel** only (no Back, no progress line).
+- A completed form is **recorded at once**: no location step, summary, Edit or Send.
+  - The customer gets the reference and what was understood (`frontdesk.book_received`).
+  - A **Send location** request follows; it is optional, and a pin sent next is added to that booking.
+- **A completed form is never lost.**
+  - It is accepted between questions, even after Cancel, from the menu, or with a customer-service conversation open.
+    The form was already open on the customer's phone, and filling it in is a clear request.
+  - During a car-help question, the question is asked again instead.
+  - An incomplete or out-of-range form is sent back, filled in with what was valid, as before.
+- The one-message chat booking stays only as the path when `WHATSAPP_BOOKING_FLOW_ID` is not set, so a deployment
+  without it still takes bookings. Removing the variable and redeploying switches back.
+- **Owner confirmed (2026-12-12):** "it is ok to send to me as is, but I can modify and in case any issue I can
+  contact the customer". The team corrects details in **Create project** and reaches the customer with **Show number**
+  on Requests → Booking requests (both existing).
+- Retired: the `book_location` step, the booking summary, **Edit**, **Skip** and **Send** buttons, and the
+  `frontdesk.book_location`, `book_location_alt`, `book_summary`, `book_sent` and `location_shared` messages.
+
+**BLOCKED until observed on a real phone:**
+- the published Flow opening from «تعبئة الحجز» with today's date range and the lists in the customer's language;
+- a submitted form arriving as a booking with its reference;
+- the location request after it.

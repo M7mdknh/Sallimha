@@ -5,9 +5,10 @@ State per number lives in messaging.Conversation (step + data). Every reply answ
 is a session message. Payloads are plain `desk:<action>[:<value>]` choices: they carry no credential, and anything
 that touches a car goes through a ticket binding (Request my car) or a supervisor (phone off).
 
-Booking uses the WhatsApp Flow form when WHATSAPP_BOOKING_FLOW_ID is set. Otherwise (2026-12-12 amendment) the
-customer gets one message listing the details to send, answers it once, and gets the request's reference; the location
-pin is asked for afterwards only when they did not write one. Car help is one question at a time, each with Back and
+Booking uses the WhatsApp Flow form (WHATSAPP_BOOKING_FLOW_ID): a completed form is recorded at once and answered
+with the request's reference and what was understood, then the location pin is asked for (optional). Without the Flow
+ID (a deployment before it is set) the customer gets one message listing the details to send and answers it once
+(2026-12-12 amendments). Car help is one question at a time, each with Back and
 Cancel and its progress. A customer answering a question is answered by the bot even while a customer-service
 conversation is open; between questions, what they write goes to the team."""
 
@@ -32,8 +33,8 @@ MENU_WORDS = TICKET_MENU_WORDS | {"start", "ابدأ", "مرحبا", "مرحبً
 # Between questions. "book_pin" follows a booking with no location: a pin is welcome, anything else is a new start.
 IDLE_STEPS = ("idle", "lang", "menu", "book_pin")
 EXPIRY = timedelta(hours=24)
-# Journeys. Booking through the form: the form, then the location. Through the chat: one message, answered once.
-FORM_BOOKING = ("book_form", "book_location")
+# Journeys. Booking is one step either way, the form or one message answered once; the pin follows, outside it.
+FORM_BOOKING = ("book_form",)
 CHAT_BOOKING = ("book_details",)
 MAX_PLACES = 7  # list rows: places + "Another place" + Back + Cancel ≤ 10 (WhatsApp)
 TIME_SLOT = re.compile(r"^([01]\d|2[0-3]):(00|30)$")  # the form's 30-minute slots
@@ -143,8 +144,8 @@ def handle_text(inb: Inbound) -> None:
         return _prompt(inb, conv) if step not in IDLE_STEPS else _start(inb, conv)
     if step == "book_details":
         return _record_details(inb, conv, text)
-    if step in ("book_location", "help_location"):  # a typed place instead of a pin
-        _save(conv, step, **{"loc_text" if step == "book_location" else "place_text": text[:160]})
+    if step == "help_location":  # a typed place instead of a pin
+        _save(conv, step, place_text=text[:160])
         return _forward(inb, conv)
     if step == "help_phone":
         try:
@@ -173,30 +174,27 @@ def handle_location(inb: Inbound) -> None:
     thread = frontdesk.open_thread_for(inb.from_phone)
     if thread is not None and conv.step in IDLE_STEPS:
         return _to_thread(inb, conv, thread, maps_link(inb.location))
-    if inb.location and conv.step in ("book_location", "help_location"):
+    if inb.location and conv.step == "help_location":
         _save(conv, conv.step, loc=inb.location)
         return _forward(inb, conv)
     return _prompt(inb, conv) if conv.step not in IDLE_STEPS else _start(inb, conv)
 
 
 def handle_flow(inb: Inbound) -> None:
-    """The completed booking form. Accepted while a booking is under way; a form that is incomplete or out of range is
-    sent back, filled in with what was valid."""
-    from ops.services import frontdesk
-
+    """The completed booking form, recorded at once. Filling in the form is a booking whatever else the customer was
+    doing between questions, even with a customer-service conversation open (the form's answers must never be lost,
+    as typed answers once were); only an unfinished car-help question is asked again instead. A form that is incomplete
+    or out of range is sent back, filled in with what was valid."""
     conv = _arrive(inb)
-    if conv is None or frontdesk.open_thread_for(inb.from_phone) is not None:
-        return None  # people are answering this number: an old form changes nothing
-    if conv.step not in (*FORM_BOOKING, "book_confirm"):
-        return _prompt(inb, conv) if conv.step not in IDLE_STEPS else _start(inb, conv)
-    answers, complete = clean_form(inb.flow_data or {}, today=_today())
-    _save(conv, "book_form", **answers)
-    if not complete:
-        return _send_form(inb, conv, invalid=True)
-    if conv.data.get("loc"):  # edited after the location was shared: straight back to the summary
-        _save(conv, "book_confirm")
+    if conv is None:
+        return None
+    if conv.step not in (*FORM_BOOKING, *IDLE_STEPS):
         return _prompt(inb, conv)
-    return _forward(inb, conv)
+    answers, complete = clean_form(inb.flow_data or {}, today=_today())
+    if not complete:
+        _save(conv, "book_form", **answers)
+        return _send_form(inb, conv, invalid=True)
+    return _booked(inb, conv, {**answers, "loc_text": ""})
 
 
 def handle_button(inb: Inbound) -> None:
@@ -222,14 +220,6 @@ def handle_button(inb: Inbound) -> None:
         return _menu(inb, conv, "frontdesk.cancelled")
     if action == "back" and step not in IDLE_STEPS:
         return _back(inb, conv)
-    if action == "skip" and step == "book_location":
-        _save(conv, step, loc=None, loc_skipped=True)
-        return _forward(inb, conv)
-    if action == "send" and step == "book_confirm":
-        return _finish_booking(inb, conv)
-    if action == "edit" and step == "book_confirm":
-        _save(conv, _journey(conv)[0])
-        return _prompt(inb, conv)
     if action == "place" and step == "help_place":
         if value == "other":
             _save(conv, step, venue_id=None, place_text="")
@@ -257,22 +247,15 @@ def _journey(conv: Conversation) -> tuple[str, ...]:
 
 
 def _forward(inb: Inbound, conv: Conversation) -> None:
-    """The step's answer is saved: go to the next question, or the booking summary after the last one."""
+    """The step's answer is saved: go to the next question."""
     steps = _journey(conv)
     position = steps.index(conv.step) if conv.step in steps else -1
     if position + 1 < len(steps):
         _save(conv, steps[position + 1])
-        return _prompt(inb, conv)
-    if conv.step.startswith("book_"):
-        _save(conv, "book_confirm")
-        return _prompt(inb, conv)
     return _prompt(inb, conv)
 
 
 def _back(inb: Inbound, conv: Conversation) -> None:
-    if conv.step == "book_confirm":
-        _save(conv, _journey(conv)[-1])
-        return _prompt(inb, conv)
     steps = _journey(conv)
     position = steps.index(conv.step) if conv.step in steps else 0
     if position == 0:
@@ -351,12 +334,6 @@ def _prompt(inb: Inbound, conv: Conversation, template: str | None = None) -> No
     if step == "book_details":  # the instructions with Cancel, then the plain form, easy to copy
         _send(inb, conv, template or "frontdesk.book_details", buttons=[("desk:cancel", "cancel")])
         return _send(inb, conv, "frontdesk.book_details_form")
-    if step == "book_location":
-        _send(inb, conv, "frontdesk.book_location", progress=progress,
-              ui={"kind": "location", "cta_key": "location_cta"})
-        return _send(inb, conv, "frontdesk.book_location_alt", buttons=_nav(conv, ("desk:skip", "skip")))
-    if step == "book_confirm":
-        return _summary(inb, conv)
     if step == "help_place":
         return _place_choices(inb, conv, progress)
     if step == "help_location":
@@ -371,7 +348,8 @@ def _prompt(inb: Inbound, conv: Conversation, template: str | None = None) -> No
 
 def _send_form(inb: Inbound, conv: Conversation, invalid: bool = False) -> None:
     """The booking form (WhatsApp Flow, infra/whatsapp/booking-flow.json), opened on its first screen with the
-    customer's language and today's date range; Edit and an incomplete form reopen it with the typed answers kept."""
+    customer's language and today's date range; an incomplete form reopens it with the typed answers kept. Cancel
+    only: the form is the whole booking, so there is no earlier question to go back to."""
     d, lang, today = conv.data, _lang(conv), _today()
     # Only the typed fields are filled in again: an empty or stale value in a list or the calendar could stop the form
     # from opening (the Flow JSON declares exactly these keys; a test keeps the two identical).
@@ -380,23 +358,8 @@ def _send_form(inb: Inbound, conv: Conversation, invalid: bool = False) -> None:
     ui = {"kind": "flow", "flow_id": settings.WHATSAPP_BOOKING_FLOW_ID, "token": "sallimhum-booking",
           "cta_key": "flow_cta", "screen": "DETAILS", "data": data}
     template = "frontdesk.book_form_invalid" if invalid else "frontdesk.book_form"
-    _send(inb, conv, template, progress="" if invalid else _progress(conv), ui=ui)
-    return _send(inb, conv, "frontdesk.book_form_alt", buttons=_nav(conv))
-
-
-def _summary(inb: Inbound, conv: Conversation) -> None:
-    from messaging.catalogue import button_title, render_text
-
-    d, lang = conv.data, _lang(conv)
-    loc = d.get("loc")
-    location = (loc.get("name") or loc.get("address") or render_text("frontdesk.location_shared", lang, {})) \
-        if loc else (d.get("loc_text") or "—")
-    return _send(inb, conv, "frontdesk.book_summary",
-                 buttons=[("desk:send", "send"), ("desk:edit", "edit"), ("desk:cancel", "cancel")],
-                 name=d.get("name", ""), type=button_title(TYPE_LABELS[d["type"]], lang), place=d.get("place", ""),
-                 location=location, date=show_date(d.get("date", ""), lang),
-                 start=show_time(d.get("start", ""), lang), end=show_time(d.get("end", ""), lang, d.get("start")),
-                 cars=button_title(CAR_LABELS[d["cars"]], lang), notes=d.get("notes") or "—")
+    _send(inb, conv, template, ui=ui)
+    return _send(inb, conv, "frontdesk.book_form_alt", buttons=[("desk:cancel", "cancel")])
 
 
 def _place_choices(inb: Inbound, conv: Conversation, progress: str) -> None:
@@ -420,24 +383,19 @@ def _to_thread(inb: Inbound, conv: Conversation, thread, text: str) -> None:
         _send(inb, conv, "frontdesk.support_received", buttons=[("desk:end", "end_chat")])
 
 
-def _finish_booking(inb: Inbound, conv: Conversation) -> None:
-    from ops.services import frontdesk
-
-    booking = frontdesk.record_booking(inb.from_phone, _lang(conv), conv.data)
-    _reset(conv)
-    _save(conv, "menu")
-    if booking is None:
-        return _send(inb, conv, "frontdesk.book_limit")
-    return _send(inb, conv, "frontdesk.book_sent", ref=booking.reference)
-
-
 def _record_details(inb: Inbound, conv: Conversation, text: str) -> None:
-    """The one-message booking: recorded as written, read where possible, then confirmed with what was understood."""
-    from ops.services import frontdesk
-
+    """The one-message booking (no Flow ID): recorded as written, read where possible."""
     details = read_details(text, _today())
     if not details.pop("labelled") and len(text) < MIN_DETAILS:
         return _prompt(inb, conv, "frontdesk.book_details_again")
+    return _booked(inb, conv, details)
+
+
+def _booked(inb: Inbound, conv: Conversation, details: dict) -> None:
+    """Records the booking, answers with its reference and what was understood, then asks for the pin when no
+    location was written."""
+    from ops.services import frontdesk
+
     booking = frontdesk.record_booking(inb.from_phone, _lang(conv), details)
     _reset(conv)
     if booking is None:

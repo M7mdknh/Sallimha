@@ -86,3 +86,16 @@ def picked(ticket) -> dict:
     return {"make_id": make.id if make else None, "make_other": "" if make else ticket.vehicle_make,
             "model_id": model.id if model else None, "model_other": "" if model else ticket.vehicle_model,
             "colour": ticket.vehicle_colour}
+
+
+def described(ticket, lang: str) -> str:
+    """The ticket's car in the customer's language (the digital card, ADR-0023): the stored description is in the
+    registering valet's language. Tickets from before the catalogue keep their description as written."""
+    if not ticket.vehicle_make:
+        return ticket.vehicle_description
+    lang = lang if lang in ("ar", "en") else "ar"
+    make = VehicleMake.objects.filter(name_en=ticket.vehicle_make).first()
+    colour = COLOURS.get(ticket.vehicle_colour)
+    words = [make.label(lang) if make else ticket.vehicle_make, ticket.vehicle_model,
+             colour[0 if lang == "ar" else 1] if colour else ""]
+    return " ".join(w for w in words if w)[:200]
