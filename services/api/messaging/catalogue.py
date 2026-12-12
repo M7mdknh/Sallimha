@@ -290,12 +290,12 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Unknown zone code. Zones: {zones}",
     },
     "valet.ask_hook": {
-        "ar": "تذكرة {ticket}: أرسل رقم خطاف المفتاح.",
-        "en": "Ticket {ticket}: send the key hook number.",
+        "ar": "تذكرة {ticket}: أرسل رقم الميدالية المعلقة بالمفتاح.",
+        "en": "Ticket {ticket}: send the number on the key tag.",
     },
     "valet.hook_invalid": {
-        "ar": "رقم الخطاف غير صحيح أو مشغول. أرسل رقمًا آخر.",
-        "en": "That hook number is invalid or occupied. Send another number.",
+        "ar": "رقم الميدالية لا يطابق هذه السيارة، أو خطافه مشغول. تحقق من الميدالية وأرسل رقمها.",
+        "en": "That key tag number does not match this car, or its hook is taken. Check the tag and send its number.",
     },
     "valet.parked_done": {
         "ar": "تم الركن — تذكرة {ticket}، {location}، المفتاح {hook}. شكرًا.",

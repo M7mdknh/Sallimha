@@ -5,10 +5,11 @@ type PlateKind = "SAUDI" | "OTHER" | "NONE";
 export type PlateValue = { kind: PlateKind; letters: string; digits: string; text: string; reason: string };
 export const EMPTY_PLATE: PlateValue = { kind: "SAUDI", letters: "", digits: "", text: "", reason: "" };
 
-// The 17 Saudi plate letters (ADR-0013, verified). Used here only to show the plate as typed and to hint; the server
-// decides. No conversion between scripts is shown: the letter positions of the two rows are not verified.
+// The 17 Saudi plate letters, Arabic and English at the same index (ADR-0013). The preview shows both rows of the
+// plate, as the server stores it (ADR-0026): the English row is the Arabic letters in reverse reading order.
 const ARABIC_LETTERS = "ابحدرسصطعقكلمنهوى";
 const LATIN_LETTERS = "ABJDRSXTEGKLZNHUV";
+const EASTERN = "٠١٢٣٤٥٦٧٨٩";
 const VARIANTS: Record<string, string> = { "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ي": "ى", "ھ": "ه" };
 
 /** The letters as they would appear on the plate, in the order typed; null if not a Saudi plate entry (yet). */
@@ -23,17 +24,33 @@ function plateLetters(raw: string): { script: "ar" | "en"; letters: string[]; un
   return { script: "en", letters, unknown: letters.some((c) => !LATIN_LETTERS.includes(c)) };
 }
 
+/** Both rows of the plate: Arabic letters in reading order, English letters as printed (left to right). */
+function bothRows(read: { script: "ar" | "en"; letters: string[]; unknown: boolean } | null) {
+  if (!read || read.unknown) return null;
+  const arabic = read.script === "ar" ? read.letters : [...read.letters].reverse().map((c) => ARABIC_LETTERS[LATIN_LETTERS.indexOf(c)]);
+  const latin = read.script === "en" ? read.letters : [...read.letters].reverse().map((c) => LATIN_LETTERS[ARABIC_LETTERS.indexOf(c)]);
+  return { arabic, latin };
+}
+
 function PlatePreview({ value }: { value: PlateValue }) {
   const { t } = useT();
   const read = plateLetters(value.letters);
   const digits = latinDigits(value.digits).replace(/\D/g, "");
   if (!read && !digits) return null;
+  const rows = bothRows(read);
+  const eastern = [...digits].map((d) => EASTERN[Number(d)]).join("");
+  // Like the plate itself: digits on the left, letters on the right, Arabic row above the English row.
   return (
-    <div className="plate-preview" aria-label={t("platePreview")} data-testid="plate-preview">
+    <div className="plate-preview plate-two-rows" aria-label={t("platePreview")} data-testid="plate-preview">
+      <span className="plate-part plate-digits" dir="ltr" lang="ar">{eastern || "—"}</span>
+      <span className="plate-part plate-letters" dir="rtl" lang="ar">
+        {rows ? rows.arabic.map((c, i) => <span key={i} className="plate-letter">{c === "ه" ? "هـ" : c}</span>)
+          : read?.script === "ar" ? read.letters.join(" ") : "—"}
+      </span>
       <span className="plate-part plate-digits" dir="ltr">{digits || "—"}</span>
-      <span className="plate-part plate-letters" dir={read?.script === "ar" ? "rtl" : "ltr"}
-        lang={read?.script === "ar" ? "ar" : "en"}>
-        {read ? read.letters.map((c, i) => <span key={i} className="plate-letter">{c === "ه" ? "هـ" : c}</span>) : "—"}
+      <span className="plate-part plate-letters" dir="ltr" lang="en">
+        {rows ? rows.latin.map((c, i) => <span key={i} className="plate-letter">{c}</span>)
+          : read?.script === "en" ? read.letters.join(" ") : "—"}
       </span>
     </div>
   );

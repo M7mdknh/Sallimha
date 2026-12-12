@@ -95,3 +95,11 @@ _cards = itertools.count(1)
 def next_card() -> int:
     """A paired card number for a registration (ADR-0022): distinct within a test run, 1–999."""
     return (next(_cards) - 1) % 999 + 1
+
+
+def tag(ticket_or_id) -> int:
+    """The key tag number a valet types at parking: the ticket's own number (ADR-0026)."""
+    from ops.models import Ticket
+
+    ticket_id = getattr(ticket_or_id, "id", ticket_or_id)
+    return Ticket.objects.get(pk=ticket_id).display_number

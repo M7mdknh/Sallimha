@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import {
-  cameraPhoto, customerRequests, customerSays, customerThread, device, enterCar, loginAs, loginValet, mainNav, openProject, openTicket, PHONE, registerAndPark, takeFromList, taskStep, VALETS,
+  cameraPhoto, customerRequests, customerSays, customerThread, device, enterCar, loginAs, loginValet, mainNav, openProject, openTicket, PHONE, registerAndPark, takeFromList, taskStep, VALETS, typeKeyTag,
 } from "./helpers";
 
 const API_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../services/api");
@@ -93,7 +93,9 @@ test("device not working: the supervisor registers and parks a car for that vale
     await f.getByLabel("الموظف المسؤول").selectOption({ label: VALETS.fahad.name });
     await f.getByLabel("المنطقة", { exact: true }).fill("B");
     await f.getByLabel("الموقع داخل المنطقة").fill("8");
-    await f.getByLabel("رقم الخطاف").fill(`26${n}`);
+    // The key tag is the ticket's number (ADR-0026), as shown in the panel's heading.
+    const shown = (await panel.locator("#ticket-h bdi").first().textContent()) ?? "";
+    await f.getByLabel("رقم الميدالية").fill(String(Number(shown.replace(/\D/g, ""))));
     await f.getByLabel("طريقة التأكد").selectOption("radio");
   });
   await expect(panel.locator(".pill").first()).toContainText("مركونة");
@@ -197,7 +199,7 @@ test("whole-system outage: an admin records the window and reconciles an offline
   await rec.getByLabel("رقم جوال العميل").fill(`05012300${n}7`);
   await rec.getByLabel("اللوحة").fill(`OFL ${n}700`);
   await rec.getByLabel("المنطقة", { exact: true }).fill("A");
-  await rec.getByLabel("رقم الخطاف").fill(`9${n}`);
+  await rec.getByLabel("رقم الميدالية").fill(`9${n}`); // becomes the ticket number and its hook (ADR-0026)
   await rec.getByLabel(/وقت الاستلام الفعلي/).fill(riyadh(start + 10));
   await rec.getByLabel(/وقت الركن الفعلي/).fill(riyadh(start + 15));
   await rec.getByLabel(/الدليل/).fill("سجل الهاتف، السطر ٣");
@@ -238,7 +240,7 @@ test("a customer request made before parking ends waits, and the valet who is pa
   }
   await flow.getByRole("button", { name: "بدء الركن" }).click();
   await flow.locator(".choice", { hasText: "A" }).click();
-  await flow.getByLabel("رقم خطاف المفتاح").fill("255");
+  await typeKeyTag(flow);
   await flow.getByRole("button", { name: "تم الركن" }).click();
   await valet.page.getByTestId("parked-done").getByRole("button", { name: "مهامي" }).click();
   // The kept request now joins the open list; the valet who parked it sees it marked and takes it.

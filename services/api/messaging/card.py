@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ASSETS = Path(__file__).resolve().parent / "card_assets"
 WIDTH = 1200
-BAND = 640  # the plum band
+BAND = 700  # the plum band
 FOOT = 84  # the gold strip with the instruction
 PAD = 64
 PLUM, GOLD, PAPER, INK, MUTED_ON_PLUM = "#251B35", "#C6A15B", "#F7F4EE", "#25202D", "#CFC6DA"
@@ -93,6 +93,39 @@ def _line(draw: ImageDraw.ImageDraw, text: str, y: int, size: int, fill: str, *,
     return width
 
 
+def _saudi_plate(draw: ImageDraw.ImageDraw, plate: str, top: int, rtl: bool) -> None:
+    """A Saudi plate as on the car (ADR-0026): white with a black border, the Arabic row above the English row, digits
+    on the left and letters on the right, and the side strip with «السعودية» and K S A. The national emblem is left
+    out on purpose: this is a picture of the plate on a card, never a reproduction of an official plate.
+    `plate` is "ا ب ح ١٢٣٤ | J B A 1234"."""
+    arabic, _, english = plate.partition(" | ")
+    rows = [(arabic.rpartition(" ")[2], arabic.rpartition(" ")[0], True),
+            (english.rpartition(" ")[2], english.rpartition(" ")[0], False)]
+    strip, body, ph, row_h = 84, 560, 168, 84
+    pw = body + strip
+    px = WIDTH - PAD - pw if rtl else PAD
+    black, white = "#111111", "#FFFFFF"
+    draw.rounded_rectangle((px, top, px + pw, top + ph), radius=16, fill=white, outline=black, width=6)
+    sx = px + body  # the strip on the right, as on the plate
+    draw.line((sx, top + 3, sx, top + ph - 3), fill=black, width=4)
+    middle = px + body // 2
+    draw.line((px + 3, top + row_h, sx, top + row_h), fill=black, width=4)
+    draw.line((middle, top + 3, middle, top + ph - 3), fill=black, width=4)
+    for i, (digits, letters, arabic_row) in enumerate(rows):
+        row_top = top + i * row_h + 8
+        _line(draw, digits, row_top, 54, black, rtl=arabic_row, bold=True, room=body // 2 - 36, left=px + 22)
+        width = _width(letters, 54, True, arabic_row)
+        _line(draw, letters, row_top, 54, black, rtl=arabic_row, bold=True, room=body // 2 - 36,
+              left=sx - 22 - width)
+    # The strip: the country's name in Arabic, then K S A stacked.
+    name = "السعودية"
+    _line(draw, name, top + 12, 17, black, rtl=True, bold=True, room=strip - 8,
+          left=sx + (strip - _width(name, 17, True, True)) // 2)
+    for j, ch in enumerate("KSA"):
+        _line(draw, ch, top + 48 + j * 38, 30, black, rtl=False, bold=True, room=strip,
+              left=sx + (strip - _width(ch, 30, True, False)) // 2)
+
+
 def render(data: CardData) -> bytes:
     """The card as a JPEG."""
     lang = data.language if data.language in WORDS else "ar"
@@ -117,14 +150,17 @@ def render(data: CardData) -> bytes:
     # The plate, on a light plate-shaped box.
     y = PAD + 300
     _line(draw, words["plate"], y, 30, MUTED_ON_PLUM, rtl=rtl)
-    plate_rtl = bool(ARABIC.search(data.plate))  # a Saudi plate in Arabic letters reads right to left
-    plate_text, plate_size = _fit(data.plate or "—", 64, True, plate_rtl, WIDTH - 2 * PAD - 64)
-    pw = _width(plate_text, plate_size, True, plate_rtl) + 64
-    px = WIDTH - PAD - pw if rtl else PAD
-    draw.rounded_rectangle((px, y + 46, px + pw, y + 46 + 100), radius=14, fill=PAPER, outline=GOLD, width=4)
-    _line(draw, plate_text, y + 46 + 6, plate_size, INK, rtl=plate_rtl, bold=True, room=pw, left=px + 32)
-
-    y += 170
+    if " | " in data.plate:
+        _saudi_plate(draw, data.plate, y + 46, rtl)
+        y += 46 + 168 + 22
+    else:
+        plate_rtl = bool(ARABIC.search(data.plate))  # another plate written in Arabic reads right to left
+        plate_text, plate_size = _fit(data.plate or "—", 64, True, plate_rtl, WIDTH - 2 * PAD - 64)
+        pw = _width(plate_text, plate_size, True, plate_rtl) + 64
+        px = WIDTH - PAD - pw if rtl else PAD
+        draw.rounded_rectangle((px, y + 46, px + pw, y + 46 + 100), radius=14, fill=PAPER, outline=GOLD, width=4)
+        _line(draw, plate_text, y + 46 + 6, plate_size, INK, rtl=plate_rtl, bold=True, room=pw, left=px + 32)
+        y += 170
     if data.car:
         _line(draw, data.car, y, 36, PAPER, rtl=rtl, bold=True)
     if data.venue:

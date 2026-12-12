@@ -56,13 +56,13 @@ test("an unclaimed car: a supervisor proposes it, only an admin approves it and 
   await admin.goto("/carryover");
   const row = admin.getByRole("button").filter({ hasText: ticket });
   await expect(row).toContainText("مقترحة");
-  await expect(row).toContainText("271"); // the key hook stays reserved
+  await expect(row).toContainText(String(Number(ticket.replace(/\D/g, "")))); // its tag's hook stays reserved
   await row.click();
   const adminPanel = admin.locator(".ticket-panel");
   await ticketAction(adminPanel, "اعتماد غير مُستلمة");
   await admin.goto("/carryover");
   await expect(row).toContainText("معتمدة");
-  await expect(row).toContainText("271");
+  await expect(row).toContainText(`المفتاح: ${Number(ticket.replace(/\D/g, ""))}`);
   await fitsSmallPhone(admin, "/carryover", async (p) => {
     await expect(p.getByRole("button").filter({ hasText: ticket })).toBeVisible();
   }, "carryover");

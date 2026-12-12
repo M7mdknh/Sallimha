@@ -479,6 +479,10 @@ html[lang="ar"] .plate-input:lang(ar) { letter-spacing: normal; }
   font-size: 26px; font-weight: 700; color: var(--sl-ink); font-variant-numeric: tabular-nums; min-width: 72px; }
 .plate-part + .plate-part { border-inline-start: 2px solid var(--sl-ink); }
 .plate-letter { min-width: 0.8em; text-align: center; }
+/* Two rows like the Saudi plate (ADR-0026): Arabic above English, digits left, letters right. */
+.plate-two-rows { grid-auto-flow: row; grid-template-columns: auto auto; }
+.plate-two-rows .plate-part:nth-child(n + 3) { border-block-start: 2px solid var(--sl-ink); font-size: 22px; }
+.plate-two-rows .plate-part:nth-child(odd) { border-inline-start: 0; }
 
 /* --- parking place --- */
 .pin-block { display: grid; gap: 10px; padding: 12px; border-radius: var(--sl-radius-card); background: var(--sl-paper); }

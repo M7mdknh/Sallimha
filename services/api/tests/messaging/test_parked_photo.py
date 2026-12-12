@@ -78,7 +78,7 @@ def test_a_car_with_excused_photos_gets_the_same_card(ops):
     intake.except_intake_requirement(ops.supervisor, ticket, "photos", "camera failure")
     intake.start_parking(valet, ticket)
     intake.record_location(valet, ticket, "A", "12")
-    intake.complete_parking(valet, ticket, 9)
+    intake.complete_parking(valet, ticket, ticket.display_number)
     payload = outbox.render(_parked(ticket), timezone.now())
     assert payload.template == "guest.parked_photo" and _size(payload.image) == CARD_SIZE
 

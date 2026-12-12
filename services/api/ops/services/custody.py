@@ -10,7 +10,7 @@ from core.errors import DomainError
 from messaging import outbox
 from ops.models import CustodyTransfer, KeyOccupancy, RetrievalRequest, Role, Task, Ticket
 from ops.permissions import actor_label, require
-from ops.services import places, shifts, tokens
+from ops.services import intake, places, shifts, tokens
 
 
 def _t(ticket) -> str:
@@ -123,10 +123,9 @@ def withdraw_accepted_with_custody_resolution(actor, req, *, zone_code: str, det
                 raise DomainError("zone_invalid")
             current = KeyOccupancy.objects.select_for_update(no_key=True).filter(ticket=ticket,
                                                                                  released_at__isnull=True).first()
-            if current is None or current.hook_number != int(hook_number):
+            hook_number = intake.key_tag(ticket, hook_number)  # the key keeps its tag's hook (ADR-0026)
+            if current is None or current.hook_number != hook_number:
                 station = current.key_station if current else ticket.event.venue.key_stations.order_by("id").first()
-                if not 1 <= int(hook_number) <= station.hook_count:
-                    raise DomainError("hook_invalid")
                 if current is not None:
                     current.released_at = now
                     current.released_by = actor

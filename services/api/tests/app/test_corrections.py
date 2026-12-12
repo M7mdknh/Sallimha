@@ -34,8 +34,8 @@ def test_the_valet_corrects_the_plate_and_description_while_registering(ops):
     assert response.status_code == 200, response.content
     ticket = Ticket.objects.get(pk=ticket_id)
     assert (ticket.vehicle_plate, ticket.plate_key, ticket.vehicle_description) == \
-        ("ا ب ح 1243", "ABJ1243", "تويوتا Camry رمادي")
-    assert work(app)["intake"]["ticket"]["vehicle"] == "ا ب ح 1243 تويوتا Camry رمادي"
+        ("ا ب ح ١٢٤٣ | J B A 1243", "JBA1243", "تويوتا Camry رمادي")  # both rows (ADR-0026)
+    assert work(app)["intake"]["ticket"]["vehicle"] == "ا ب ح ١٢٤٣ | J B A 1243 تويوتا Camry رمادي"
 
 
 def test_a_corrected_plate_that_matches_another_active_car_asks_first(ops):

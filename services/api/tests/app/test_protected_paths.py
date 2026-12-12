@@ -11,7 +11,7 @@ from core import worker
 from ops.models import Alert, CustodyTransfer, KeyOccupancy, RetrievalRequest, Task, Ticket
 from ops.services import dispatch, handover, holds
 from tests.console.conftest import login_as
-from tests.factories import open_shift
+from tests.factories import open_shift, tag
 from tests.ops.dispatch_helpers import parked_with_request
 
 
@@ -56,14 +56,15 @@ def test_withdrawing_an_accepted_request_records_where_the_car_and_key_are(ops):
     supervisor = login_as(ops.supervisor)
     assert post(supervisor, f"/api/tickets/{ticket.id}/withdraw", {"reason": "Customer left"}).status_code == 409
     response = post(supervisor, f"/api/tickets/{ticket.id}/withdraw-with-custody",
-                    {"zone_code": "A", "detail": "Back in its spot", "hook_number": 77, "reason": "Customer left"})
+                    {"zone_code": "A", "detail": "Back in its spot", "hook_number": tag(ticket),
+                     "reason": "Customer left"})
     assert response.status_code == 200, response.json()
     req.refresh_from_db()
     task.refresh_from_db()
     assert req.state == RetrievalRequest.State.WITHDRAWN and task.status != Task.Status.ACCEPTED
     transfer = CustodyTransfer.objects.get(ticket=ticket, kind=CustodyTransfer.Kind.WITHDRAWAL_RESOLUTION)
-    assert transfer.from_staff_id == ops.valets[0].id and "77" in transfer.key_location
-    assert KeyOccupancy.objects.get(ticket=ticket, released_at__isnull=True).hook_number == 77
+    assert transfer.from_staff_id == ops.valets[0].id and str(tag(ticket)) in transfer.key_location
+    assert KeyOccupancy.objects.get(ticket=ticket, released_at__isnull=True).hook_number == tag(ticket)
 
 
 def test_an_accepted_job_is_never_released_or_reassigned_automatically(ops):

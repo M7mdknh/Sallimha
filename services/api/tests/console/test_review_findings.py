@@ -82,13 +82,13 @@ def test_venue_and_carryover_lists_do_not_query_per_row(ops):
     from ops.services import carryover
 
     mgr = login_as(ops.manager)
-    first = park(ops.valets[0], ops.event, hook=11)
+    first = park(ops.valets[0], ops.event)
     carryover.propose_unclaimed(ops.supervisor, first, custodian="Security", plan="Overnight")
     one_venue, one_case = _queries(mgr, "/api/venues"), _queries(mgr, "/api/carryover")
     for i in range(3):
         venue = Venue.objects.create(org=ops.org, name=f"Extra {i}")
         KeyStation.objects.create(venue=venue, name="Board", hook_count=50)
-        ticket = park(ops.valets[0], ops.event, hook=20 + i, phone=f"+96650100{i:04d}")
+        ticket = park(ops.valets[0], ops.event, phone=f"+96650100{i:04d}")
         carryover.propose_unclaimed(ops.supervisor, ticket, custodian="Security", plan="Overnight")
     assert _queries(mgr, "/api/venues") == one_venue
     assert _queries(mgr, "/api/carryover") == one_case

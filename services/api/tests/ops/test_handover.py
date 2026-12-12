@@ -6,7 +6,7 @@ from messaging.models import MessageOutbox
 from messaging.outbox import send_due
 from ops.models import Alert, CollectionCode, KeyOccupancy, RetrievalRequest, Task, Ticket
 from ops.services import custody, dispatch, handover, retrieval
-from tests.factories import open_shift
+from tests.factories import open_shift, tag
 from tests.ops.dispatch_helpers import parked_with_request
 
 
@@ -129,14 +129,14 @@ def test_withdraw_accepted_requires_custody_resolution(ops):
     with pytest.raises(DomainError) as err:
         retrieval.withdraw_request(ops.supervisor, req, "guest staying")
     assert err.value.code == "custody_resolution_required"
-    custody.withdraw_accepted_with_custody_resolution(ops.supervisor, req, zone_code="B", detail="7", hook_number=44,
-                                                      reason="guest staying longer")
+    custody.withdraw_accepted_with_custody_resolution(ops.supervisor, req, zone_code="B", detail="7",
+                                                      hook_number=tag(ticket), reason="guest staying longer")
     ticket.refresh_from_db()
     req.refresh_from_db()
     task.refresh_from_db()
     assert ticket.state == Ticket.State.PARKED and ticket.location_zone.code == "B"
     assert req.state == "WITHDRAWN" and task.status == "RELEASED" and task.release_reason == "custody_resolved"
-    assert KeyOccupancy.objects.get(ticket=ticket, released_at__isnull=True).hook_number == 44
+    assert KeyOccupancy.objects.get(ticket=ticket, released_at__isnull=True).hook_number == tag(ticket)
     from ops.services.shifts import is_available
     assert is_available(task.assignee, ops.event)
 
@@ -159,7 +159,8 @@ def test_unacknowledged_custody_transfer_can_still_be_resolved(ops):
     custody.transfer_custody(ops.supervisor, task, receiver, "Zone A 12", "with valet", "radio")
     req.refresh_from_db()
     resolution = custody.withdraw_accepted_with_custody_resolution(ops.supervisor, req, zone_code="A", detail="12",
-                                                                   hook_number=45, reason="receiver unreachable")
+                                                                   hook_number=tag(ticket),
+                                                                   reason="receiver unreachable")
     assert resolution.acknowledged_by == ops.supervisor
     assert not Task.objects.filter(ticket=ticket, status__in=["RESERVED", "OFFERED", "ACCEPTED"]).exists()
 

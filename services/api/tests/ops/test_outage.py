@@ -17,7 +17,7 @@ from core.models import AuditEvent
 from messaging.models import MessageOutbox
 from ops.models import KeyOccupancy, OutageWindow, Reconciliation, RetrievalRequest, Task, Ticket
 from ops.services import custody, dispatch, handover, holds, outage, relocation
-from tests.factories import open_shift
+from tests.factories import open_shift, tag
 from tests.ops.dispatch_helpers import parked_with_request
 from tests.ops.intake_helpers import park
 
@@ -158,7 +158,7 @@ def test_relayed_parking_needs_photos_and_the_responsible_valet_with_location_an
 
     _declared(ops)
     ticket = _start_intake(ops)
-    parked = dict(zone_code="B", detail="8", hook_number=88, confirmed_via="radio")
+    parked = dict(zone_code="B", detail="8", hook_number=tag(ticket), confirmed_via="radio")
     with pytest.raises(DomainError) as err:
         outage.relay_parked(ops.supervisor, ticket, valet=ops.valets[1], **parked)
     assert err.value.code == "photos_incomplete"
@@ -170,7 +170,7 @@ def test_relayed_parking_needs_photos_and_the_responsible_valet_with_location_an
     outage.relay_parked(ops.supervisor, ticket, valet=ops.valets[1], **parked)
     ticket.refresh_from_db()
     assert ticket.state == Ticket.State.PARKED and ticket.parked_by == ops.valets[1]
-    assert ticket.location_zone.code == "B" and KeyOccupancy.objects.get(ticket=ticket).hook_number == 88
+    assert ticket.location_zone.code == "B" and KeyOccupancy.objects.get(ticket=ticket).hook_number == tag(ticket)
     assert AuditEvent.objects.filter(action="intake.relayed", entity_id=ticket.id).count() == 6
 
 
@@ -181,23 +181,23 @@ def test_missing_photos_need_an_explicit_exception(ops):
     _declared(ops)
     ticket = _start_intake(ops)
     intake.except_intake_requirement(ops.supervisor, ticket, "photos", "Phone camera unavailable during outage")
-    outage.relay_parked(ops.supervisor, ticket, valet=ops.valets[1], zone_code="B", detail="8", hook_number=88,
-                        confirmed_via="radio")
+    outage.relay_parked(ops.supervisor, ticket, valet=ops.valets[1], zone_code="B", detail="8",
+                        hook_number=tag(ticket), confirmed_via="radio")
     assert Ticket.objects.get(pk=ticket.pk).state == Ticket.State.PARKED
 
 
 @pytest.mark.whatsapp_staff
-def test_relayed_parking_on_an_occupied_hook_changes_nothing(ops):
+def test_relayed_parking_with_another_cars_tag_changes_nothing(ops):
     from ops.services import intake
 
-    park(ops.valets[0], ops.event, hook=31)
+    other = park(ops.valets[0], ops.event)
     _declared(ops)
     ticket = _start_intake(ops)
     intake.except_intake_requirement(ops.supervisor, ticket, "photos", "No camera")
     with pytest.raises(DomainError) as err:
-        outage.relay_parked(ops.supervisor, ticket, valet=ops.valets[1], zone_code="B", detail="8", hook_number=31,
-                            confirmed_via="radio")
-    assert err.value.code == "hook_occupied"
+        outage.relay_parked(ops.supervisor, ticket, valet=ops.valets[1], zone_code="B", detail="8",
+                            hook_number=tag(other), confirmed_via="radio")
+    assert err.value.code == "tag_mismatch"
     ticket.refresh_from_db()
     assert ticket.state == Ticket.State.RECEIVED and ticket.parking_started_at is None
 
@@ -236,7 +236,7 @@ def _handover_args(ops, window, **over):
 
 def test_reconciled_handover_keeps_actual_time_apart_from_entry_time(ops):
     window = _system_window(ops)
-    ticket = _parked_earlier(ops, hook=61)
+    ticket = _parked_earlier(ops)
     args = _handover_args(ops, window)
     record = outage.reconcile_handover(ops.manager, ticket, **args)
     ticket.refresh_from_db()

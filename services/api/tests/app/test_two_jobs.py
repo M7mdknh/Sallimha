@@ -24,7 +24,7 @@ def waiting_car(ops, valet_index=1, phone="+966501234002", hook=8):
     """A car parked by another valet and asked for by its customer."""
     other = login_as(ops.valets[valet_index])
     ticket_id = register(other, phone=phone, vehicle=f"OTH {hook}00")
-    park(other, ticket_id, hook=hook)
+    park(other, ticket_id)  # on its own tag's hook (ADR-0026)
     ticket = Ticket.objects.get(pk=ticket_id)
     retrieval.request_retrieval(ticket.bindings.get(), ticket)
     return ticket
@@ -97,7 +97,7 @@ def test_a_break_starts_only_when_both_are_finished(ops):
     assert post(app, f"/api/valet/tasks/{offer.id}/deliver").status_code == 200
     shift = Shift.objects.get(staff=ops.valets[0], ended_at__isnull=True)
     assert shift.break_pending and shift.availability == Shift.Availability.AVAILABLE  # still registering
-    park(app, intake_id, hook=11)
+    park(app, intake_id)
     shift.refresh_from_db()
     assert not shift.break_pending and shift.availability == Shift.Availability.UNAVAILABLE
 
@@ -143,7 +143,7 @@ def test_a_break_waits_for_the_car_when_the_registration_finishes_first(ops):
     intake_id = register(app, vehicle="REG 8000")
     offer = give_job(ops, ops.valets[0], ticket)
     assert shifts.set_availability(ops.valets[0], False) == "break_pending"
-    park(app, intake_id, hook=12)  # the registration ends first
+    park(app, intake_id)  # the registration ends first
     shift = Shift.objects.get(staff=ops.valets[0], ended_at__isnull=True)
     assert shift.break_pending and shift.availability == Shift.Availability.AVAILABLE  # still bringing a car
     assert post(app, f"/api/valet/tasks/{offer.id}/ready").status_code == 200

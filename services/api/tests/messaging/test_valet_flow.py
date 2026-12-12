@@ -32,7 +32,7 @@ def test_full_intake_via_whatsapp_reaches_parked(world, valet):
         photo(p)
     tap(p, button(last(valet), "start_parking"))
     say(p, "A 12")
-    say(p, "١٥")
+    say(p, str(ticket.display_number))  # the key tag's number (ADR-0026)
     ticket.refresh_from_db()
     assert ticket.state == Ticket.State.PARKED and ticket.parked_by == valet
     assert ticket.vehicle_plate == "ABC 1234" and ticket.location_detail == "12"

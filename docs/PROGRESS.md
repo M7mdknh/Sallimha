@@ -2,6 +2,16 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-13 — Key tag = hook; Saudi plates in both rows (ADR-0026)
+- **Parking:** the key field is now «رقم الميدالية», as at registration. The number must be the ticket's, or it is
+  refused (`tag_mismatch`) with nothing saved. The key hangs on that number's hook, and the place's hook count no
+  longer limits it. The same rule applies to moves and custody handovers. The supervisor's outage recording uses the
+  tag as the ticket number.
+- **Spot:** the field shows an example («مثال: 12 أو B-07»).
+- **Plates:** typed in either script, stored and shown as both rows (`ا ب ح ١٢٣٤ | J B A 1234`), with the English
+  letters mirrored as on the official plate. Letters not on Saudi plates are refused. The digital card draws it like
+  a Saudi plate (white, black border, two rows, the «السعودية / KSA» strip; no emblem). Migration 0020 rewrites existing plates. BLOCKED until a real plate is checked at a venue.
+
 ## 2026-12-13 — Team from the project page; one photo minimum; photo storage error named (ADR-0025)
 - **Project team card** on the live project page: admins and the project's supervisors add valets and supervisors
   and remove anyone not on shift.

@@ -1,21 +1,29 @@
-"""Plate entry (ADR-0013): Saudi plates as entered, other plates as typed, a search key that never changes the plate."""
+"""Plate entry (ADR-0013, ADR-0026): Saudi plates in both rows whichever script was typed, other plates as typed, and
+a search key that matches either script."""
 
 import pytest
 
 from core.plate import PlateInvalid, other_plate, saudi_plate, search_key
 
 
-def test_arabic_letters_are_kept_in_the_order_entered_with_digit_shapes_normalised():
+def test_an_arabic_entry_is_shown_in_both_rows_with_the_english_letters_mirrored():
     plate = saudi_plate("ا ب ح", "١٢٣٤")
     assert (plate.kind, plate.letters, plate.digits, plate.script) == ("SAUDI", "ابح", "1234", "ar")
-    assert plate.display == "ا ب ح 1234"
-    assert plate.key == "ABJ1234"  # internal search key only; never shown as the plate
+    assert plate.display == "ا ب ح ١٢٣٤ | J B A 1234"  # English left to right, Arabic right to left
+    assert plate.key == "JBA1234"
 
 
-def test_latin_entry_is_upper_cased_and_kept_in_order():
-    plate = saudi_plate("abj", "۰۷۱")
-    assert (plate.letters, plate.digits, plate.script, plate.display, plate.key) == ("ABJ", "071", "en", "A B J 071",
-                                                                                       "ABJ071")
+def test_an_english_entry_gives_the_same_plate():
+    plate = saudi_plate("jba", "۱۲۳۴")
+    assert (plate.letters, plate.digits, plate.script) == ("JBA", "1234", "en")
+    assert (plate.display, plate.key) == (saudi_plate("ابح", "1234").display, "JBA1234")
+
+
+@pytest.mark.parametrize("letters", ["خبح", "ابف", "زاب", "ABC", "QAB"])
+def test_letters_not_on_saudi_plates_are_refused(letters):
+    with pytest.raises(PlateInvalid) as caught:
+        saudi_plate(letters, "12")
+    assert caught.value.code == "plate_letter_unknown"
 
 
 def test_keyboard_variants_become_plate_letters():
@@ -52,8 +60,9 @@ def test_other_plates_are_kept_as_typed():
 
 
 def test_search_key_matches_either_script_and_any_spacing():
-    key = saudi_plate("ا ب ح", "1234").key
-    assert search_key("ABJ 1234") == key
-    assert search_key("ا ب ح ١٢٣٤") == key
-    assert search_key("abj-1234") == key
-    assert search_key("أبح1234") == key
+    plate = saudi_plate("ا ب ح", "1234")
+    assert search_key("JBA 1234") == plate.key
+    assert search_key("ا ب ح ١٢٣٤") == plate.key  # Arabic typed in reading order
+    assert search_key("jba-1234") == plate.key
+    assert search_key("أبح1234") == plate.key
+    assert search_key(plate.display) == plate.key  # the two-row display itself

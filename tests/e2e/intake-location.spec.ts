@@ -25,8 +25,9 @@ async function photosAndStart(page: Page) {
   return flow;
 }
 
-const letterXs = (page: Page) => page.getByTestId("plate-preview").locator(".plate-letter")
-  .evaluateAll((els) => els.map((e) => [e.textContent, e.getBoundingClientRect().x] as [string, number]));
+/** The letters of one row of the plate preview (ADR-0026: the Arabic row above the English row). */
+const letterXs = (page: Page, row: "ar" | "en" = "ar") => page.getByTestId("plate-preview")
+  .locator(`.plate-letters[lang=${row}] .plate-letter`).evaluateAll((els) => els.map((e) => [e.textContent, e.getBoundingClientRect().x] as [string, number]));
 
 test("phone and Saudi plate entry; a denied location still parks with the description (SIMULATED)", async (
   { browser }, info) => {
@@ -55,7 +56,10 @@ test("phone and Saudi plate entry; a denied location still parks with the descri
   const arabic = await letterXs(valet.page);
   expect(arabic.map(([c]) => c)).toEqual(["ا", "ب", "ح"]);
   expect(arabic[0][1]).toBeGreaterThan(arabic[1][1]);
+  // The English row is generated: the Arabic letters in reverse reading order, as on the official plate.
+  expect((await letterXs(valet.page, "en")).map(([c]) => c)).toEqual(["J", "B", "A"]);
   await expect(valet.page.getByTestId("plate-preview")).toContainText("7712");
+  await expect(valet.page.getByTestId("plate-preview")).toContainText("٧٧١٢");
 
   await phone.fill("٠٥٠ ١٢٣-٩٨٨١"); // Arabic digits, a space and a hyphen
   await expect(flow.locator(".phone-read")).toContainText("+966 50 123 9881");
@@ -84,11 +88,12 @@ test("a Latin plate keeps its order in English; a possible duplicate is caught; 
     const flow = sara.page.getByTestId("register");
     await flow.getByLabel("Key tag number").fill(nextCard());
     await flow.getByLabel("Customer's mobile number").fill("0501239882");
-    await flow.getByLabel("Letters").fill("abj");
+    await flow.getByLabel("Letters").fill("jba");
     await flow.getByLabel("Numbers").fill("4321");
     await pickCar(flow, { search: "chev", option: /Chevrolet/ }, { search: "tah", option: /^Tahoe$/ }, /White/);
-    const latin = await letterXs(sara.page);
-    expect(latin.map(([c]) => c)).toEqual(["A", "B", "J"]);
+    const latin = await letterXs(sara.page, "en");
+    expect(latin.map(([c]) => c)).toEqual(["J", "B", "A"]);
+    expect((await letterXs(sara.page, "ar")).map(([c]) => c)).toEqual(["ا", "ب", "ح"]); // the same plate
     expect(latin[0][1]).toBeLessThan(latin[1][1]);
     await flow.getByRole("button", { name: "Send ticket" }).click();
     const ticket = (await flow.locator(".ticket-no").textContent())!.trim();

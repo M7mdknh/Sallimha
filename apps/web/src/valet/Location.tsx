@@ -180,7 +180,7 @@ export function LocationPicker({ work, submitLabel, busy, onSubmit }: { work: Va
     e.preventDefault();
     const digits = latinDigits(hook).trim();
     if (!zone) return setProblem(verror("zone_invalid"));
-    if (!/^\d+$/.test(digits) || Number(digits) < 1) return setProblem(verror("hook_invalid"));
+    if (!/^\d+$/.test(digits) || Number(digits) < 1) return setProblem(verror("tag_mismatch"));
     setProblem("");
     onSubmit({ zone_code: zone, detail: spot.trim(), note: note.trim(), hook_number: Number(digits),
       location_source: pin ? pin.source : "",
@@ -210,7 +210,7 @@ export function LocationPicker({ work, submitLabel, busy, onSubmit }: { work: Va
       </fieldset>
       <label className="field"><span>{t("spotField")}</span>
         <input dir="ltr" value={spot} onChange={(e) => setSpot(e.target.value)} autoComplete="off" maxLength={80}
-          enterKeyHint="next" /></label>
+          placeholder={t("spotExample")} enterKeyHint="next" /></label>
       <label className="field"><span>{t("placeNote")}</span>
         <input dir="auto" value={note} onChange={(e) => setNote(e.target.value)} autoComplete="off" maxLength={120}
           placeholder={t("placeNoteExample")} enterKeyHint="next" /></label>
@@ -237,9 +237,11 @@ export function LocationPicker({ work, submitLabel, busy, onSubmit }: { work: Va
           onPin={placeByHand} />
       </div>
 
-      <label className="field hook-field"><span>{t("hookField")}</span>
+      {/* The key tag's number, the same field as at registration (ADR-0026): checked against the ticket. */}
+      <label className="field hook-field"><span>{t("cardNumber")}</span>
+        <small className="field-hint">{t("tagAtParkHint")}</small>
         <input dir="ltr" inputMode="numeric" pattern="[0-9]*" value={hook} onChange={(e) => setHook(e.target.value)}
-          autoComplete="off" maxLength={4} enterKeyHint="done" /></label>
+          autoComplete="off" maxLength={3} enterKeyHint="done" /></label>
       {problem ? <p className="form-error" role="alert">{problem}</p> : null}
       <button type="submit" className="btn btn-primary btn-big" disabled={busy}>
         <Icon name="check" /> {submitLabel}

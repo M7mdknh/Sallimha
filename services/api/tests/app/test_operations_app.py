@@ -15,7 +15,7 @@ from ops.models import Alert, GuestMessage, Shift, Task, Ticket
 from ops.services import dispatch, retrieval
 from tests.app.test_valet_api import GUEST, park, photo, post, register, take, work
 from tests.console.conftest import login_as
-from tests.factories import open_shift
+from tests.factories import open_shift, tag
 from tests.wa import last, say
 
 
@@ -26,7 +26,7 @@ def ops(world):
     return world
 
 
-def parked(ops, valet_index=0, phone=GUEST, hook=7):
+def parked(ops, valet_index=0, phone=GUEST, hook=None):
     app = login_as(ops.valets[valet_index])
     ticket_id = register(app, phone=phone)
     park(app, ticket_id, hook=hook)
@@ -43,16 +43,18 @@ def test_move_is_offered_accepted_and_completed_in_the_valet_app(ops):
     assert started.status_code == 200, started.content
     task = work(mover)["task"]
     assert (task["type"], task["step"], task["reason"]) == ("RELOCATION", "offer", "Blocking the fire lane")
-    assert task["ticket"]["location"] == "A 12" and task["ticket"]["hook"] == 7
-    early = post(mover, f"/api/valet/tasks/{task['id']}/moved", {"zone_code": "B", "detail": "4", "hook_number": 21})
+    assert task["ticket"]["location"] == "A 12" and task["ticket"]["hook"] == tag(ticket)
+    early = post(mover, f"/api/valet/tasks/{task['id']}/moved", {"zone_code": "B", "detail": "4",
+                                                                  "hook_number": tag(ticket)})
     assert early.status_code == 409 and early.json()["code"] == "not_accepted"  # nothing moves before acceptance
     assert post(mover, f"/api/valet/tasks/{task['id']}/accept").status_code == 200
     assert work(mover)["task"]["step"] == "move"
-    done = post(mover, f"/api/valet/tasks/{task['id']}/moved", {"zone_code": "B", "detail": "4", "hook_number": 21})
+    done = post(mover, f"/api/valet/tasks/{task['id']}/moved", {"zone_code": "B", "detail": "4",
+                                                                 "hook_number": tag(ticket)})
     assert done.status_code == 200
     ticket.refresh_from_db()
     assert (ticket.location_zone.code, ticket.location_detail, ticket.state) == ("B", "4", "PARKED")
-    assert ticket.key_occupancies.get(released_at__isnull=True).hook_number == 21
+    assert ticket.key_occupancies.get(released_at__isnull=True).hook_number == tag(ticket)
     assert work(mover)["task"] is None
     record = AuditEvent.objects.get(action="relocation.complete", entity_id=ticket.id)
     assert record.channel == "app" and record.summary["confirmed_via"] == "mover"
@@ -169,7 +171,7 @@ def test_registering_and_parking_for_a_valet_without_a_device(ops):
         assert sent.status_code == 200, sent.content
     assert sup.get(f"/api/tickets/{ticket_id}").json()["primary_action"] == "relay_parked"  # photos complete
     assert post(sup, f"/api/tickets/{ticket_id}/relay-parked", {
-        "valet_id": valet.id, "zone_code": "B", "detail": "8", "hook_number": 88,
+        "valet_id": valet.id, "zone_code": "B", "detail": "8", "hook_number": tag(ticket_id),
         "confirmed_via": "radio"}).status_code == 200
     assert Ticket.objects.get(pk=ticket_id).parked_by_id == valet.id
 
@@ -287,7 +289,7 @@ def test_dashboard_counts_and_request_to_ready_definition(ops):
     ticket.refresh_from_db()  # the customer asked 150 seconds before the car was ready
     RetrievalRequest.objects.filter(ticket=ticket).update(requested_at=ticket.ready_at - timedelta(seconds=150))
     post(app, f"/api/valet/tasks/{offer.id}/deliver")
-    _app2, waiting = parked(ops, valet_index=1, phone="+966501234002", hook=8)
+    _app2, waiting = parked(ops, valet_index=1, phone="+966501234002")
     retrieval.request_retrieval(waiting.bindings.get(), waiting, now=timezone.now() - timedelta(minutes=10))
     receiving = login_as(ops.valets[2])
     register(receiving, phone="+966501234003", vehicle="NEW 1")

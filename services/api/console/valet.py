@@ -59,10 +59,16 @@ def _retrieval_step(staff, task, ticket) -> tuple[str, CustodyTransfer | None]:
 
 
 def _entry(ticket) -> dict:
-    """The structured entry behind the displayed plate: a Saudi plate is stored as "letters digits"."""
+    """The structured entry behind the displayed plate. A Saudi plate is stored as both rows, "ا ب ح ١٢٣٤ | J B A
+    1234" (ADR-0026): the correction form gets the Arabic letters in reading order and the Western digits. Plates from
+    before ADR-0026 are "letters digits"."""
     letters, digits, text = "", "", ""
     if ticket.plate_kind == Ticket.PlateKind.SAUDI:
-        letters, _, digits = ticket.vehicle_plate.rpartition(" ")
+        arabic_row, bar, english_row = ticket.vehicle_plate.partition(" | ")
+        if bar:
+            letters, digits = arabic_row.rpartition(" ")[0], english_row.rpartition(" ")[2]
+        else:
+            letters, _, digits = ticket.vehicle_plate.rpartition(" ")
     elif ticket.plate_kind == Ticket.PlateKind.OTHER:
         text = ticket.vehicle_plate
     return {"plate_kind": ticket.plate_kind or Ticket.PlateKind.OTHER, "plate_letters": letters,

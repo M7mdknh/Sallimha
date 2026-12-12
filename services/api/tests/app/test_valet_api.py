@@ -12,7 +12,7 @@ from messaging.models import MessageOutbox
 from ops.models import ActionToken, RetrievalRequest, Task, Ticket
 from ops.services import dispatch, retrieval
 from tests.console.conftest import login_as
-from tests.factories import next_card, open_shift
+from tests.factories import next_card, open_shift, tag
 from tests.ops.intake_helpers import JPEG
 from tests.wa import button, last, tap
 
@@ -64,12 +64,11 @@ def register(client, phone=GUEST, vehicle="ABC 1234"):
     return response.json()["id"]
 
 
-def park(client, ticket_id, hook=7):
-    for _ in range(4):
-        assert photo(client, ticket_id).status_code == 200
+def park(client, ticket_id, hook=None):
+    assert photo(client, ticket_id).status_code == 200
     assert post(client, f"/api/valet/tickets/{ticket_id}/start-parking").status_code == 200
     response = post(client, f"/api/valet/tickets/{ticket_id}/park", {"zone_code": "A", "detail": "12",
-                                                                     "hook_number": hook})
+                                                                     "hook_number": hook or tag(ticket_id)})
     assert response.status_code == 200, response.content
 
 
@@ -106,7 +105,8 @@ def test_full_journey_in_the_app_without_any_staff_whatsapp_message(ops):
     assert work(app)["intake"]["step"] == "start_parking"  # no receipt question (ADR-0013)
     assert post(app, f"/api/valet/tickets/{ticket_id}/start-parking").status_code == 200
     assert work(app)["intake"]["step"] == "park"
-    parked = post(app, f"/api/valet/tickets/{ticket_id}/park", {"zone_code": "a", "detail": "12", "hook_number": 7})
+    parked = post(app, f"/api/valet/tickets/{ticket_id}/park", {"zone_code": "a", "detail": "12",
+                                                                        "hook_number": tag(ticket_id)})
     assert parked.status_code == 200
     ticket.refresh_from_db()
     assert ticket.state == "PARKED" and ticket.parked_by_id == valet.id
@@ -115,11 +115,11 @@ def test_full_journey_in_the_app_without_any_staff_whatsapp_message(ops):
     tap(GUEST, button(last(binding=binding, kind="guest.ticket"), "request_car"))  # the customer, in WhatsApp
     assert dispatch.dispatch_all() == 0  # nothing is offered automatically (ADR-0014)
     (row,) = work(app)["requests"]  # the open list: the valet who parked it sees it marked theirs
-    assert row["mine"] and (row["location"], row["hook"]) == ("A 12", 7)
+    assert row["mine"] and (row["location"], row["hook"]) == ("A 12", tag(ticket_id))
     assert post(app, f"/api/valet/requests/{row['request_id']}/take").json() == {"outcome": "taken"}
     task = work(app)["task"]
     assert (task["type"], task["step"]) == ("RETRIEVAL", "bring")
-    assert task["ticket"]["location"] == "A 12" and task["ticket"]["hook"] == 7
+    assert task["ticket"]["location"] == "A 12" and task["ticket"]["hook"] == tag(ticket_id)
     offer = Task.objects.get(pk=task["id"])
     assert post(app, f"/api/valet/tasks/{offer.id}/ready").status_code == 200
     # No collection code (ADR-0014): the customer is told the car is ready and to show their ticket; the valet
@@ -229,16 +229,18 @@ def test_parking_needs_the_photos_and_a_free_valid_hook(ops):
     assert early.status_code == 409 and early.json()["code"] == "photos_incomplete"
     not_an_image = photo(app, ticket_id, content=b"not an image")
     assert not_an_image.status_code == 409 and not_an_image.json()["code"] == "media_content_mismatch"
-    park(app, ticket_id, hook=7)
+    park(app, ticket_id)
     other = login_as(ops.valets[1])
     second = register(other, phone="+966501234002", vehicle="XYZ 77")
-    for _ in range(4):
-        photo(other, second)
+    photo(other, second)
     post(other, f"/api/valet/tickets/{second}/start-parking")
-    taken = post(other, f"/api/valet/tickets/{second}/park", {"zone_code": "A", "detail": "3", "hook_number": 7})
-    assert taken.status_code == 409 and taken.json()["code"] == "hook_occupied"
+    # The key tag must be this car's (ADR-0026): another car's tag is refused, with nothing recorded.
+    wrong = post(other, f"/api/valet/tickets/{second}/park", {"zone_code": "A", "detail": "3",
+                                                              "hook_number": tag(ticket_id)})
+    assert wrong.status_code == 409 and wrong.json()["code"] == "tag_mismatch"
     assert Ticket.objects.get(pk=second).location_zone_id is None  # refused whole: no half-recorded location
-    unknown = post(other, f"/api/valet/tickets/{second}/park", {"zone_code": "Z", "detail": "", "hook_number": 8})
+    unknown = post(other, f"/api/valet/tickets/{second}/park", {"zone_code": "Z", "detail": "",
+                                                                "hook_number": tag(second)})
     assert unknown.json()["code"] == "zone_invalid"
 
 

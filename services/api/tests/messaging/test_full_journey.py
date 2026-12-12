@@ -37,7 +37,7 @@ def test_registration_to_rating_end_to_end(world):
         photo(p)
     tap(p, button(last(valet), "start_parking"))
     say(p, "A 3")
-    say(p, "9")
+    say(p, str(Ticket.objects.get().display_number))  # the key tag's number (ADR-0026)
     ticket = Ticket.objects.get()
     binding = ticket.bindings.get()
     tap(GUEST, button(last(binding=binding, kind="guest.ticket"), "request_car"))

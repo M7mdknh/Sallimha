@@ -72,3 +72,11 @@ def test_a_typed_make_and_a_ticket_from_before_the_catalogue_keep_their_words(db
     assert vehicles.described(typed, "en") == "Synthetic Motors X1 Other colour"
     old = _ticket(vehicle_description="سيارة بيضاء صغيرة")
     assert vehicles.described(old, "en") == "سيارة بيضاء صغيرة"
+
+
+def test_a_saudi_plate_is_drawn_as_the_plate_with_both_rows():
+    data = card.CardData(number="#027", plate="ا ب ح ١٢٣٤ | J B A 1234", car="", venue="", language="en")
+    image = _open(card.render(data)).convert("RGB")
+    assert image.size == (card.WIDTH, card.BAND + card.FOOT)
+    # The plate is white (as on the car), drawn on the reading side: the left in English.
+    assert sum(image.getpixel((card.PAD + 40, card.PAD + 300 + 46 + 40))) > 700

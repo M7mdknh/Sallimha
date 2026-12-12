@@ -11,7 +11,7 @@ from ops.models import Ticket
 from ops.services import relocation
 from tests.app.test_valet_api import photo, post, register, take, work
 from tests.console.conftest import login_as
-from tests.factories import open_shift
+from tests.factories import open_shift, tag
 
 GPS = {"lat": 24.764612, "lng": 46.640212, "location_source": "gps", "accuracy_m": 12.4,
        "location_device_at": "2026-11-18T19:02:11Z"}
@@ -33,7 +33,8 @@ def ready_to_park(client):
 
 
 def park(client, ticket_id, **place):
-    body = {"zone_code": "B", "detail": "12", "floor": "B1", "note": "beside pillar 12", "hook_number": 9, **place}
+    body = {"zone_code": "B", "detail": "12", "floor": "B1", "note": "beside pillar 12", "hook_number": tag(ticket_id),
+            **place}
     return post(client, f"/api/valet/tickets/{ticket_id}/park", body)
 
 
@@ -107,7 +108,7 @@ def test_a_move_keeps_the_old_pin_until_it_is_completed_and_never_after(ops):
     assert post(mover_app, f"/api/valet/tasks/{task.id}/accept").status_code == 200
     assert float(Ticket.objects.get(pk=ticket_id).location_lat) == 24.764612  # still the confirmed old place
     moved = post(mover_app, f"/api/valet/tasks/{task.id}/moved",
-                 {"zone_code": "A", "detail": "3", "hook_number": 9, "note": "ground floor, by the ramp"})
+                 {"zone_code": "A", "detail": "3", "hook_number": tag(ticket_id), "note": "ground floor, by the ramp"})
     assert moved.status_code == 200, moved.content
     t = Ticket.objects.get(pk=ticket_id)
     assert (t.location_zone.code, t.location_note, t.location_lat, t.location_source) == (
@@ -123,7 +124,7 @@ def test_a_move_with_a_new_pin_saves_it(ops):
     mover_app = login_as(ops.valets[1])
     post(mover_app, f"/api/valet/tasks/{task.id}/accept")
     assert post(mover_app, f"/api/valet/tasks/{task.id}/moved",
-                {"zone_code": "A", "detail": "3", "hook_number": 9, "lat": 24.7651, "lng": 46.6411,
+                {"zone_code": "A", "detail": "3", "hook_number": tag(ticket_id), "lat": 24.7651, "lng": 46.6411,
                  "location_source": "pin"}).status_code == 200
     t = Ticket.objects.get(pk=ticket_id)
     assert (float(t.location_lat), t.location_source) == (24.7651, "pin")

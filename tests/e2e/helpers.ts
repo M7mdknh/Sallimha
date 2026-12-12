@@ -130,7 +130,7 @@ export async function enterCar(flow: Locator, guest: string, vehicle: string) {
 /** The valet registers a car in three stages: customer and car (ticket sent), photos then Start parking, place and
  *  key hook. No receipt question (ADR-0013). */
 export async function registerAndPark(page: Page, car: { guest: string; vehicle: string; zone: string; spot: string;
-  hook: string; note?: string }) {
+  hook?: string; note?: string }) {
   await page.getByRole("navigation", { name: /التنقل الرئيسي|Main navigation/ }).getByRole("link", { name: /تسجيل سيارة|Register car/ }).click();
   const flow = page.getByTestId("register");
   await enterCar(flow, car.guest, car.vehicle);
@@ -151,13 +151,23 @@ export async function registerAndPark(page: Page, car: { guest: string; vehicle:
   return ticket;
 }
 
-/** Stage 3 without a pin: zone, spot, description and key hook (the map is not configured in tests). */
-export async function parkHere(flow: Locator, car: { zone: string; spot: string; hook: string; note?: string },
+/** The key tag number at parking or a move: the number on the tag clipped to the key, which is the ticket's own number
+ *  (ADR-0026). Read from the card's ticket number, as a valet reads it off the tag. Returns it. */
+export async function typeKeyTag(flow: Locator): Promise<string> {
+  const shown = (await flow.locator(".ticket-no").first().textContent()) ?? "";
+  const tag = String(Number(shown.replace(/\D/g, "")));
+  await flow.getByLabel(/^(رقم الميدالية|Key tag number)/).fill(tag);
+  return tag;
+}
+
+/** Stage 3 without a pin: zone, spot, description and the key tag (the map is not configured in tests). `hook` is
+ *  ignored: the key hangs on its tag's hook (ADR-0026). */
+export async function parkHere(flow: Locator, car: { zone: string; spot: string; hook?: string; note?: string },
   submit: RegExp = /^(تم الركن|Parked)$/) {
   await flow.locator(".choice", { hasText: car.zone }).click();
   await flow.getByLabel(/^(الموقف|Spot)$/).fill(car.spot);
   if (car.note) await flow.getByLabel(/وصف قصير|Short description/).fill(car.note);
-  await flow.getByLabel(/رقم خطاف المفتاح|Key hook number/).fill(car.hook);
+  await typeKeyTag(flow);
   await flow.getByRole("button", { name: submit }).click();
 }
 
