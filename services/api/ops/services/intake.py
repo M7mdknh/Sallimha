@@ -33,7 +33,7 @@ from ops.services import places, shifts, tokens
 from ops.services.alerts import raise_alert
 from ops.services.media import store_private
 
-REQUIRED_PHOTOS = 4
+REQUIRED_PHOTOS = 1  # at least one drop-off photo; more may be added until parking starts (ADR-0025)
 _PLATE = re.compile(r"^\s*((?:[A-Za-zء-ي]{1,3}\s*\d{1,4})|(?:\d{1,4}\s*[A-Za-zء-ي]{1,3}))(?=\s|$)(.*)$")
 
 

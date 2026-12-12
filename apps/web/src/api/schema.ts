@@ -607,6 +607,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{event_id}/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The project page's team card (ADR-0025): admins and the project's supervisors. */
+        post: operations["events_team_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{event_id}/templates": {
         parameters: {
             query?: never;
@@ -2926,6 +2943,8 @@ export interface components {
             not_started: components["schemas"]["StaffBrief"][];
             /** @description Organisation valets not yet on this event who can start a shift */
             addable: components["schemas"]["StaffBrief"][];
+            /** @description Valets and supervisors who can be put on this project's team */
+            joinable: components["schemas"]["StaffBrief"][];
         };
         LoginRequestRequest: {
             username: string;
@@ -3215,6 +3234,10 @@ export interface components {
                 [key: string]: components["schemas"]["TemplateCopyOut"];
             };
             zones: components["schemas"]["ProjectZone"][];
+        };
+        ProjectTeamRequestRequest: {
+            staff_id: number;
+            member: boolean;
         };
         ProjectZone: {
             id: number;
@@ -5739,6 +5762,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShiftResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    events_team_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectTeamRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ProjectTeamRequestRequest"];
+                "multipart/form-data": components["schemas"]["ProjectTeamRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
                 };
             };
             400: {

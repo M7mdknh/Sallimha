@@ -64,6 +64,9 @@ def readyz(request):
     """Readiness: DB reachable and worker heartbeat fresh. WhatsApp reported separately."""
     db = _db_status()
     worker = worker_status() if db == "ok" else "unknown"
-    body = {"db": db, "worker": worker, "whatsapp": whatsapp_status()}
+    from ops.services.media import storage_config
+
+    # Photo storage is reported, not gating: a bad setting must not take the whole site out of service.
+    body = {"db": db, "worker": worker, "whatsapp": whatsapp_status(), "photos": storage_config()}
     ready = db == "ok" and worker == "ok"
     return JsonResponse(body, status=200 if ready else 503)

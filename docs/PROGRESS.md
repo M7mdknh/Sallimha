@@ -2,6 +2,14 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-13 — Team from the project page; one photo minimum; photo storage error named (ADR-0025)
+- **Project team card** on the live project page: admins and the project's supervisors add valets and supervisors
+  and remove anyone not on shift.
+- **Photos:** one photo is enough to start parking, and more can be added.
+- **Production photo failure:** the R2 endpoint in Vercel still held the guide's `<…>` brackets. Uploads now
+  report "photo storage not set up correctly" instead of a 500, and `/readyz` shows `photos`. The Vercel setting is
+  the owner's to correct. BLOCKED until a real upload is seen.
+
 ## 2026-12-12 — Change and remove places and projects; the place's location for staff (ADR-0024)
 - **Edit:** admins can now change a project's name and start time. Places were already editable.
 - **Delete:** admins can delete a place or project. Empty ones are deleted for good; ones with history are archived

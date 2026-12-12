@@ -3,6 +3,7 @@ authorised media view. MEDIA_STORAGE=local keeps files under MEDIA_ROOT_PRIVATE 
 uses a private S3-compatible bucket with server-side encryption (staging/production)."""
 
 import hashlib
+import logging
 import uuid
 from functools import lru_cache
 from pathlib import Path
@@ -10,6 +11,8 @@ from pathlib import Path
 from django.conf import settings
 
 from core.errors import DomainError
+
+log = logging.getLogger(__name__)
 
 
 class LocalStorage:
@@ -77,6 +80,19 @@ def storage():
 
 def reset_storage() -> None:
     storage.cache_clear()
+    storage_config.cache_clear()
+
+
+@lru_cache(maxsize=1)  # settings only change with a redeploy; logged once per process, not on every health poll
+def storage_config() -> str:
+    """The photo storage's configuration, without a network call (for /readyz): "ok", or "misconfigured" when the
+    storage client cannot even be built, e.g. an endpoint still holding the guide's <placeholder> brackets."""
+    try:
+        storage()
+    except Exception:  # noqa: BLE001 - reported, not raised; the cause is logged once here
+        log.exception("photo storage is misconfigured")
+        return "misconfigured"
+    return "ok"
 
 
 def storage_check() -> str:
@@ -106,7 +122,13 @@ def validate_image(data: bytes, content_type: str) -> None:
 def store_private(data: bytes, content_type: str, prefix: str) -> tuple[str, str]:
     validate_image(data, content_type)
     key = f"{prefix}/{uuid.uuid4().hex}.{_EXT[content_type]}"
-    storage().put(key, data, content_type)
+    try:
+        storage().put(key, data, content_type)
+    except DomainError:
+        raise
+    except Exception as exc:  # misconfigured or unreachable storage: a named refusal, not a 500 "try again"
+        log.exception("photo storage refused %s", key)
+        raise DomainError("storage_unavailable") from exc
     return key, hashlib.sha256(data).hexdigest()
 
 

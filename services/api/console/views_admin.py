@@ -192,6 +192,23 @@ class StaffTeam(Command):
         return out(s.IdResponse, {"id": staff.id})
 
 
+class ProjectTeam(Command):
+    """The project page's team card (ADR-0025): admins and the project's supervisors."""
+
+    @command_schema(s.ProjectTeamRequest, s.IdResponse)
+    @idempotent_post
+    @domain_response
+    def post(self, request, event_id):
+        actor = actor_of(request)
+        event = scoped_event(actor, event_id)
+        data = validated(s.ProjectTeamRequest, request.data)
+        staff = Staff.objects.filter(pk=data["staff_id"], org_id=actor.org_id).first()
+        if staff is None:
+            raise Http404
+        staffdir.set_project_member(actor, event, staff, data["member"])
+        return out(s.IdResponse, {"id": staff.id})
+
+
 # --- dashboard ----------------------------------------------------------------------------------
 
 @extend_schema(parameters=[OpenApiParameter("event", OpenApiTypes.INT, OpenApiParameter.QUERY,

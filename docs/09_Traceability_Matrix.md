@@ -33,7 +33,7 @@ Status: **Approved 2026-11-15** (user decision 6); **amended 2026-11-17** for [A
 | R-05 | ~~Explicit staff confirmation that the guest received the ticket~~ — **retired by ADR-0013**: provider status shown instead (never treated as confirmation); failures raise a supervisor issue (R-87) | 01§2, 02, ADR-0005 C3, ADR-0013 | A | AT-73, AT-74 | I E | 1 / P | mock |
 | R-06 | No messages to a guessed number; correction path for a wrong number | 01§2, 03 | A | AT-17 | I | 1 | mock |
 | R-07 | Usable vehicle identifier required, or a reasoned supervisor exception | 01§2, 07 | D | AT-03 | U I | 1 | mock |
-| R-08 | Four photos before movement; ticket, uploader and server receipt time; private originals; upload time never labelled capture time | 01§2, 04, ADR-0005 C8 | P / A | AT-03, AT-21, AT-29 | I | 1 | mock |
+| R-08 | At least one photo before movement (four until ADR-0025); ticket, uploader and server receipt time; private originals; upload time never labelled capture time | 01§2, 04, ADR-0005 C8 | P / A | AT-03, AT-21, AT-29 | I | 1 | mock |
 | R-09 | Photos outside intake go only to an explicitly selected incident; type, size and content validation | 04, 05 | D | AT-36 | I | 2 | mock |
 | R-10 | Intake handed to another valet → explicit custody transfer; `parked_by` = the valet who completes parking | 01§3, 02 | A | AT-37 | I | 1 | mock |
 

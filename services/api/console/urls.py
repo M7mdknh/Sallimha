@@ -107,6 +107,7 @@ urlpatterns = [
     path("events/<int:event_id>/zones/<int:zone_id>/hidden", views_places.ProjectZoneHidden.as_view()),
     path("events", views_admin.CreateEvent.as_view()),
     path("events/<int:event_id>/close", views_admin.CloseEvent.as_view()),
+    path("events/<int:event_id>/team", views_admin.ProjectTeam.as_view()),
     path("events/<int:event_id>/report", views_admin.event_report),
     path("events/<int:event_id>/export/tickets.csv", views_admin.export_tickets),
     path("events/<int:event_id>/export/guest-phones.csv", views_admin.export_guest_phones),

@@ -107,8 +107,12 @@ def snapshot(event, now) -> dict:
     addable = [{"staff_id": p.id, "name": p.full_name, "role": p.role}
                for p in Staff.objects.filter(org_id=event.org_id, role=Role.VALET, enabled=True)
                .exclude(pk__in=assigned).exclude(pk__in=busy).order_by("full_name")]
+    joinable = [{"staff_id": p.id, "name": p.full_name, "role": p.role}
+                for p in Staff.objects.filter(org_id=event.org_id, role__in=[Role.VALET, Role.SUPERVISOR], enabled=True)
+                .exclude(pk__in=assigned).order_by("role", "full_name")]
     return {
         "addable": addable,
+        "joinable": joinable,
         "event": {"id": event.id, "name": event.name, "status": event.status, "venue": event.venue.name,
                   "time_zone": event.venue.timezone, "maps_url": places.maps_url(event.venue)},
         "generated_at": now,

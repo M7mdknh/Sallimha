@@ -314,7 +314,7 @@ def test_team_snapshot_shows_work_done_this_shift(ops):
     assert member["done"] == 1 and member["assisted"] is False
 
 
-def test_photo_upload_counts_towards_the_same_four(ops):
+def test_photo_upload_counts_towards_the_minimum_of_one(ops):
     app = login_as(ops.valets[0])
     ticket_id = register(app)
-    assert photo(app, ticket_id).json() == {"count": 1, "required": 4}
+    assert photo(app, ticket_id).json() == {"count": 1, "required": 1}

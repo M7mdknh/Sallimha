@@ -137,7 +137,7 @@ export async function registerAndPark(page: Page, car: { guest: string; vehicle:
   await expect(flow.locator(".send-to .phone-confirm")).toContainText(car.guest.slice(-4));
   await flow.getByRole("button", { name: /إرسال التذكرة|Send ticket/ }).click();
   await expect(flow).toHaveAttribute("data-step", "photos");
-  for (let i = 1; i <= 4; i += 1) {
+  for (let i = 1; i <= 2; i += 1) { // one is enough (ADR-0025); the second shows more are still taken
     await flow.locator("input[type=file]").setInputFiles(await cameraPhoto(page, `car-${i}`));
     await expect(flow.locator(".photo-count")).toContainText(`${i}`);
   }

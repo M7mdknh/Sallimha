@@ -72,8 +72,7 @@ def test_parking_requires_photos_or_exception(on_shift):
     valet = on_shift.valets[0]
     ticket = register_and_confirm(valet, on_shift.event)
     intake.record_vehicle(valet, ticket, "ABC 1234")
-    intake.attach_intake_media(valet, ticket, JPEG, "image/jpeg")
-    with pytest.raises(DomainError) as err:
+    with pytest.raises(DomainError) as err:  # no photo yet (one is enough since ADR-0025)
         intake.start_parking(valet, ticket)
     assert err.value.code == "photos_incomplete"
     with pytest.raises(DomainError):
@@ -99,6 +98,36 @@ def test_rejects_non_image_and_oversize_media(on_shift):
         intake.attach_intake_media(valet, ticket, b"%PDF-1.7", "application/pdf")
     with override_settings(MEDIA_MAX_BYTES=10), pytest.raises(DomainError):
         intake.attach_intake_media(valet, ticket, JPEG, "image/jpeg")
+
+
+def test_a_misconfigured_photo_storage_is_a_named_refusal_not_a_server_error(on_shift, settings):
+    """Production 2026-12-12: an R2 endpoint still holding the guide's <placeholder> made every upload a 500."""
+    from ops.models import Media
+    from ops.services import media
+
+    valet = on_shift.valets[0]
+    ticket = register_and_confirm(valet, on_shift.event)
+    settings.MEDIA_STORAGE, settings.MEDIA_S3_BUCKET = "s3", "synthetic-bucket"
+    settings.MEDIA_S3_ENDPOINT_URL = "https://<account-id>.r2.cloudflarestorage.com"
+    media.reset_storage()
+    try:
+        with pytest.raises(DomainError, match="storage_unavailable"):
+            intake.attach_intake_media(valet, ticket, JPEG, "image/jpeg")
+        assert not Media.objects.filter(ticket=ticket).exists()
+    finally:
+        media.reset_storage()
+
+
+def test_one_photo_is_enough_to_start_parking_and_more_may_be_added(on_shift):
+    valet = on_shift.valets[0]
+    ticket = register_and_confirm(valet, on_shift.event)
+    intake.confirm_guest_receipt(valet, ticket, True)
+    intake.record_vehicle(valet, ticket, "ABC 1234")
+    with pytest.raises(DomainError, match="photos_incomplete"):
+        intake.start_parking(valet, ticket)
+    intake.attach_intake_media(valet, ticket, JPEG, "image/jpeg")
+    intake.attach_intake_media(valet, ticket, JPEG, "image/jpeg")  # an extra photo is still welcome
+    assert intake.start_parking(valet, ticket).parking_started_at is not None
 
 
 def test_parked_after_location_and_hook_releases_valet(on_shift):
