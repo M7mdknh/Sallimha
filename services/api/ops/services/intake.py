@@ -144,15 +144,11 @@ def send_ticket(ticket, binding, now=None) -> None:
 
 def send_parked(ticket, binding, now=None) -> None:
     """"Your car is parked" with the Request my car button and the customer's digital card (ADR-0023): the ticket
-    number, plate, car and venue, with the car's first drop-off photo below when there is one (ADR-0016). The card is
-    drawn only when the message is sent, so a photo deleted meanwhile is never sent. Each number the ticket is bound
-    to gets its own card (a corrected number after parking, ADR-0023)."""
-    params = {"ticket": f"#{ticket.display_number:03d}", "__card": True}
-    photo = Media.objects.filter(ticket=ticket, kind=Media.Kind.INTAKE, deleted_at__isnull=True).order_by("id").first()
-    if photo is not None:
-        params["__photo_id"] = photo.id
+    number, plate, car and venue, drawn when the message is sent. No car photo (the owner's choice, 2026-12-12). Each
+    number the ticket is bound to gets its own card (a corrected number after parking)."""
     token = tokens.issue("guest_request", ticket=ticket, binding=binding)
-    outbox.enqueue("guest.parked", binding=binding, ticket=ticket, template="guest.parked_photo", params=params,
+    outbox.enqueue("guest.parked", binding=binding, ticket=ticket, template="guest.parked_photo",
+                   params={"ticket": f"#{ticket.display_number:03d}", "__card": True},
                    buttons=[(token, "request_car")], dedupe_key=f"guest.parked:{ticket.id}:{binding.revision}",
                    now=now)
 

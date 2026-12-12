@@ -1,12 +1,12 @@
 """The customer's digital card (ADR-0023): one image sent with "Your car is parked", in the customer's language.
 
 The plum band carries the emblem, the ticket number (the key tag's number, ADR-0022), the plate, the car and the
-venue; the car's first drop-off photo follows below when there is one (ADR-0016). The valet compares the number and
-the plate on this card before handing over the key (ADR-0014).
+venue; a gold strip asks the customer to show it at collection. No car photo (the owner's choice). The valet compares
+the number and the plate on this card before handing over the key (ADR-0014), forwarded or not.
 
-Rendered only when the message is sent, never stored: nothing about the car stays in an image file of ours, and a
-photo deleted meanwhile is never drawn. Arabic is shaped here (arabic-reshaper, python-bidi) and drawn with the basic
-layout, because Pillow's wheels do not include FriBiDi and the server may not have it."""
+Rendered only when the message is sent, from the ticket as it stands, and never stored. Arabic is shaped here
+(arabic-reshaper, python-bidi) and drawn with the basic layout, because Pillow's wheels do not include FriBiDi and the
+server may not have it."""
 
 import io
 import re
@@ -16,16 +16,15 @@ from pathlib import Path
 
 import arabic_reshaper
 from bidi import get_display
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont
 
 ASSETS = Path(__file__).resolve().parent / "card_assets"
 WIDTH = 1200
-BAND = 640  # the card itself; the photo below makes the image square
-PHOTO = 560
-FOOT = 84  # the instruction's strip when there is no photo
+BAND = 640  # the plum band
+FOOT = 84  # the gold strip with the instruction
 PAD = 64
 PLUM, GOLD, PAPER, INK, MUTED_ON_PLUM = "#251B35", "#C6A15B", "#F7F4EE", "#25202D", "#CFC6DA"
-MAX_BYTES = 4_500_000  # under Meta's 5 MB for an image header
+MAX_BYTES = 4_500_000  # under Meta's 5 MB for an image header (the card is far smaller)
 ARABIC = re.compile(r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")
 
 WORDS = {
@@ -94,20 +93,11 @@ def _line(draw: ImageDraw.ImageDraw, text: str, y: int, size: int, fill: str, *,
     return width
 
 
-def _photo(raw: bytes) -> Image.Image | None:
-    try:
-        image = ImageOps.exif_transpose(Image.open(io.BytesIO(raw)))
-        return ImageOps.fit(image.convert("RGB"), (WIDTH, PHOTO), method=Image.Resampling.LANCZOS)
-    except (OSError, ValueError, Image.DecompressionBombError):
-        return None  # unreadable: the card goes without it
-
-
-def render(data: CardData, photo: bytes | None = None) -> bytes:
-    """The card as a JPEG, with the photo below when it can be read. Metadata is never copied from the photo."""
+def render(data: CardData) -> bytes:
+    """The card as a JPEG."""
     lang = data.language if data.language in WORDS else "ar"
     rtl, words = lang == "ar", WORDS[lang]
-    picture = _photo(photo) if photo else None
-    image = Image.new("RGB", (WIDTH, BAND + (PHOTO if picture else FOOT)), PLUM)
+    image = Image.new("RGB", (WIDTH, BAND + FOOT), PLUM)
     draw = ImageDraw.Draw(image)
 
     emblem = Image.open(ASSETS / "emblem.png").convert("RGBA")
@@ -140,19 +130,9 @@ def render(data: CardData, photo: bytes | None = None) -> bytes:
     if data.venue:
         _line(draw, data.venue, y + 52, 30, MUTED_ON_PLUM, rtl=rtl)
 
-    if picture:
-        image.paste(picture, (0, BAND))
-        strip = BAND + PHOTO - 76  # the instruction over a dark strip at the photo's foot
-        overlay = Image.new("RGBA", (WIDTH, 76), (37, 27, 53, 215))
-        image.paste(overlay, (0, strip), overlay)
-        _line(draw, words["show"], strip + 16, 30, PAPER, rtl=rtl)
-    else:
-        draw.rectangle((0, BAND, WIDTH, BAND + FOOT), fill=GOLD)
-        _line(draw, words["show"], BAND + 18, 30, PLUM, rtl=rtl, bold=True)
+    draw.rectangle((0, BAND, WIDTH, BAND + FOOT), fill=GOLD)
+    _line(draw, words["show"], BAND + 18, 30, PLUM, rtl=rtl, bold=True)
 
-    for quality in (88, 80, 70):
-        out = io.BytesIO()
-        image.save(out, "JPEG", quality=quality, optimize=True)
-        if out.tell() <= MAX_BYTES:
-            return out.getvalue()
+    out = io.BytesIO()
+    image.save(out, "JPEG", quality=88, optimize=True)
     return out.getvalue()

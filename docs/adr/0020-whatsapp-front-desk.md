@@ -223,6 +223,9 @@ of the chat booking (too long; answers lost; Back not wanted) shaped the form pa
   - An incomplete or out-of-range form is sent back, filled in with what was valid, as before.
 - The one-message chat booking stays only as the path when `WHATSAPP_BOOKING_FLOW_ID` is not set, so a deployment
   without it still takes bookings. Removing the variable and redeploying switches back.
+- **Owner confirmed (2026-12-12):** "it is ok to send to me as is, but I can modify and in case any issue I can
+  contact the customer". The team corrects details in **Create project** and reaches the customer with **Show number**
+  on Requests → Booking requests (both existing).
 - Retired: the `book_location` step, the booking summary, **Edit**, **Skip** and **Send** buttons, and the
   `frontdesk.book_location`, `book_location_alt`, `book_summary`, `book_sent` and `location_shared` messages.
 

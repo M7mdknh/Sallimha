@@ -150,13 +150,13 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     # --- Guest -----------------------------------------------------------------------------
     "guest.ticket": {
-        "ar": "استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم {ticket} لدى {venue}. سنرسل لك صورتها عند اكتمال "
-        "الركن. عندما تستعد للمغادرة اطلب مركبتك من هنا.",
+        "ar": "استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم {ticket} لدى {venue}. سنرسل لك بطاقة سيارتك عند "
+        "اكتمال الركن. عندما تستعد للمغادرة اطلب مركبتك من هنا.",
         "en": "We have received your car and are parking it now. Your ticket is {ticket} at {venue}. We will send "
-        "you a photo when it is parked. When you are ready to leave, request your car here.",
+        "you your car card when it is parked. When you are ready to leave, request your car here.",
     },
     # Sent when the valet records the car parked, with the Request my car button. The image version carries the
-    # customer's digital card (ADR-0023: number, plate, car, venue and the first drop-off photo) as its image header;
+    # customer's digital card (ADR-0023: number, plate, car and venue; no car photo) as its image header;
     # the text version is used only when the card cannot be drawn.
     "guest.parked": {
         "ar": "تم ركن مركبتك. تذكرتك {ticket}. عندما تستعد للمغادرة اضغط «اطلب سيارتي».",

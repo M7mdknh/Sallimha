@@ -8,15 +8,18 @@ Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT 
   follows. No summary, Edit or Send. A completed form is never lost to an open customer-service conversation. Without
   the ID, the one-message chat booking remains.
 - **Digital card:** "Your car is parked" now carries one image: the ticket number (the key tag's), plate, car in the
-  customer's language, venue, and the first drop-off photo below. It is drawn at send time (Pillow, with Arabic shaped
-  by arabic-reshaper and python-bidi) and never stored. A car with no photo still gets the card. A number corrected
-  after parking gets its own card.
+  customer's language and venue. There is no car photo (the owner's choice after the samples). It is drawn at send
+  time (Pillow, with Arabic shaped by arabic-reshaper and python-bidi) and never stored. A number corrected after
+  parking gets its own card. A forwarded card is accepted at handover.
+- **Owner confirmed:** a sent form is recorded as is; the team corrects details when creating the project and calls
+  the customer from Requests.
 - **Printed customer card dropped:** the key tag stays, the registration field is now «رقم الميدالية», and Settings →
   Key tags prints tags only. The handover check is number and plate against the WhatsApp card.
 - **BLOCKED until observed on real phones:**
   - the Flow end to end;
   - the card as a template header and as a session header, and its crop in the chat bubble;
-  - re-approval of `guest_parked_photo` with its new wording (to be edited only when no event is running).
+  - re-approval of `guest_ticket` and `guest_parked_photo` with their new wording (to be edited only when no event is
+    running).
 
 ## 2026-12-11 — Paired cards: key tag and customer card (ADR-0022)
 - **Registration:** the valet must type the card number; it becomes the ticket number (WhatsApp, key tag and card all

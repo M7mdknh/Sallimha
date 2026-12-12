@@ -126,21 +126,20 @@ def _header_image(photo_id) -> tuple[bytes, str] | None:
         return None
 
 
-def _card_image(row: MessageOutbox, photo_id) -> tuple[bytes, str] | None:
-    """The customer's digital card drawn now from the ticket as it stands, with the photo when it can still be sent
-    (ADR-0023). None when it cannot be drawn: the text version goes instead, with its button."""
+def _card_image(row: MessageOutbox) -> tuple[bytes, str] | None:
+    """The customer's digital card drawn now from the ticket as it stands (ADR-0023). None when it cannot be drawn:
+    the text version goes instead, with its button."""
     from messaging import card
     from ops.services import vehicles
 
     if not row.ticket_id:
         return None
-    photo = _header_image(photo_id) if photo_id is not None else None
     ticket = row.ticket
     try:
         data = card.CardData(number=f"#{ticket.display_number:03d}", plate=ticket.vehicle_plate,
                              car=vehicles.described(ticket, row.language), venue=ticket.event.venue.name,
                              language=row.language)
-        return card.render(data, photo[0] if photo else None), "image/jpeg"
+        return card.render(data), "image/jpeg"
     except Exception:  # noqa: BLE001 - never a dead message: the text version carries the number and the button
         log.exception("outbox %s: the digital card could not be drawn; sending the text version", row.id)
         return None
@@ -156,7 +155,7 @@ def render(row: MessageOutbox, now) -> OutboundPayload:
     template, image = row.template, None
     if template in TEXT_VERSION:
         if with_card:
-            image = _card_image(row, photo_id)
+            image = _card_image(row)
         else:  # queued before the digital card (ADR-0016): the photo alone
             image = _header_image(photo_id) if photo_id is not None else None
         if image is None:

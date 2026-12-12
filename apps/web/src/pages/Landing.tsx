@@ -30,7 +30,7 @@ const COPY = {
     sample: "مثال توضيحي: مقتطفات من رسائل خدمتنا، برقم تذكرة تجريبي.",
     stages: [
       { title: "يسلّم سيارته عند الباب",
-        message: `استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم ${SAMPLE_TICKET}. سنرسل لك صورتها عند اكتمال الركن.` },
+        message: `استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم ${SAMPLE_TICKET}. سنرسل لك بطاقة سيارتك عند اكتمال الركن.` },
       { title: "يطلبها حين يستعد للمغادرة",
         message: `تم ركن مركبتك، وهذه بطاقتها. تذكرتك ${SAMPLE_TICKET}. أظهر البطاقة للفاليه عند استلام سيارتك.`,
         button: "اطلب سيارتي" },
@@ -70,7 +70,7 @@ const COPY = {
     sample: "Sample: excerpts from our messages, with a made-up ticket number.",
     stages: [
       { title: "Hands over the car at the door",
-        message: `We have received your car and are parking it now. Your ticket is ${SAMPLE_TICKET}. We will send you a photo when it is parked.` },
+        message: `We have received your car and are parking it now. Your ticket is ${SAMPLE_TICKET}. We will send you your car card when it is parked.` },
       { title: "Requests it when ready to leave",
         message: `Your car is parked; here is its card. Ticket ${SAMPLE_TICKET}. Show the card to the valet when you collect your car.`,
         button: "Request my car" },

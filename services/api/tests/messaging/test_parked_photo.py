@@ -1,5 +1,5 @@
-"""The parked message (ADR-0016, ADR-0023): the customer's digital card, with the car's first drop-off photo, and the
-Request my car button. Synthetic data only; WhatsApp results here are SIMULATED (FakeTransport) or built without any
+"""The parked message (ADR-0016, ADR-0023): the customer's digital card (no car photo) and the Request my car
+button. Synthetic data only; WhatsApp results here are SIMULATED (FakeTransport) or built without any
 network call."""
 
 import io
@@ -31,26 +31,18 @@ def _parked(ticket, binding=None) -> MessageOutbox:
     return MessageOutbox.objects.get(kind="guest.parked", ticket=ticket, binding=binding)
 
 
-def _real_photo(ticket) -> None:
-    """Replaces the stored drop-off photos' bytes with a real (synthetic) JPEG, so the card can draw it."""
-    out = io.BytesIO()
-    Image.new("RGB", (800, 600), "#8a9bb0").save(out, "JPEG")
-    from ops.services import media
-
-    for photo in Media.objects.filter(ticket=ticket):
-        media.storage().put(photo.storage_key, out.getvalue(), "image/jpeg")
-
-
 def _size(image: bytes) -> tuple[int, int]:
     return Image.open(io.BytesIO(image)).size
 
 
-def test_parking_queues_the_card_with_the_first_photo_and_the_request_button(ops):
+CARD_SIZE = (card.WIDTH, card.BAND + card.FOOT)
+
+
+def test_parking_queues_the_card_with_the_request_button_and_no_photo(ops):
     ticket = park(ops.valets[0], ops.event, GUEST)
     row = _parked(ticket)
-    first = Media.objects.filter(ticket=ticket, kind=Media.Kind.INTAKE).order_by("id").first()
     assert row.template == "guest.parked_photo"
-    assert row.params == {"ticket": f"#{ticket.display_number:03d}", "__card": True, "__photo_id": first.id}
+    assert row.params == {"ticket": f"#{ticket.display_number:03d}", "__card": True}  # no car photo (ADR-0023)
     assert [b[1] for b in row.buttons] == ["request_car"]
     assert row.binding == ticket.bindings.get(revoked_at__isnull=True)
 
@@ -68,7 +60,17 @@ def test_the_first_message_button_still_works_after_parking(ops):
     assert RetrievalRequest.objects.filter(ticket=ticket).count() == 1
 
 
-def test_without_a_photo_the_card_is_still_sent_with_the_button(ops):
+def test_render_draws_the_card(ops):
+    ticket = park(ops.valets[0], ops.event, GUEST)
+    payload = outbox.render(_parked(ticket), timezone.now())
+    assert payload.template == "guest.parked_photo" and payload.image_type == "image/jpeg"
+    assert payload.image[:3] == b"\xff\xd8\xff" and payload.image != JPEG  # the card, not the drop-off photo
+    assert _size(payload.image) == CARD_SIZE and len(payload.image) <= card.MAX_BYTES
+    assert "__card" not in payload.params and "بطاقتها" in payload.text
+    assert [title for _p, title in payload.buttons] == ["اطلب سيارتي"]
+
+
+def test_a_car_with_excused_photos_gets_the_same_card(ops):
     valet = ops.valets[0]
     ticket = register_and_confirm(valet, ops.event, GUEST)
     intake.confirm_guest_receipt(valet, ticket, True)
@@ -77,58 +79,27 @@ def test_without_a_photo_the_card_is_still_sent_with_the_button(ops):
     intake.start_parking(valet, ticket)
     intake.record_location(valet, ticket, "A", "12")
     intake.complete_parking(valet, ticket, 9)
-    row = _parked(ticket)
-    assert row.template == "guest.parked_photo" and "__photo_id" not in row.params and row.params["__card"]
-    payload = outbox.render(row, timezone.now())
-    assert payload.template == "guest.parked_photo" and payload.image_type == "image/jpeg"
-    assert _size(payload.image) == (card.WIDTH, card.BAND + card.FOOT)  # the card alone
-    assert [b[1] for b in row.buttons] == ["request_car"]
-
-
-def test_render_draws_the_card_with_the_photo_below(ops):
-    ticket = park(ops.valets[0], ops.event, GUEST)
-    _real_photo(ticket)
     payload = outbox.render(_parked(ticket), timezone.now())
-    assert payload.template == "guest.parked_photo" and payload.image_type == "image/jpeg"
-    assert payload.image[:3] == b"\xff\xd8\xff" and payload.image != JPEG
-    assert _size(payload.image) == (card.WIDTH, card.BAND + card.PHOTO)
-    assert len(payload.image) <= card.MAX_BYTES
-    assert not {"__photo_id", "__card"} & set(payload.params) and "بطاقتها" in payload.text
-    assert [title for _p, title in payload.buttons] == ["اطلب سيارتي"]
+    assert payload.template == "guest.parked_photo" and _size(payload.image) == CARD_SIZE
 
 
 def test_the_card_reads_the_ticket_in_the_customers_language(ops, monkeypatch):
     ticket = park(ops.valets[0], ops.event, GUEST)
     drawn = []
-    monkeypatch.setattr(card, "render", lambda data, photo=None: drawn.append(data) or b"\xff\xd8\xffcard")
+    monkeypatch.setattr(card, "render", lambda data: drawn.append(data) or b"\xff\xd8\xffcard")
     outbox.render(_parked(ticket), timezone.now())
     ticket.refresh_from_db()
+    from ops.services import vehicles
+
     assert drawn == [card.CardData(number=f"#{ticket.display_number:03d}", plate=ticket.vehicle_plate,
-                                   car=drawn[0].car, venue=ticket.event.venue.name, language="ar")]
-
-
-def test_a_photo_deleted_before_the_send_leaves_the_card_without_it(ops):
-    ticket = park(ops.valets[0], ops.event, GUEST)
-    _real_photo(ticket)
-    Media.objects.filter(ticket=ticket).update(deleted_at=timezone.now())
-    payload = outbox.render(_parked(ticket), timezone.now())
-    assert payload.template == "guest.parked_photo"
-    assert _size(payload.image) == (card.WIDTH, card.BAND + card.FOOT)
-    assert [t for _p, t in payload.buttons] == ["اطلب سيارتي"]
-
-
-def test_a_photo_meta_would_refuse_is_left_off_the_card(ops):
-    ticket = park(ops.valets[0], ops.event, GUEST)
-    _real_photo(ticket)
-    Media.objects.filter(ticket=ticket).update(content_type="image/webp")  # Meta: JPEG or PNG for us, 5 MB
-    payload = outbox.render(_parked(ticket), timezone.now())
-    assert _size(payload.image) == (card.WIDTH, card.BAND + card.FOOT)
+                                   car=vehicles.described(ticket, "ar"), venue=ticket.event.venue.name,
+                                   language="ar")]
 
 
 def test_a_card_that_cannot_be_drawn_falls_back_to_text_with_the_button(ops, monkeypatch):
     ticket = park(ops.valets[0], ops.event, GUEST)
 
-    def broken(data, photo=None):
+    def broken(data):
         raise OSError("font missing")
 
     monkeypatch.setattr(card, "render", broken)
@@ -140,7 +111,8 @@ def test_a_card_that_cannot_be_drawn_falls_back_to_text_with_the_button(ops, mon
 def test_a_message_queued_before_the_card_still_sends_the_photo_alone(ops):
     ticket = park(ops.valets[0], ops.event, GUEST)
     row = _parked(ticket)
-    row.params = {k: v for k, v in row.params.items() if k != "__card"}
+    photo = Media.objects.filter(ticket=ticket).order_by("id").first()
+    row.params = {"ticket": row.params["ticket"], "__photo_id": photo.id}  # an ADR-0016 row from before the update
     row.save(update_fields=["params"])
     payload = outbox.render(row, timezone.now())
     assert payload.template == "guest.parked_photo" and payload.image == JPEG
@@ -292,7 +264,7 @@ def test_the_simulator_shows_the_photo_it_was_given(ops):
     photo = client.get(shown[0]["photo_url"])
     assert photo.status_code == 200 and photo["Content-Type"] == "image/jpeg"
     shown_bytes = b"".join(photo.streaming_content if photo.streaming else [photo.content])
-    assert _size(shown_bytes)[0] == card.WIDTH  # the digital card
+    assert _size(shown_bytes) == CARD_SIZE  # the digital card
 
 
 def test_the_simulator_photo_is_absent_when_the_simulator_is_off(ops, settings):
