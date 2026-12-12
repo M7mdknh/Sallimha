@@ -48,10 +48,10 @@ Arabic is default. Preserve the guest's selected language; English is supported.
 
 | Trigger | Arabic | English |
 |---|---|---|
-| Registered (button: Request my car) | استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم {ticket} لدى {venue}. سنرسل لك صورتها عند اكتمال الركن. عندما تستعد للمغادرة اطلب مركبتك من هنا. | We have received your car and are parking it now. Your ticket is {ticket} at {venue}. We will send you a photo when it is parked. When you are ready to leave, request your car here. |
+| Registered (button: Request my car) | استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم {ticket} لدى {venue}. سنرسل لك بطاقة سيارتك عند اكتمال الركن. عندما تستعد للمغادرة اطلب مركبتك من هنا. | We have received your car and are parking it now. Your ticket is {ticket} at {venue}. We will send you your car card when it is parked. When you are ready to leave, request your car here. |
 | Request button | اطلب سيارتي | Request my car |
-| Parked, with the car's first drop-off photo (button: Request my car; ADR-0016) | تم ركن مركبتك، وهذه صورتها. تذكرتك {ticket}. عندما تستعد للمغادرة اضغط «اطلب سيارتي». | Your car is parked; here is its photo. Ticket {ticket}. When you are ready to leave, tap “Request my car”. |
-| Parked, no photo to send (button: Request my car) | تم ركن مركبتك. تذكرتك {ticket}. عندما تستعد للمغادرة اضغط «اطلب سيارتي». | Your car is parked. Ticket {ticket}. When you are ready to leave, tap “Request my car”. |
+| Parked, with the digital card as the image (number, plate, car, venue and the first drop-off photo; button: Request my car; ADR-0016, ADR-0023) | تم ركن مركبتك، وهذه بطاقتها. تذكرتك {ticket}. أظهر البطاقة للفاليه عند استلام سيارتك. عندما تستعد للمغادرة اضغط «اطلب سيارتي». | Your car is parked; here is its card. Ticket {ticket}. Show the card to the valet when you collect your car. When you are ready to leave, tap “Request my car”. |
+| Parked, the card could not be drawn (button: Request my car) | تم ركن مركبتك. تذكرتك {ticket}. عندما تستعد للمغادرة اضغط «اطلب سيارتي». | Your car is parked. Ticket {ticket}. When you are ready to leave, tap “Request my car”. |
 | Early request | استلمنا طلبك. يجري استكمال ركن المركبة، وسنتابع طلب الإحضار فور جاهزيتها. | Request received. Parking is still being completed. Retrieval will proceed as soon as the vehicle is ready. |
 | Queued | استلمنا طلبك لتذكرة {ticket}. طلبك في الانتظار، وسنخبرك عند بدء الإحضار. | Request received for ticket {ticket}. You are in the queue. We will notify you when retrieval starts. |
 | Accepted | جارٍ إحضار مركبتك. سنخبرك عند وصولها إلى نقطة التسليم. | Your car is being retrieved. We will notify you when it reaches the pickup point. |

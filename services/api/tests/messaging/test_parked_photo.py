@@ -1,13 +1,17 @@
-"""The parked message (ADR-0016): the car's first drop-off photo and the Request my car button. Synthetic data only;
-WhatsApp results here are SIMULATED (FakeTransport) or built without any network call."""
+"""The parked message (ADR-0016, ADR-0023): the customer's digital card, with the car's first drop-off photo, and the
+Request my car button. Synthetic data only; WhatsApp results here are SIMULATED (FakeTransport) or built without any
+network call."""
+
+import io
 
 import pytest
 from django.utils import timezone
+from PIL import Image
 
-from messaging import outbox
+from messaging import card, outbox
 from messaging.models import MessageOutbox
 from ops.models import Media, RetrievalRequest
-from ops.services import intake
+from ops.services import intake, retrieval
 from tests.factories import open_shift
 from tests.ops.intake_helpers import JPEG, park, register_and_confirm
 from tests.wa import button, tap
@@ -22,16 +26,31 @@ def ops(world):
     return world
 
 
-def _parked(ticket) -> MessageOutbox:
-    return MessageOutbox.objects.get(kind="guest.parked", ticket=ticket)
+def _parked(ticket, binding=None) -> MessageOutbox:
+    binding = binding or ticket.bindings.get(revoked_at__isnull=True)
+    return MessageOutbox.objects.get(kind="guest.parked", ticket=ticket, binding=binding)
 
 
-def test_parking_queues_the_first_drop_off_photo_with_the_request_button(ops):
+def _real_photo(ticket) -> None:
+    """Replaces the stored drop-off photos' bytes with a real (synthetic) JPEG, so the card can draw it."""
+    out = io.BytesIO()
+    Image.new("RGB", (800, 600), "#8a9bb0").save(out, "JPEG")
+    from ops.services import media
+
+    for photo in Media.objects.filter(ticket=ticket):
+        media.storage().put(photo.storage_key, out.getvalue(), "image/jpeg")
+
+
+def _size(image: bytes) -> tuple[int, int]:
+    return Image.open(io.BytesIO(image)).size
+
+
+def test_parking_queues_the_card_with_the_first_photo_and_the_request_button(ops):
     ticket = park(ops.valets[0], ops.event, GUEST)
     row = _parked(ticket)
     first = Media.objects.filter(ticket=ticket, kind=Media.Kind.INTAKE).order_by("id").first()
     assert row.template == "guest.parked_photo"
-    assert row.params == {"ticket": f"#{ticket.display_number:03d}", "__photo_id": first.id}
+    assert row.params == {"ticket": f"#{ticket.display_number:03d}", "__card": True, "__photo_id": first.id}
     assert [b[1] for b in row.buttons] == ["request_car"]
     assert row.binding == ticket.bindings.get(revoked_at__isnull=True)
 
@@ -49,7 +68,7 @@ def test_the_first_message_button_still_works_after_parking(ops):
     assert RetrievalRequest.objects.filter(ticket=ticket).count() == 1
 
 
-def test_without_a_photo_the_text_version_still_carries_the_button(ops):
+def test_without_a_photo_the_card_is_still_sent_with_the_button(ops):
     valet = ops.valets[0]
     ticket = register_and_confirm(valet, ops.event, GUEST)
     intake.confirm_guest_receipt(valet, ticket, True)
@@ -59,41 +78,102 @@ def test_without_a_photo_the_text_version_still_carries_the_button(ops):
     intake.record_location(valet, ticket, "A", "12")
     intake.complete_parking(valet, ticket, 9)
     row = _parked(ticket)
-    assert row.template == "guest.parked" and "__photo_id" not in row.params
+    assert row.template == "guest.parked_photo" and "__photo_id" not in row.params and row.params["__card"]
+    payload = outbox.render(row, timezone.now())
+    assert payload.template == "guest.parked_photo" and payload.image_type == "image/jpeg"
+    assert _size(payload.image) == (card.WIDTH, card.BAND + card.FOOT)  # the card alone
     assert [b[1] for b in row.buttons] == ["request_car"]
 
 
-def test_render_attaches_the_photo(ops):
+def test_render_draws_the_card_with_the_photo_below(ops):
     ticket = park(ops.valets[0], ops.event, GUEST)
+    _real_photo(ticket)
     payload = outbox.render(_parked(ticket), timezone.now())
-    assert payload.template == "guest.parked_photo"
-    assert payload.image == JPEG and payload.image_type == "image/jpeg"
-    assert "__photo_id" not in payload.params and "صورتها" in payload.text
+    assert payload.template == "guest.parked_photo" and payload.image_type == "image/jpeg"
+    assert payload.image[:3] == b"\xff\xd8\xff" and payload.image != JPEG
+    assert _size(payload.image) == (card.WIDTH, card.BAND + card.PHOTO)
+    assert len(payload.image) <= card.MAX_BYTES
+    assert not {"__photo_id", "__card"} & set(payload.params) and "بطاقتها" in payload.text
     assert [title for _p, title in payload.buttons] == ["اطلب سيارتي"]
 
 
-def test_a_photo_deleted_before_the_send_falls_back_to_text_with_the_button(ops):
+def test_the_card_reads_the_ticket_in_the_customers_language(ops, monkeypatch):
     ticket = park(ops.valets[0], ops.event, GUEST)
+    drawn = []
+    monkeypatch.setattr(card, "render", lambda data, photo=None: drawn.append(data) or b"\xff\xd8\xffcard")
+    outbox.render(_parked(ticket), timezone.now())
+    ticket.refresh_from_db()
+    assert drawn == [card.CardData(number=f"#{ticket.display_number:03d}", plate=ticket.vehicle_plate,
+                                   car=drawn[0].car, venue=ticket.event.venue.name, language="ar")]
+
+
+def test_a_photo_deleted_before_the_send_leaves_the_card_without_it(ops):
+    ticket = park(ops.valets[0], ops.event, GUEST)
+    _real_photo(ticket)
     Media.objects.filter(ticket=ticket).update(deleted_at=timezone.now())
     payload = outbox.render(_parked(ticket), timezone.now())
-    assert payload.template == "guest.parked" and payload.image is None
-    assert "صورتها" not in payload.text and [t for _p, t in payload.buttons] == ["اطلب سيارتي"]
+    assert payload.template == "guest.parked_photo"
+    assert _size(payload.image) == (card.WIDTH, card.BAND + card.FOOT)
+    assert [t for _p, t in payload.buttons] == ["اطلب سيارتي"]
 
 
-def test_a_photo_meta_would_refuse_falls_back_to_text(ops, settings):
+def test_a_photo_meta_would_refuse_is_left_off_the_card(ops):
     ticket = park(ops.valets[0], ops.event, GUEST)
+    _real_photo(ticket)
     Media.objects.filter(ticket=ticket).update(content_type="image/webp")  # Meta: JPEG or PNG for us, 5 MB
     payload = outbox.render(_parked(ticket), timezone.now())
+    assert _size(payload.image) == (card.WIDTH, card.BAND + card.FOOT)
+
+
+def test_a_card_that_cannot_be_drawn_falls_back_to_text_with_the_button(ops, monkeypatch):
+    ticket = park(ops.valets[0], ops.event, GUEST)
+
+    def broken(data, photo=None):
+        raise OSError("font missing")
+
+    monkeypatch.setattr(card, "render", broken)
+    payload = outbox.render(_parked(ticket), timezone.now())
     assert payload.template == "guest.parked" and payload.image is None
+    assert "بطاقتها" not in payload.text and [t for _p, t in payload.buttons] == ["اطلب سيارتي"]
 
 
-def test_a_corrected_number_never_receives_the_parked_photo(ops):
+def test_a_message_queued_before_the_card_still_sends_the_photo_alone(ops):
+    ticket = park(ops.valets[0], ops.event, GUEST)
+    row = _parked(ticket)
+    row.params = {k: v for k, v in row.params.items() if k != "__card"}
+    row.save(update_fields=["params"])
+    payload = outbox.render(row, timezone.now())
+    assert payload.template == "guest.parked_photo" and payload.image == JPEG
+
+
+def test_a_corrected_number_never_receives_the_old_card(ops):
     ticket = park(ops.valets[0], ops.event, GUEST)
     row = _parked(ticket)
     ticket.bindings.update(revoked_at=timezone.now())
     from messaging import hooks
 
     assert not hooks.still_relevant(row)
+
+
+def test_a_number_corrected_after_parking_gets_its_own_card(ops):
+    ticket = park(ops.valets[0], ops.event, GUEST)
+    old = _parked(ticket)
+    binding = retrieval.correct_guest_phone(ops.supervisor, ticket, "+966509998877", "wrong number")
+    new = _parked(ticket, binding)
+    assert new.id != old.id and new.params["__card"] and [b[1] for b in new.buttons] == ["request_car"]
+    from messaging import hooks
+
+    assert hooks.still_relevant(new) and not hooks.still_relevant(old)
+
+
+def test_the_card_is_still_sent_while_the_car_is_being_brought(ops):
+    ticket = park(ops.valets[0], ops.event, GUEST)
+    row = _parked(ticket)
+    ticket.state = "RETRIEVING"
+    ticket.save(update_fields=["state"])
+    from messaging import hooks
+
+    assert hooks.still_relevant(row)
 
 
 # --- transports ------------------------------------------------------------------------------------------------------
@@ -208,10 +288,11 @@ def test_the_simulator_shows_the_photo_it_was_given(ops):
     assert row.media_id.startswith("SIMMEDIA.")
     client = login_as(ops.supervisor)
     shown = [m for m in client.get("/api/dev/sim/messages", {"phone": GUEST}).json() if m["photo_url"]]
-    assert len(shown) == 1 and "صورتها" in shown[0]["body"]
+    assert len(shown) == 1 and "بطاقتها" in shown[0]["body"]
     photo = client.get(shown[0]["photo_url"])
     assert photo.status_code == 200 and photo["Content-Type"] == "image/jpeg"
-    assert b"".join(photo.streaming_content if photo.streaming else [photo.content]) == JPEG
+    shown_bytes = b"".join(photo.streaming_content if photo.streaming else [photo.content])
+    assert _size(shown_bytes)[0] == card.WIDTH  # the digital card
 
 
 def test_the_simulator_photo_is_absent_when_the_simulator_is_off(ops, settings):

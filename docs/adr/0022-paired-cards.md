@@ -1,6 +1,7 @@
 # ADR-0022: Paired cards (key tag and customer card)
 
-- Status: accepted by the owner on 2026-12-11.
+- Status: accepted by the owner on 2026-12-11. **Amended by ADR-0023 (2026-12-12):** the printed customer card is
+  dropped in favour of a digital card on WhatsApp. The key tag and its number stay.
 - The owner's words:
   - "to make sure that the person who owns the car is the person standing in front of us we will implement two ends
     cards, one that has a logo in a side and the number in the other side. and for the car owner … a small card that

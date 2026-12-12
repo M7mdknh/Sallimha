@@ -65,9 +65,9 @@ def test_message_texts_resolve_company_then_place_then_project(ops):
     company = _copy("الشركة: تم ركن مركبتك. تذكرتك {ticket}.", "Company: parked. Ticket {ticket}.")
     place = _copy("المكان: تم ركن مركبتك. تذكرتك {ticket}.", "Place: parked. Ticket {ticket}.")
     project = _copy("المشروع: تم ركن مركبتك. تذكرتك {ticket}.", "Project: parked. Ticket {ticket}.")
-    config.update_templates(admin, ops.org, {"guest.parked": company})
-    places.set_place_templates(admin, event.venue, {"guest.parked": place})
-    places.set_project_templates(admin, event, {"guest.parked": project})
+    config.update_templates(admin, ops.org, {"guest.parked_photo": company})
+    places.set_place_templates(admin, event.venue, {"guest.parked_photo": place})
+    places.set_project_templates(admin, event, {"guest.parked_photo": project})
     valet = ops.valets[0]
     ticket = register_and_confirm(valet, event, GUEST)
     intake.confirm_guest_receipt(valet, ticket, True)
@@ -76,13 +76,13 @@ def test_message_texts_resolve_company_then_place_then_project(ops):
     intake.start_parking(valet, ticket)
     intake.record_location(valet, ticket, "A", "12")
     intake.complete_parking(valet, ticket, 9)
-    def text():  # rendered when sent, from the current settings
+    def text():  # rendered when sent, from the current settings; every parked car gets the card's text (ADR-0023)
         return outbox.render(MessageOutbox.objects.get(kind="guest.parked", ticket=ticket), timezone.now()).text
 
     assert text().startswith("المشروع")
-    places.set_project_templates(admin, event, {"guest.parked": None})
+    places.set_project_templates(admin, event, {"guest.parked_photo": None})
     assert text().startswith("المكان")
-    places.set_place_templates(admin, event.venue, {"guest.parked": None})
+    places.set_place_templates(admin, event.venue, {"guest.parked_photo": None})
     assert text().startswith("الشركة")
 
 

@@ -97,7 +97,7 @@ function CustomerStage({ refresh }: { refresh: () => Promise<void> }) {
 
   return (
     <form className="task-form" onSubmit={submit} noValidate data-stage="customer">
-      {/* The paired card (ADR-0022): the customer keeps the card, its key tag goes on the key, the ticket takes its number. */}
+      {/* The key tag (ADR-0022, ADR-0023): it goes on the key, the ticket takes its number, and the customer gets the same number on their WhatsApp card. */}
       <div className="field card-field">
         <label htmlFor="card-number">{t("cardNumber")}</label>
         <p className="field-hint" id="card-number-hint">{t("cardNumberHint")}</p>

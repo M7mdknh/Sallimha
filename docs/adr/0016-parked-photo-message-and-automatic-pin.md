@@ -1,6 +1,8 @@
 # ADR-0016 — Parked message with the car's photo and Request my car; automatic parking pin
 
-- Status: **Accepted 2026-12-07**, from the owner's request and approval of 7 Dec 2026
+- Status: **Accepted 2026-12-07**, from the owner's request and approval of 7 Dec 2026. **Amended by ADR-0023
+  (2026-12-12):** the photo is now drawn inside the customer's digital card, and a car with no photo still gets the
+  card.
   (`docs/superpowers/specs/2026-12-07-parked-photo-and-auto-pin-design.md`).
 - Amends:
   - **ADR-0013, the pin "asked when the valet taps, never in the background":** the parking form now follows the

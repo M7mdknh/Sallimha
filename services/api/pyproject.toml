@@ -14,6 +14,9 @@ dependencies = [
     "gunicorn>=23,<24",
     "whitenoise>=6.9,<7",
     "segno>=1.6,<2",
+    "pillow>=13,<14",
+    "arabic-reshaper>=3.0,<4",
+    "python-bidi>=0.6,<0.7",
 ]
 
 [dependency-groups]

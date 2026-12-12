@@ -70,14 +70,15 @@ test("a booking request filled in on the WhatsApp form, with its location, is tu
   await customerTypes(page, "مرحبًا سلّمهم");
   await customerTaps(page, "العربية");
   await customerTaps(page, "احجز سلّمهم");
-  await expect(page.getByRole("log").locator(".bubble-out").nth(-2)).toContainText("الخطوة 1 من 2", { timeout: 30_000 });
+  await expect(page.getByRole("log").locator(".bubble-out").nth(-2)).toContainText("اضغط «تعبئة الحجز»", { timeout: 30_000 });
   await customerTaps(page, "تعبئة الحجز"); // the simulator submits the form with synthetic answers
-  await expect(page.getByRole("log").locator(".bubble-out").nth(-2)).toContainText("أرسل موقع المناسبة", { timeout: 30_000 });
+  // Recorded at once (ADR-0020 amendment 2026-12-12): the reference and what was understood, then the optional pin.
+  const received = page.getByRole("log").locator(".bubble-out").nth(-2);
+  await expect(received).toContainText(/وصلنا طلبك رقم B-\d+/, { timeout: 30_000 });
+  await expect(received).toContainText("Synthetic Hall");
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("أرسل موقع المناسبة");
   await customerTaps(page, "إرسال الموقع"); // a synthetic pin
-  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("راجع طلبك", { timeout: 30_000 });
-  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("Synthetic Hall");
-  await customerTaps(page, "إرسال");
-  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText(/وصلنا طلبك رقم B-\d+/, { timeout: 30_000 });
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("أضفنا الموقع إلى طلبك", { timeout: 30_000 });
 
   await page.goto("/requests");
   await page.getByRole("link", { name: "طلبات الحجز" }).click();
