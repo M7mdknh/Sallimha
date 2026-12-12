@@ -9,7 +9,8 @@ from django.utils import timezone
 from core.crypto import keyed_hash
 from core.errors import DomainError
 from messaging import inbound
-from messaging.flows.front_desk import _today, parse_date
+from messaging.flows.booking_text import parse_date
+from messaging.flows.front_desk import _today
 from messaging.models import MessageOutbox
 from messaging.simulator import post_inbound
 from ops.models import Alert, BookingRequest, CarHelpRequest, RetrievalRequest, SupportMessage, SupportThread
@@ -59,7 +60,7 @@ def test_after_the_language_the_menu_offers_booking_car_help_and_customer_servic
     tap(STRANGER, "desk:lang:en")
     row = _last(STRANGER)
     assert (row.template, row.language) == ("frontdesk.menu", "en")
-    assert _payloads(row) == ["desk:menu:book", "desk:menu:help", "desk:menu:support"]
+    assert _payloads(row) == ["desk:menu:book", "desk:menu:help", "desk:menu:support", "desk:lang:ar"]
 
 
 def test_the_language_is_remembered_and_menu_brings_the_menu_back(db, world):
@@ -75,7 +76,8 @@ def test_a_customer_with_a_ticket_also_gets_request_my_car_in_the_menu(ops):
     say(GUEST, "menu")
     menu = _last(GUEST)
     assert menu.template == "frontdesk.menu"
-    assert _payloads(menu) == ["desk:menu:request", "desk:menu:book", "desk:menu:help", "desk:menu:support"]  # a list
+    assert _payloads(menu) == ["desk:menu:request", "desk:menu:book", "desk:menu:help", "desk:menu:support",
+                               "desk:lang:en"]  # a list
     tap(GUEST, "desk:menu:request")
     assert RetrievalRequest.objects.get(ticket=ticket).state == "QUEUED"
 
@@ -91,62 +93,36 @@ def test_a_ticket_holders_ordinary_message_still_reaches_the_project_team(ops):
 
 # --- booking ---------------------------------------------------------------------------------------------------------
 
-def _book(phone=STRANGER, notes="Need 6 valets"):
+DETAILS = ("الاسم: Synthetic Organiser\nنوع المناسبة: زواج\nالمكان: Hall 7, synthetic street\nالتاريخ: 20 December\n"
+           "الوقت: 8 pm - 1 am\nعدد السيارات: 100\nملاحظات: Need 6 valets")
+
+
+def _book(phone=STRANGER):
     _choose_arabic(phone)
     tap(phone, "desk:menu:book")
-    say(phone, "Synthetic Organiser")
-    tap(phone, "desk:type:wedding")
-    say(phone, "Hall 7, synthetic street")
-    share_location(phone)
-    say(phone, "20 December")
-    say(phone, "8 pm")
-    say(phone, "1 am")
-    tap(phone, "desk:cars:50_150")
-    if notes:
-        say(phone, notes)
-    else:
-        tap(phone, "desk:skip")
+    say(phone, DETAILS)
+    share_location(phone)  # the optional pin, sent after the booking
 
 
-def test_a_booking_is_collected_step_by_step_confirmed_and_sent(db, world):
+def test_a_booking_is_one_message_answered_once(db, world):
     _book()
-    summary = _last(STRANGER)
-    assert summary.template == "frontdesk.book_summary"
-    assert _payloads(summary) == ["desk:send", "desk:edit", "desk:cancel"]
-    assert summary.params["place"] == "Hall 7, synthetic street" and summary.params["cars"] == "50 – 150"
-    assert summary.params["location"] == "Synthetic Hall"
-    assert not BookingRequest.objects.exists()  # nothing is sent before the customer taps Send
-    tap(STRANGER, "desk:send")
     booking = BookingRequest.objects.get()
-    day = parse_date("20 December", _today())  # typed answers are read into a real date and times
+    day = parse_date("20 December", _today())
     assert (booking.contact_name, booking.event_type, booking.place_text, booking.date_text, booking.start_text,
             booking.end_text, booking.cars_range, booking.notes, booking.status) == (
         "Synthetic Organiser", "wedding", "Hall 7, synthetic street", day.isoformat(), "20:00", "01:00", "50_150",
         "Need 6 valets", "NEW")
-    assert (booking.latitude, booking.longitude, booking.location_name) == (24.7136, 46.6753, "Synthetic Hall")
-    assert (booking.event_date, booking.ends_next_day) == (day, True)
-    sent = _last(STRANGER)
-    assert booking.org_id == world.org.id and sent.template == "frontdesk.book_sent"
-    assert sent.params["ref"] == f"B-{booking.id}"
-
-
-def test_skip_leaves_the_notes_empty_and_edit_offers_the_answers(db, world):
-    _book(notes=None)
-    assert _last(STRANGER).params["notes"] == "—"
-    tap(STRANGER, "desk:edit")
-    assert _last(STRANGER).template == "frontdesk.book_edit"
-    assert not BookingRequest.objects.exists()
+    assert (booking.event_date, booking.ends_next_day, booking.org_id) == (day, True, world.org.id)
+    received = MessageOutbox.objects.get(template="frontdesk.book_received")
+    assert received.params["ref"] == f"B-{booking.id}"
 
 
 def test_typing_where_a_choice_is_expected_asks_to_choose_without_moving_on(db, world):
     _choose_arabic()
-    tap(STRANGER, "desk:menu:book")
-    say(STRANGER, "Synthetic Organiser")
-    say(STRANGER, "a wedding")  # a choice from the list is expected here: the list is sent again
-    assert _last(STRANGER).template == "frontdesk.book_type"
-    assert not BookingRequest.objects.exists()
-    tap(STRANGER, "desk:type:party")
-    assert _last(STRANGER).template == "frontdesk.book_place"
+    tap(STRANGER, "desk:menu:help")
+    say(STRANGER, "the big hall")  # a place from the list is expected here: the list is sent again
+    assert _last(STRANGER).template == "frontdesk.help_place"
+    assert not CarHelpRequest.objects.exists()
 
 
 # --- phone died: car help --------------------------------------------------------------------------------------------

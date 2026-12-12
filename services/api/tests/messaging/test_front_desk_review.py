@@ -72,9 +72,9 @@ def test_a_ticket_holder_can_complete_a_booking_through_the_menu(ops):
     park(ops.valets[0], ops.event, GUEST)
     say(GUEST, "menu")
     tap(GUEST, "desk:menu:book")
-    say(GUEST, "Synthetic Organiser")
-    assert _last(GUEST).template == "frontdesk.book_type"
-    assert not GuestMessage.objects.filter(text="Synthetic Organiser").exists()
+    say(GUEST, "الاسم: Synthetic Organiser\nالمكان: Hall 7")
+    assert BookingRequest.objects.filter(contact_name="Synthetic Organiser").exists()
+    assert not GuestMessage.objects.exists()
 
 
 def test_a_ticket_holder_in_customer_service_writes_into_the_conversation(ops):
@@ -247,15 +247,8 @@ def test_a_second_move_or_reject_of_the_same_request_is_refused(ops):
 def _book(phone, name="Synthetic Organiser"):
     _arabic(phone)
     tap(phone, "desk:menu:book")
-    say(phone, name)
-    tap(phone, "desk:type:wedding")
-    say(phone, "Hall 7")
-    tap(phone, "desk:skip")  # no location pin
-    for answer in ("20 December", "8 pm", "1 am"):
-        say(phone, answer)
-    tap(phone, "desk:cars:50_150")
-    tap(phone, "desk:skip")
-    tap(phone, "desk:send")
+    say(phone, f"الاسم: {name}\nنوع المناسبة: زواج\nالمكان: Hall 7\nالتاريخ: 20 December\nالوقت: 8 pm - 1 am\n"
+               "عدد السيارات: 100")
 
 
 def test_at_most_three_new_bookings_per_number_per_day(db, world):
@@ -291,8 +284,8 @@ def test_retention_counts_from_the_last_change_and_clears_the_booking_text(ops):
     booking.refresh_from_db()
     assert booking.contact_name != "redacted"  # changed today: kept for the period
     retention.apply(ops.admin, ops.org, now=timezone.now() + timedelta(days=31))
-    summary = MessageOutbox.objects.filter(template="frontdesk.book_summary").first()
-    assert summary.params == {}
+    received = MessageOutbox.objects.filter(template="frontdesk.book_received").first()
+    assert received.params == {}  # the repeated-back details are cleared too
 
 
 # --- settings, roles and names ---------------------------------------------------------------------------------------

@@ -38,18 +38,6 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ar": 'لم تكتمل بيانات الحجز. اضغط «تعبئة الحجز» وأكمل الحقول المطلوبة.',
         "en": 'Some booking details are missing. Tap “Fill in booking” and complete the required fields.',
     },
-    "frontdesk.book_name": {
-        "ar": '{progress}يسعدنا ذلك! ما الاسم الذي نسأل عنه عند التواصل؟',
-        "en": '{progress}Great! What name should we ask for when we call?',
-    },
-    "frontdesk.book_type": {
-        "ar": '{progress}ما نوع المناسبة؟',
-        "en": '{progress}What type of event is it?',
-    },
-    "frontdesk.book_place": {
-        "ar": '{progress}ما اسم المكان؟ (مثال: قاعة الريم، الرياض)',
-        "en": '{progress}What is the venue called? (for example: Al Reem Hall, Riyadh)',
-    },
     "frontdesk.book_location": {
         "ar": '{progress}أرسل موقع المناسبة: اضغط «إرسال الموقع» واختر المكان على الخريطة.',
         "en": '{progress}Send the event location: tap “Send location” and pick the place on the map.',
@@ -58,38 +46,52 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ar": 'لا تعرف الموقع الآن؟ اضغط «تخطي».',
         "en": 'Not sure of the location yet? Tap “Skip”.',
     },
-    "frontdesk.book_date": {
-        "ar": '{progress}متى المناسبة؟ اضغط «الخيارات» واختر اليوم، أو اكتب التاريخ مثل 25/12.',
-        "en": '{progress}When is the event? Tap “Options” and choose the day, or type the date like 25/12.',
+    "frontdesk.book_details": {
+        "ar": 'يسعدنا خدمتك! 🚗\nانسخ الرسالة التالية، واكتب إجابتك بعد كل سطر، ثم أرسلها مرة واحدة. اكتب ما تعرفه، '
+              'ويكمل فريقنا الباقي معك.',
+        "en": 'Happy to help! 🚗\nCopy the next message, write your answer after each line, and send it once. '
+              'Write what you know; our team will go over the rest with you.',
     },
-    "frontdesk.book_date_invalid": {
-        "ar": '{progress}لم نتمكن من قراءة التاريخ، أو أنه مضى. اختر يومًا من «الخيارات»، أو اكتبه بالأرقام مثل 25/12.',
-        "en": '{progress}We could not read that date, or it has passed. Choose a day from “Options”, or type it like '
-              '25/12.',
+    "frontdesk.book_details_again": {
+        "ar": 'لم تصلنا تفاصيل الحجز. انسخ الرسالة التالية، واكتب إجابتك بعد كل سطر، ثم أرسلها.',
+        "en": 'We did not get the booking details. Copy the next message, write your answer after each line, and send '
+              'it.',
     },
-    "frontdesk.book_start": {
-        "ar": '{progress}متى تبدأ المناسبة؟ اختر الوقت من «الخيارات»، أو اكتبه مثل 8:30 م.',
-        "en": '{progress}What time does it start? Choose from “Options”, or type it like 8:30 pm.',
+    "frontdesk.book_details_form": {
+        "ar": (
+            "الاسم: \n"
+            "نوع المناسبة: \n"
+            "المكان: \n"
+            "الموقع (رابط خرائط قوقل إن وُجد): \n"
+            "التاريخ: \n"
+            "الوقت (من – إلى): \n"
+            "عدد السيارات تقريبًا: \n"
+            "ملاحظات: "
+        ),
+        "en": (
+            "Name: \n"
+            "Event type: \n"
+            "Place: \n"
+            "Location (Google Maps link, if you have one): \n"
+            "Date: \n"
+            "Time (from – to): \n"
+            "Approximate number of cars: \n"
+            "Notes: "
+        ),
     },
-    "frontdesk.book_start_period": {
-        "ar": '{progress}صباحًا أم مساءً؟',
-        "en": '{progress}Morning or evening?',
+    "frontdesk.book_received": {
+        "ar": 'شكرًا لك! وصلنا طلبك رقم {ref}.\n\n{details}\n\nسيتواصل معك فريقنا قريبًا بالسعر والتفاصيل، '
+              'ونصحح معك أي معلومة غير دقيقة.',
+        "en": 'Thank you! We have your request {ref}.\n\n{details}\n\nOur team will contact you soon with a price and '
+              'details, and correct anything we misread.',
     },
-    "frontdesk.book_end": {
-        "ar": '{progress}تبدأ {start}. ومتى تنتهي تقريبًا؟ اختر من «الخيارات»، أو اكتب الوقت.',
-        "en": '{progress}It starts at {start}. About what time does it end? Choose from “Options”, or type the time.',
+    "frontdesk.book_pin": {
+        "ar": 'وإن أمكن، أرسل موقع المناسبة: اضغط «إرسال الموقع» (اختياري).',
+        "en": 'If you can, send the event location: tap “Send location” (optional).',
     },
-    "frontdesk.book_time_invalid": {
-        "ar": '{progress}لم نتمكن من قراءة الوقت. اختر من «الخيارات»، أو اكتبه مثل 8:30 م.',
-        "en": '{progress}We could not read that time. Choose from “Options”, or type it like 8:30 pm.',
-    },
-    "frontdesk.book_cars": {
-        "ar": '{progress}كم سيارة تتوقع تقريبًا؟',
-        "en": '{progress}About how many cars do you expect?',
-    },
-    "frontdesk.book_notes": {
-        "ar": '{progress}هل لديك ملاحظات أخرى؟ اكتبها، أو اضغط «تخطي».',
-        "en": '{progress}Anything else we should know? Type it, or tap “Skip”.',
+    "frontdesk.book_pin_thanks": {
+        "ar": 'شكرًا، أضفنا الموقع إلى طلبك.',
+        "en": 'Thank you, the location is added to your request.',
     },
     "frontdesk.book_summary": {
         "ar": (
@@ -114,10 +116,6 @@ MESSAGES: dict[str, dict[str, str]] = {
             "Cars: {cars}\n"
             "Notes: {notes}"
         ),
-    },
-    "frontdesk.book_edit": {
-        "ar": 'ماذا تريد أن تعدّل؟ اضغط «الخيارات» واختر.',
-        "en": 'What would you like to change? Tap “Options” and choose.',
     },
     "frontdesk.location_shared": {
         "ar": 'تم إرسال الموقع 📍',
@@ -468,6 +466,8 @@ BUTTONS: dict[str, dict[str, str]] = {
     "menu_book": {"ar": "احجز سلّمهم", "en": "Book Sallimhum"},
     "menu_help": {"ar": "اطلب سيارتي", "en": "Request my car"},
     "menu_support": {"ar": "تواصل معنا", "en": "Talk to us"},
+    "menu_lang_en": {"ar": "English", "en": "English"},
+    "menu_lang_ar": {"ar": "العربية", "en": "العربية"},
     "back": {"ar": "رجوع", "en": "Back"},
     "cancel": {"ar": "إلغاء", "en": "Cancel"},
     "edit": {"ar": "تعديل", "en": "Edit"},
@@ -486,7 +486,6 @@ BUTTONS: dict[str, dict[str, str]] = {
     "skip": {"ar": "تخطي", "en": "Skip"},
     "send": {"ar": "إرسال", "en": "Send"},
     "place_choice": {"ar": "{place}", "en": "{place}"},
-    "choice": {"ar": "{title}", "en": "{title}"},  # a list row or button whose wording the flow supplies
     "place_other": {"ar": "مكان آخر", "en": "Another place"},
     "request_car": {"ar": "اطلب سيارتي", "en": "Request my car"},
     "rate_excellent": {"ar": "ممتازة", "en": "Excellent"},
@@ -543,21 +542,18 @@ ROW_DESCRIPTIONS: dict[str, dict[str, str]] = {
     "menu_book": {"ar": "خدمة صف السيارات لمناسبتك", "en": "Valet parking for your event"},
     "menu_help": {"ar": "جوالي خارج الخدمة", "en": "My phone is off"},
     "menu_support": {"ar": "تحدّث مع فريقنا مباشرة", "en": "Chat with our team"},
-    "choice": {"ar": "{desc}", "en": "{desc}"},
+    "menu_lang_en": {"ar": "Continue in English", "en": "Continue in English"},
+    "menu_lang_ar": {"ar": "المتابعة بالعربية", "en": "المتابعة بالعربية"},
 }
 
-# Words the chat booking puts in its list rows (ADR-0020 amendment, 2026-12-12).
+# Labels in the reply that repeats a one-message booking back to the customer (ADR-0020 amendment, 2026-12-12).
 CHAT_WORDS: dict[str, dict[str, str]] = {
-    "today": {"ar": "اليوم", "en": "Today"},
-    "tomorrow": {"ar": "غدًا", "en": "Tomorrow"},
-    "next_day": {"ar": "اليوم التالي", "en": "next day"},
-    "fix_name": {"ar": "الاسم", "en": "Name"},
-    "fix_type": {"ar": "نوع المناسبة", "en": "Event type"},
-    "fix_place": {"ar": "المكان والموقع", "en": "Place and location"},
-    "fix_date": {"ar": "التاريخ", "en": "Date"},
-    "fix_time": {"ar": "الوقت", "en": "Time"},
-    "fix_cars": {"ar": "عدد السيارات", "en": "Cars"},
-    "fix_notes": {"ar": "ملاحظات", "en": "Notes"},
+    "label_name": {"ar": "الاسم", "en": "Name"},
+    "label_type": {"ar": "نوع المناسبة", "en": "Event type"},
+    "label_place": {"ar": "المكان", "en": "Place"},
+    "label_date": {"ar": "التاريخ", "en": "Date"},
+    "label_time": {"ar": "الوقت", "en": "Time"},
+    "label_cars": {"ar": "عدد السيارات", "en": "Cars"},
 }
 
 

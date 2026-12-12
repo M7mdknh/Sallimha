@@ -152,54 +152,56 @@ Five independent reviews checked:
 
 The simulator stands in for both the Flow and the location request (SIMULATED).
 
-## Amendment 2026-12-12: booking by chat while the form waits for verification
+## Amendment 2026-12-12: booking in one message while the form waits for verification
 
-Meta requires business verification before the booking form (Flow) can be published, so the chat questions are the
-booking path for now. They were made quicker and clearer. The form remains the target: setting
+Meta requires business verification before the booking form (Flow) can be published, so the chat is the booking path
+for now. On a real phone the earlier one-question-at-a-time booking was too long, and an answer could be lost (below).
+Decided with the owner: the booking is one message, answered once. The form remains the target: setting
 `WHATSAPP_BOOKING_FLOW_ID` switches to it with no other change.
 
-**Date**
-- A list of today and the next seven days ("السبت 12 ديسمبر", second line اليوم / غدًا), plus Back and Cancel.
-- The customer can also type a date:
-  - words: اليوم, بكرة, بعد بكرة, today, tomorrow;
-  - numbers, day first: 25/12, 25-12-2026, 2026-12-25;
+**The booking**
+- "احجز سلّمهم" sends:
+  - the instructions, with **Cancel** (no Back);
+  - then a plain message listing the labels (name, event type, place, location link, date, time from–to, approximate
+    cars, notes), easy to copy.
+- The customer writes after each label and sends it once.
+- The reply is recorded at once, with no summary or confirm step.
+- The customer gets the reference and what was understood (name, type, place, date, time, cars), and is told the team
+  will correct anything misread.
+- If no location was written, a **Send location** request follows (optional). A pin sent next is added to that booking
+  if it is still new and has no location. Anything else written next opens the menu.
+- A reply of fewer than 15 characters with no label answered, such as a greeting, is asked again.
+
+**Reading the reply** (`messaging/flows/booking_text.py`)
+- Each line is read on its own.
+  - A known label, in Arabic or English, names the answer. An answer on the line after an empty label also counts.
+  - Any other line goes to the notes, so nothing written is lost.
+- Event type comes from keywords (زواج, مؤتمر, حفل, فندق …). Anything else is "other".
+- Cars: the largest number written decides the range. With no number, it is shown as "not given".
+- Dates are read in these forms; anything else is kept as written:
+  - words: اليوم, بكرة, today, tomorrow;
+  - day first: 25/12, 25-12-2026;
+  - ISO: 2026-12-25;
   - a day and a month name: 20 ديسمبر, Dec 20.
-- Arabic-Indic digits are accepted.
-- Without a year, the next such day is used.
-- Only today up to a year ahead counts, in the Gregorian calendar (as in the form).
-- A date that cannot be read, or has passed, is asked again with the same list.
+  - Without a year, the next such day is used. Only today up to a year ahead counts (Gregorian).
+- Times are read in forms such as "من 8 م إلى 1 ص", "8:30pm to 11", "8 - 12" and "٨ مساءً".
+  - A start without am or pm is evening, except for a conference.
+  - An end without am or pm is the next one after the start.
+  - What cannot be read is kept as written.
+- Read dates and times are stored like the form's, so the team sees a real date and times.
 
-**Start time**
-- Eight times suited to the type of event:
-  - weddings and parties: 4 pm to 11 pm;
-  - conferences: from 7 am;
-  - other events: a spread through the day.
-- The customer can also type a time: "8:30 م", "٨ مساءً", "8 ونص م", "8pm", "20:30".
-- A typed time with no am or pm, such as "8:30", gets two buttons, 8:30 am and 8:30 pm.
+**An answer is not lost in an open customer-service conversation**
+- Before: after «تواصل معنا», the conversation stayed open, and everything typed later went silently to the team,
+  including the answer to a booking question.
+- Now: while the customer is answering a question, the bot takes the answer. Between questions, what they write
+  goes to the team as before.
 
-**End time**
-- Offered as durations from the start: 2, 3, 4, 5, 6, 8 and 12 hours.
-- Each row shows the clock time, with a second line such as "5 ساعات · اليوم التالي".
-- A typed end with no am or pm is whichever comes next after the start.
-- An end equal to the start is asked again.
+**Language**
+- The menu always ends with the other language: «English» / «العربية», second line "Continue in English" /
+  "المتابعة بالعربية".
 
-**What the team sees**
-- Chat answers are now stored like the form's (ISO date, "HH:MM"), so the team sees the real date and times.
-- An end at or before the start is the next day.
+**Car help** is unchanged: one question at a time, each with Back, Cancel and progress.
 
-**Edit**
-- On the summary, Edit opens a list of the answers, each with its current value as the second line.
-- Choosing one asks only that question and returns to the summary.
-  - Time asks for the start, then the end.
-  - Place asks for the place, then its location.
-- Back from that question returns to the summary unchanged.
-- With the form, Edit still reopens the form.
-
-**Payloads:** `desk:date:<ISO date>`, `desk:start:<HH:MM>`, `desk:until:<HH:MM>` and `desk:fix:<answer>`. Each is
-accepted only on its own question:
-- a date must be within the offered eight days;
-- a time must be a valid HH:MM.
-
-`desk:end` stays End chat.
-
-**BLOCKED until observed on a real phone:** the list rows and their second lines, as above.
+**BLOCKED until observed on a real phone:**
+- copying the listed message;
+- the location request after the booking.

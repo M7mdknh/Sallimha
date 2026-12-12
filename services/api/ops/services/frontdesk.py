@@ -62,11 +62,11 @@ def _location_fields(location: dict | None, typed: str = "") -> dict:
 
 
 def _form_when(data: dict) -> dict:
-    """A booking's real date and times (ISO date, "HH:MM"), from the form or the chat's lists and readers. An end at or
-    before the start is the next day."""
+    """A booking's real date and times (ISO date, "HH:MM"), from the form or read from the one-message booking. An end
+    at or before the start is the next day."""
     from datetime import date, time
 
-    from messaging.flows.front_desk import TIME_VALUE
+    from messaging.flows.booking_text import TIME_VALUE
 
     try:
         day = date.fromisoformat(data.get("date", ""))
@@ -93,6 +93,20 @@ def record_booking(phone: str, language: str, data: dict) -> BookingRequest | No
         **_form_when(data), **_location_fields(data.get("loc"), data.get("loc_text") or ""), **_phone_fields(phone))
     _audit("frontdesk.booking", None, "booking", booking.id, type=booking.event_type, cars=booking.cars_range)
     return booking
+
+
+def add_booking_location(phone: str, booking_id, location: dict | None) -> bool:
+    """A pin sent right after a one-message booking: added to that booking if it is this number's, still new and has no
+    location yet."""
+    booking = BookingRequest.objects.filter(pk=booking_id, phone_hash=keyed_hash(phone, "phone"),
+                                            status=BookingRequest.Status.NEW, latitude__isnull=True).first()
+    if booking is None or not location:
+        return False
+    for field, value in _location_fields(location, "").items():
+        setattr(booking, field, value)
+    booking.save()
+    _audit("frontdesk.booking_location", None, "booking", booking.id)
+    return True
 
 
 def find_ticket(venue, original_phone: str, plate: str):
