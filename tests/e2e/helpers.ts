@@ -113,9 +113,11 @@ export function nextCard(): string {
 }
 
 export async function enterCar(flow: Locator, guest: string, vehicle: string) {
+  const phone = flow.getByLabel(/^(رقم جوال العميل|Customer's mobile number)$/);
+  await expect(phone).toBeVisible(); // the form has rendered: only now does a missing card field mean there is none
   const card = flow.getByLabel(/^(رقم البطاقة|Card number)$/);
   if (await card.count()) await card.fill(nextCard()); // the valet app; a supervisor's relayed registration has none
-  await flow.getByLabel(/^(رقم جوال العميل|Customer's mobile number)$/).fill(guest);
+  await phone.fill(guest);
   const [, plate, rest] = vehicle.match(/^(\S+ \S+)\s*(.*)$/) ?? [vehicle, vehicle, ""];
   await flow.locator(".segment", { hasText: /لوحة أخرى|Other plate/ }).click();
   await flow.getByLabel(/اللوحة كما هي مكتوبة|Plate as written/).fill(plate);

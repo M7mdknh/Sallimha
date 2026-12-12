@@ -62,18 +62,18 @@ def _location_fields(location: dict | None, typed: str = "") -> dict:
 
 
 def _form_when(data: dict) -> dict:
-    """A form booking's real date and times (ISO date, "HH:MM" slots); typed chat answers have none. An end at or
+    """A booking's real date and times (ISO date, "HH:MM"), from the form or the chat's lists and readers. An end at or
     before the start is the next day."""
     from datetime import date, time
 
-    from messaging.flows.front_desk import TIME_SLOT
+    from messaging.flows.front_desk import TIME_VALUE
 
     try:
         day = date.fromisoformat(data.get("date", ""))
     except (TypeError, ValueError):
         return {}
     start, end = data.get("start", ""), data.get("end", "")
-    if not (TIME_SLOT.match(start) and TIME_SLOT.match(end)):
+    if not (TIME_VALUE.match(start) and TIME_VALUE.match(end)):
         return {"event_date": day}
     return {"event_date": day, "start_time": time.fromisoformat(start), "end_time": time.fromisoformat(end),
             "ends_next_day": end <= start}

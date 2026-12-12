@@ -151,3 +151,55 @@ Five independent reviews checked:
 - list second lines.
 
 The simulator stands in for both the Flow and the location request (SIMULATED).
+
+## Amendment 2026-12-12: booking by chat while the form waits for verification
+
+Meta requires business verification before the booking form (Flow) can be published, so the chat questions are the
+booking path for now. They were made quicker and clearer. The form remains the target: setting
+`WHATSAPP_BOOKING_FLOW_ID` switches to it with no other change.
+
+**Date**
+- A list of today and the next seven days ("السبت 12 ديسمبر", second line اليوم / غدًا), plus Back and Cancel.
+- The customer can also type a date:
+  - words: اليوم, بكرة, بعد بكرة, today, tomorrow;
+  - numbers, day first: 25/12, 25-12-2026, 2026-12-25;
+  - a day and a month name: 20 ديسمبر, Dec 20.
+- Arabic-Indic digits are accepted.
+- Without a year, the next such day is used.
+- Only today up to a year ahead counts, in the Gregorian calendar (as in the form).
+- A date that cannot be read, or has passed, is asked again with the same list.
+
+**Start time**
+- Eight times suited to the type of event:
+  - weddings and parties: 4 pm to 11 pm;
+  - conferences: from 7 am;
+  - other events: a spread through the day.
+- The customer can also type a time: "8:30 م", "٨ مساءً", "8 ونص م", "8pm", "20:30".
+- A typed time with no am or pm, such as "8:30", gets two buttons, 8:30 am and 8:30 pm.
+
+**End time**
+- Offered as durations from the start: 2, 3, 4, 5, 6, 8 and 12 hours.
+- Each row shows the clock time, with a second line such as "5 ساعات · اليوم التالي".
+- A typed end with no am or pm is whichever comes next after the start.
+- An end equal to the start is asked again.
+
+**What the team sees**
+- Chat answers are now stored like the form's (ISO date, "HH:MM"), so the team sees the real date and times.
+- An end at or before the start is the next day.
+
+**Edit**
+- On the summary, Edit opens a list of the answers, each with its current value as the second line.
+- Choosing one asks only that question and returns to the summary.
+  - Time asks for the start, then the end.
+  - Place asks for the place, then its location.
+- Back from that question returns to the summary unchanged.
+- With the form, Edit still reopens the form.
+
+**Payloads:** `desk:date:<ISO date>`, `desk:start:<HH:MM>`, `desk:until:<HH:MM>` and `desk:fix:<answer>`. Each is
+accepted only on its own question:
+- a date must be within the offered eight days;
+- a time must be a valid HH:MM.
+
+`desk:end` stays End chat.
+
+**BLOCKED until observed on a real phone:** the list rows and their second lines, as above.
