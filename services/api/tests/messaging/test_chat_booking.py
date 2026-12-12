@@ -1,25 +1,37 @@
-"""Booking by chat, enhanced (ADR-0020 amendment, 2026-12-12): while the booking form waits for Meta's business
-verification, the date and times are chosen from lists (or typed and understood), and the summary's Edit changes one
-answer instead of starting again. Synthetic numbers; WhatsApp results are SIMULATED."""
+"""Booking in one message (ADR-0020 amendment, 2026-12-12): while the booking form waits for Meta's business
+verification, the customer gets one message listing the details, answers it once and gets the reference with what was
+understood. Also: an answer reaches its question even while a customer-service conversation is open, and the menu
+switches language. Synthetic numbers; WhatsApp results are SIMULATED."""
 
 from datetime import date, time, timedelta
 
 import pytest
-from django.utils import timezone
 
 from core.crypto import keyed_hash
-from messaging import outbox
-from messaging.flows.front_desk import parse_date, parse_time
+from messaging.flows.booking_text import parse_date, parse_time, read_details
 from messaging.models import Conversation, MessageOutbox
 from ops.models import BookingRequest
-from tests.wa import say, share_location, tap
+from tests.wa import PIN, say, share_location, tap
 
 STRANGER = "+966551117788"
 DAY = date(2026, 12, 12)  # a Saturday
 
+ARABIC = """الاسم: محمد التجريبي
+نوع المناسبة: حفل زواج
+المكان: قاعة تجريبية
+الموقع (رابط خرائط قوقل إن وُجد):
+التاريخ: {day}
+الوقت (من – إلى): من 8 م إلى 1 ص
+عدد السيارات تقريبًا: حوالي 120
+ملاحظات: مدخلان"""
+
+
+def _rows():
+    return MessageOutbox.objects.filter(to_phone_hash=keyed_hash(STRANGER, "phone")).order_by("-id")
+
 
 def _last():
-    return MessageOutbox.objects.filter(to_phone_hash=keyed_hash(STRANGER, "phone")).order_by("-id").first()
+    return _rows().first()
 
 
 def _payloads(row):
@@ -36,48 +48,126 @@ def _today():
     return _today()
 
 
-def _to_date(event_type="wedding"):
+def _book(lang="ar"):
+    say(STRANGER, "مرحبًا سلّمهم")
+    tap(STRANGER, f"desk:lang:{lang}")
+    tap(STRANGER, "desk:menu:book")
+
+
+def _future(days=9):
+    day = _today() + timedelta(days=days)
+    return day, f"{day.day}/{day.month}"
+
+
+# --- the one message -------------------------------------------------------------------------------------------------
+
+def test_booking_sends_the_instructions_with_cancel_then_a_plain_form_to_copy(db, world):
+    _book()
+    form, instructions = list(_rows()[:2])
+    assert instructions.template == "frontdesk.book_details" and _payloads(instructions) == ["desk:cancel"]
+    assert form.template == "frontdesk.book_details_form" and form.buttons == []  # plain text: easy to copy
+    assert _step() == "book_details"
+
+
+def test_the_filled_form_is_recorded_at_once_and_repeated_back(db, world):
+    _book()
+    day, typed = _future()
+    say(STRANGER, ARABIC.format(day=typed))
+    booking = BookingRequest.objects.get()
+    assert (booking.contact_name, booking.event_type, booking.place_text, booking.cars_range, booking.notes) == (
+        "محمد التجريبي", "wedding", "قاعة تجريبية", "50_150", "مدخلان")
+    assert (booking.event_date, booking.start_time, booking.end_time, booking.ends_next_day) == (
+        day, time(20), time(1), True)
+    received, pin = list(_rows()[:2])[::-1]
+    assert received.template == "frontdesk.book_received" and received.params["ref"] == f"B-{booking.id}"
+    assert "8:00 م – 1:00 ص (اليوم التالي)" in received.params["details"]
+    assert pin.template == "frontdesk.book_pin" and pin.params["__ui"]["kind"] == "location"  # no location written
+    assert _step() == "book_pin"
+
+
+def test_a_pin_sent_after_the_booking_is_added_to_it(db, world):
+    _book()
+    say(STRANGER, ARABIC.format(day=_future()[1]))
+    share_location(STRANGER)
+    booking = BookingRequest.objects.get()
+    assert (booking.latitude, booking.location_name) == (PIN["latitude"], PIN["name"])
+    assert _last().template == "frontdesk.book_pin_thanks" and _step() == "menu"
+
+
+def test_writing_after_the_booking_opens_the_menu_instead_of_a_second_booking(db, world):
+    _book()
+    say(STRANGER, ARABIC.format(day=_future()[1]))
+    say(STRANGER, "شكرا جزيلا لكم")
+    assert BookingRequest.objects.count() == 1 and _last().template == "frontdesk.menu"
+
+
+def test_an_english_form_with_a_maps_link_needs_no_pin(db, world):
+    _book("en")
+    day, typed = _future(4)
+    say(STRANGER, f"Name: Synthetic Organiser\nEvent type: Conference\nPlace: Synthetic Hotel\n"
+                  f"Location (Google Maps link, if you have one): https://maps.app.goo.gl/synthetic\nDate: {typed}\n"
+                  f"Time (from – to): 9 - 2\nApproximate number of cars: 40\nNotes:")
+    booking = BookingRequest.objects.get()
+    assert (booking.event_type, booking.cars_range, booking.location_name) == (
+        "conference", "lt50", "https://maps.app.goo.gl/synthetic")
+    assert (booking.start_time, booking.end_time, booking.ends_next_day) == (time(9), time(14), False)
+    assert _last().template == "frontdesk.book_received" and _step() == "menu"
+    assert "Time: 9:00 am – 2:00 pm" in _last().params["details"]
+
+
+def test_a_greeting_instead_of_the_details_asks_again(db, world):
+    _book()
+    say(STRANGER, "تمام")
+    assert not BookingRequest.objects.exists() and _step() == "book_details"
+    assert list(_rows()[:2])[1].template == "frontdesk.book_details_again"
+
+
+def test_details_written_freely_are_kept_for_the_team(db, world):
+    _book()
+    say(STRANGER, "أبغى خدمة صف سيارات لزواج يوم الخميس في قاعة الورود")
+    booking = BookingRequest.objects.get()
+    assert booking.notes == "أبغى خدمة صف سيارات لزواج يوم الخميس في قاعة الورود"
+    assert (booking.contact_name, booking.cars_range) == ("—", "unknown")
+
+
+def test_cancel_before_answering_returns_to_the_menu(db, world):
+    _book()
+    tap(STRANGER, "desk:cancel")
+    assert _last().template == "frontdesk.cancelled" and not BookingRequest.objects.exists()
+
+
+# --- answers are not swallowed by an open customer-service conversation ---------------------------------------------
+
+def test_an_answer_reaches_its_question_while_a_support_conversation_is_open(db, world):
+    from ops.models import SupportMessage
+
     say(STRANGER, "مرحبًا سلّمهم")
     tap(STRANGER, "desk:lang:ar")
+    tap(STRANGER, "desk:menu:support")
+    say(STRANGER, "hello team")
+    say(STRANGER, "القائمة")
     tap(STRANGER, "desk:menu:book")
-    say(STRANGER, "Synthetic Organiser")
-    tap(STRANGER, f"desk:type:{event_type}")
-    say(STRANGER, "Synthetic Hall")
-    share_location(STRANGER)
+    say(STRANGER, ARABIC.format(day=_future()[1]))
+    assert BookingRequest.objects.count() == 1
+    assert list(SupportMessage.objects.values_list("text", flat=True)) == ["hello team"]
+    say(STRANGER, "one more thing for the team")  # between questions: to the team again
+    assert SupportMessage.objects.count() == 2
 
 
-def _to_summary():
-    _to_date()
-    tap(STRANGER, f"desk:date:{(_today() + timedelta(days=3)).isoformat()}")
-    tap(STRANGER, "desk:start:20:00")
-    tap(STRANGER, "desk:until:01:00")
-    tap(STRANGER, "desk:cars:50_150")
-    tap(STRANGER, "desk:skip")
+# --- language --------------------------------------------------------------------------------------------------------
+
+def test_the_menu_always_offers_the_other_language(db, world):
+    say(STRANGER, "مرحبًا سلّمهم")
+    tap(STRANGER, "desk:lang:ar")
+    assert _payloads(_last())[-1] == "desk:lang:en"
+    tap(STRANGER, "desk:lang:en")
+    menu = _last()
+    assert menu.template == "frontdesk.menu" and menu.language == "en" and _payloads(menu)[-1] == "desk:lang:ar"
+    tap(STRANGER, "desk:menu:book")
+    assert list(_rows()[:2])[1].language == "en"
 
 
-# --- the date --------------------------------------------------------------------------------------------------------
-
-def test_the_date_is_chosen_from_the_next_eight_days(db, world):
-    _to_date()
-    ask = _last()
-    assert ask.template == "frontdesk.book_date" and ask.params["__ui"] == {"kind": "list"}
-    today = _today()
-    days = [f"desk:date:{(today + timedelta(days=i)).isoformat()}" for i in range(8)]
-    assert _payloads(ask) == [*days, "desk:back", "desk:cancel"]
-    assert ask.buttons[0][2]["desc"] == "اليوم" and ask.buttons[1][2]["desc"] == "غدًا"
-    tap(STRANGER, days[2])
-    assert _step() == "book_start"
-
-
-def test_a_typed_date_is_understood_and_a_bad_one_asked_again(db, world):
-    _to_date()
-    say(STRANGER, "غير معروف")
-    assert _last().template == "frontdesk.book_date_invalid" and _step() == "book_date"
-    assert len(_payloads(_last())) == 10  # the same list again
-    target = _today() + timedelta(days=20)
-    say(STRANGER, f"{target.day}/{target.month}")
-    assert _step() == "book_start"
-
+# --- reading what was written ----------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize(("text", "expected"), [
     ("25/12", date(2026, 12, 25)), ("٢٥/١٢", date(2026, 12, 25)), ("25-12-2026", date(2026, 12, 25)),
@@ -90,37 +180,8 @@ def test_dates_are_read_in_arabic_and_english(text, expected):
 
 
 @pytest.mark.parametrize("text", ["10/12/2026", "31/2", "1448-06-01", "next week", "", "45/1"])
-def test_past_impossible_or_unclear_dates_are_refused(text):
+def test_past_impossible_or_unclear_dates_are_not_read(text):
     assert parse_date(text, DAY) is None
-
-
-# --- the times -------------------------------------------------------------------------------------------------------
-
-@pytest.mark.parametrize(("event_type", "first", "last"), [
-    ("wedding", "16:00", "23:00"), ("party", "16:00", "23:00"), ("conference", "07:00", "20:00"),
-])
-def test_start_times_suit_the_type_of_event(db, world, event_type, first, last):
-    _to_date(event_type)
-    tap(STRANGER, f"desk:date:{_today().isoformat()}")
-    ask = _last()
-    assert ask.template == "frontdesk.book_start" and ask.params["__ui"] == {"kind": "list"}
-    times = _payloads(ask)[:-2]
-    assert len(times) == 8 and times[0] == f"desk:start:{first}" and times[-1] == f"desk:start:{last}"
-    assert ask.buttons[4][2]["title"] in ("8:00 م", "2:00 م")
-
-
-def test_end_times_are_offered_as_durations_from_the_start(db, world):
-    _to_date()
-    tap(STRANGER, f"desk:date:{_today().isoformat()}")
-    tap(STRANGER, "desk:start:20:00")
-    ask = _last()
-    assert ask.template == "frontdesk.book_end" and ask.params["start"] == "8:00 م"
-    assert _payloads(ask) == ["desk:until:22:00", "desk:until:23:00", "desk:until:00:00", "desk:until:01:00",
-                              "desk:until:02:00", "desk:until:04:00", "desk:until:08:00", "desk:back", "desk:cancel"]
-    titles = [b[2] for b in ask.buttons[:7]]
-    assert titles[0] == {"title": "10:00 م", "desc": "ساعتان"}
-    assert titles[3] == {"title": "1:00 ص", "desc": "5 ساعات · اليوم التالي"}
-    assert titles[6] == {"title": "8:00 ص", "desc": "12 ساعة · اليوم التالي"}
 
 
 @pytest.mark.parametrize(("text", "expected"), [
@@ -133,116 +194,21 @@ def test_times_are_read_in_arabic_and_english(text, expected):
     assert parse_time(text) == expected
 
 
-@pytest.mark.parametrize("text", ["25:00", "8:75", "soon", "", "من 8 إلى 12"])
-def test_unclear_times_are_refused(text):
-    assert parse_time(text) == (None, False)
+@pytest.mark.parametrize(("time_text", "event", "start", "end"), [
+    ("من 8 م إلى 1 ص", "زواج", "20:00", "01:00"), ("8 - 12", "حفلة", "20:00", "00:00"),
+    ("9 - 2", "مؤتمر", "09:00", "14:00"), ("8:30pm to 11", "party", "20:30", "23:00"),
+    ("بعد العشاء", "زواج", "بعد العشاء", ""),
+])
+def test_a_time_range_is_read_with_sensible_am_and_pm(time_text, event, start, end):
+    details = read_details(f"المناسبة: {event}\nالوقت: {time_text}", DAY)
+    assert (details["start"], details["end"]) == (start, end)
 
 
-def test_a_start_without_am_or_pm_is_asked_with_two_buttons(db, world):
-    _to_date()
-    tap(STRANGER, f"desk:date:{_today().isoformat()}")
-    say(STRANGER, "8:30")
-    ask = _last()
-    assert ask.template == "frontdesk.book_start_period" and _step() == "book_start"
-    assert _payloads(ask) == ["desk:start:08:30", "desk:start:20:30", "desk:back"]
-    tap(STRANGER, "desk:start:20:30")
-    assert _step() == "book_end"
+def test_an_answer_on_the_line_after_its_label_is_read():
+    details = read_details("الاسم:\nمحمد\nالتاريخ:\n25/12\nعدد السيارات:\n300 تقريبًا", DAY)
+    assert (details["name"], details["date"], details["cars"]) == ("محمد", "2026-12-25", "150_300")
 
 
-def test_a_typed_end_without_am_or_pm_is_the_next_one_after_the_start(db, world):
-    _to_date()
-    tap(STRANGER, f"desk:date:{_today().isoformat()}")
-    say(STRANGER, "9 م")
-    say(STRANGER, "1")
-    assert _step() == "book_cars"
-    say(STRANGER, "x")  # cars is a choice: asked again
-    tap(STRANGER, "desk:cars:lt50")
-    tap(STRANGER, "desk:skip")
-    assert _last().params["start"] == "9:00 م" and _last().params["end"] == "1:00 ص (اليوم التالي)"
-
-
-def test_an_end_equal_to_the_start_or_unclear_is_asked_again(db, world):
-    _to_date()
-    tap(STRANGER, f"desk:date:{_today().isoformat()}")
-    tap(STRANGER, "desk:start:20:00")
-    say(STRANGER, "8 م")
-    assert _last().template == "frontdesk.book_time_invalid" and _step() == "book_end"
-    tap(STRANGER, "desk:until:99:00")  # a forged choice changes nothing
-    assert _step() == "book_end"
-
-
-def test_a_chat_booking_reaches_the_team_with_its_real_date_and_times(db, world):
-    _to_summary()
-    tap(STRANGER, "desk:send")
-    booking = BookingRequest.objects.get()
-    assert booking.event_date == _today() + timedelta(days=3)
-    assert (booking.start_time, booking.end_time, booking.ends_next_day) == (time(20), time(1), True)
-
-
-def test_the_lists_fit_whatsapps_limits(db, world):
-    _to_summary()
-    tap(STRANGER, "desk:edit")
-    for row in MessageOutbox.objects.filter(to_phone_hash=keyed_hash(STRANGER, "phone")):
-        if (row.params.get("__ui") or {}).get("kind") != "list":
-            continue
-        sent = outbox.render(row, timezone.now())
-        assert len(sent.buttons) <= 10
-        assert all(len(title) <= 24 for _, title in sent.buttons), sent.buttons
-        assert all(len(d) <= 72 for d in sent.descriptions)
-
-
-# --- edit one answer -------------------------------------------------------------------------------------------------
-
-def test_edit_lists_the_answers_with_their_current_values(db, world):
-    _to_summary()
-    tap(STRANGER, "desk:edit")
-    ask = _last()
-    assert ask.template == "frontdesk.book_edit" and ask.params["__ui"] == {"kind": "list"}
-    assert _payloads(ask) == ["desk:fix:name", "desk:fix:type", "desk:fix:place", "desk:fix:date", "desk:fix:time",
-                              "desk:fix:cars", "desk:fix:notes", "desk:back"]
-    assert ask.buttons[0][2] == {"title": "الاسم", "desc": "Synthetic Organiser"}
-    assert ask.buttons[4][2]["desc"] == "8:00 م – 1:00 ص"
-    tap(STRANGER, "desk:back")
-    assert _last().template == "frontdesk.book_summary"
-
-
-def test_changing_the_date_returns_straight_to_the_summary(db, world):
-    _to_summary()
-    tap(STRANGER, "desk:edit")
-    tap(STRANGER, "desk:fix:date")
-    assert _last().template == "frontdesk.book_date" and _last().params["progress"] == ""
-    new_day = _today() + timedelta(days=5)
-    tap(STRANGER, f"desk:date:{new_day.isoformat()}")
-    summary = _last()
-    assert summary.template == "frontdesk.book_summary" and summary.params["start"] == "8:00 م"
-    tap(STRANGER, "desk:send")
-    assert BookingRequest.objects.get().event_date == new_day
-
-
-def test_changing_the_time_asks_start_then_end_then_shows_the_summary(db, world):
-    _to_summary()
-    tap(STRANGER, "desk:edit")
-    tap(STRANGER, "desk:fix:time")
-    tap(STRANGER, "desk:start:18:00")
-    assert _step() == "book_end"
-    tap(STRANGER, "desk:until:22:00")
-    assert _last().template == "frontdesk.book_summary" and _last().params["end"] == "10:00 م"
-
-
-def test_changing_the_place_asks_for_its_location_too(db, world):
-    _to_summary()
-    tap(STRANGER, "desk:edit")
-    tap(STRANGER, "desk:fix:place")
-    say(STRANGER, "Another Synthetic Hall")
-    assert _step() == "book_location"
-    tap(STRANGER, "desk:skip")
-    summary = _last()
-    assert summary.template == "frontdesk.book_summary" and summary.params["place"] == "Another Synthetic Hall"
-
-
-def test_back_from_the_changed_question_returns_to_the_summary_unchanged(db, world):
-    _to_summary()
-    tap(STRANGER, "desk:edit")
-    tap(STRANGER, "desk:fix:name")
-    tap(STRANGER, "desk:back")
-    assert _last().template == "frontdesk.book_summary" and _last().params["name"] == "Synthetic Organiser"
+def test_unlabelled_lines_go_to_the_notes():
+    details = read_details("الاسم: محمد\nنحتاج 4 موظفين\nNotes: VIP entrance", DAY)
+    assert details["notes"] == "VIP entrance / نحتاج 4 موظفين"

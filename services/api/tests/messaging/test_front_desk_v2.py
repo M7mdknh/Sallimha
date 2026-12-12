@@ -71,7 +71,7 @@ def test_the_menu_is_a_list_whose_options_have_a_second_line(db, world):
     _arabic()
     menu = _last()
     assert menu.params["__ui"] == {"kind": "list"}
-    assert [b[1] for b in menu.buttons] == ["menu_book", "menu_help", "menu_support"]
+    assert [b[1] for b in menu.buttons] == ["menu_book", "menu_help", "menu_support", "menu_lang_en"]
     from messaging.outbox import render
 
     payload = render(menu, menu.next_attempt_at)
@@ -176,26 +176,26 @@ def test_skipping_the_location_still_allows_sending(db, world, form):
 
 def test_back_returns_to_the_previous_question_and_from_the_first_to_the_menu(db, world):
     _arabic()
-    tap(STRANGER, "desk:menu:book")
+    tap(STRANGER, "desk:menu:help")
     first = _last()
-    assert first.template == "frontdesk.book_name" and _payloads(first) == ["desk:back"]
-    assert first.params["progress"] == "الخطوة 1 من 9\n"
-    say(STRANGER, "Synthetic Organiser")
-    types = _last()
-    assert _payloads(types)[-2:] == ["desk:back", "desk:cancel"] and types.params["progress"] == "الخطوة 2 من 9\n"
+    assert first.template == "frontdesk.help_place" and _payloads(first)[-1] == "desk:back"
+    assert first.params["progress"] == "الخطوة 1 من 4\n"
+    tap(STRANGER, "desk:place:other")
+    pin_alt = _last()
+    assert _payloads(pin_alt) == ["desk:back", "desk:cancel"]
     tap(STRANGER, "desk:back")
-    assert _last().template == "frontdesk.book_name"
+    assert _last().template == "frontdesk.help_place"
     tap(STRANGER, "desk:back")
     assert _last().template == "frontdesk.menu" and _conv().step == "menu"
 
 
 def test_cancel_clears_the_answers_and_shows_the_menu(db, world):
     _arabic()
-    tap(STRANGER, "desk:menu:book")
-    say(STRANGER, "Synthetic Organiser")
+    tap(STRANGER, "desk:menu:help")
+    tap(STRANGER, "desk:place:other")
     tap(STRANGER, "desk:cancel")
     assert _last().template == "frontdesk.cancelled" and _last().params["__ui"] == {"kind": "list"}
-    assert "name" not in _conv().data and _conv().data["lang"] == "ar"
+    assert "venue_id" not in _conv().data and _conv().data["lang"] == "ar"
 
 
 def test_back_after_choosing_the_wrong_place_offers_the_places_again(ops):
@@ -209,10 +209,9 @@ def test_back_after_choosing_the_wrong_place_offers_the_places_again(ops):
 
 def test_an_old_button_from_an_earlier_question_asks_the_current_one_again(db, world):
     _arabic()
-    tap(STRANGER, "desk:menu:book")
-    say(STRANGER, "Synthetic Organiser")
+    tap(STRANGER, "desk:menu:help")
     tap(STRANGER, "desk:cars:lt50")  # not the question being asked
-    assert _last().template == "frontdesk.book_type" and "cars" not in _conv().data
+    assert _last().template == "frontdesk.help_place" and _conv().step == "help_place"
 
 
 # --- phone off: location ---------------------------------------------------------------------------------------------
