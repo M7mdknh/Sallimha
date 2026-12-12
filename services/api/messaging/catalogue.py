@@ -22,17 +22,9 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ar": 'كيف نقدر نخدمك؟ اضغط «الخيارات» واختر.',
         "en": 'How can we help you? Tap “Options” and choose.',
     },
-    "frontdesk.cancelled": {
-        "ar": 'تم الإلغاء. كيف نقدر نخدمك؟',
-        "en": 'Cancelled. How can we help you?',
-    },
     "frontdesk.book_form": {
         "ar": 'يسعدنا خدمتك! 🚗\nاضغط «تعبئة الحجز» وأدخل تفاصيل المناسبة واختر التاريخ والوقت، ثم «إرسال».',
         "en": 'Happy to help! 🚗\nTap “Fill in booking”, add the event details, choose the date and time, then “Send”.',
-    },
-    "frontdesk.book_form_alt": {
-        "ar": 'غيّرت رأيك؟ اضغط «إلغاء».',
-        "en": 'Changed your mind? Tap “Cancel”.',
     },
     "frontdesk.book_form_invalid": {
         "ar": 'لم تكتمل بيانات الحجز. اضغط «تعبئة الحجز» وأكمل الحقول المطلوبة.',
@@ -127,8 +119,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": 'Your message has reached us. Our team will reply soon.',
     },
     "frontdesk.support_ended": {
-        "ar": 'تم إنهاء المحادثة، شكرًا لتواصلك معنا. كيف نقدر نخدمك؟',
-        "en": 'The conversation has ended, thank you for contacting us. How can we help you?',
+        "ar": 'تم إنهاء المحادثة، شكرًا لتواصلك معنا.',
+        "en": 'The conversation has ended, thank you for contacting us.',
     },
     "frontdesk.choose": {
         "ar": 'اختر من الخيارات أعلاه، أو اكتب «القائمة» للبدء من جديد.',
@@ -428,10 +420,8 @@ BUTTONS: dict[str, dict[str, str]] = {
     "menu_book": {"ar": "احجز سلّمهم", "en": "Book Sallimhum"},
     "menu_help": {"ar": "اطلب سيارتي", "en": "Request my car"},
     "menu_support": {"ar": "تواصل معنا", "en": "Talk to us"},
-    "menu_lang_en": {"ar": "English", "en": "English"},
-    "menu_lang_ar": {"ar": "العربية", "en": "العربية"},
+    "start_over": {"ar": "ابدأ من جديد", "en": "Start over"},
     "back": {"ar": "رجوع", "en": "Back"},
-    "cancel": {"ar": "إلغاء", "en": "Cancel"},
     "end_chat": {"ar": "إنهاء المحادثة", "en": "End chat"},
     "flow_cta": {"ar": "تعبئة الحجز", "en": "Fill in booking"},
     "location_cta": {"ar": "إرسال الموقع", "en": "Send location"},
@@ -501,8 +491,6 @@ ROW_DESCRIPTIONS: dict[str, dict[str, str]] = {
     "menu_book": {"ar": "خدمة صف السيارات لمناسبتك", "en": "Valet parking for your event"},
     "menu_help": {"ar": "جوالي خارج الخدمة", "en": "My phone is off"},
     "menu_support": {"ar": "تحدّث مع فريقنا مباشرة", "en": "Chat with our team"},
-    "menu_lang_en": {"ar": "Continue in English", "en": "Continue in English"},
-    "menu_lang_ar": {"ar": "المتابعة بالعربية", "en": "المتابعة بالعربية"},
 }
 
 # Labels in the reply that repeats a one-message booking back to the customer (ADR-0020 amendment, 2026-12-12).

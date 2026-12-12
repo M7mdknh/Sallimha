@@ -60,24 +60,27 @@ def test_after_the_language_the_menu_offers_booking_car_help_and_customer_servic
     tap(STRANGER, "desk:lang:en")
     row = _last(STRANGER)
     assert (row.template, row.language) == ("frontdesk.menu", "en")
-    assert _payloads(row) == ["desk:menu:book", "desk:menu:help", "desk:menu:support", "desk:lang:ar"]
+    assert _payloads(row) == ["desk:menu:book", "desk:menu:help", "desk:menu:support"]  # the language came first
 
 
-def test_the_language_is_remembered_and_menu_brings_the_menu_back(db, world):
+def test_every_start_asks_the_language_first(db, world):
     _choose_arabic()
     say(STRANGER, "القائمة")
-    assert _last(STRANGER).template == "frontdesk.menu"
-    say(STRANGER, "hi again")  # idle with a known language: straight to the menu
+    assert _last(STRANGER).template == "frontdesk.welcome"
+    say(STRANGER, "hi again")  # the language question again, then the menu
+    assert _last(STRANGER).template == "frontdesk.welcome"
+    tap(STRANGER, "desk:lang:ar")
     assert _last(STRANGER).template == "frontdesk.menu" and _last(STRANGER).language == "ar"
 
 
 def test_a_customer_with_a_ticket_also_gets_request_my_car_in_the_menu(ops):
     ticket = park(ops.valets[0], ops.event, GUEST)
     say(GUEST, "menu")
+    assert _last(GUEST).template == "frontdesk.welcome"
+    tap(GUEST, "desk:lang:ar")
     menu = _last(GUEST)
     assert menu.template == "frontdesk.menu"
-    assert _payloads(menu) == ["desk:menu:request", "desk:menu:book", "desk:menu:help", "desk:menu:support",
-                               "desk:lang:en"]  # a list
+    assert _payloads(menu) == ["desk:menu:request", "desk:menu:book", "desk:menu:help", "desk:menu:support"]
     tap(GUEST, "desk:menu:request")
     assert RetrievalRequest.objects.get(ticket=ticket).state == "QUEUED"
 
@@ -241,7 +244,7 @@ def test_closing_a_conversation_hands_the_number_back_to_the_bot(db, world):
     admin = make_staff(world.org, Role.ADMIN)
     frontdesk.close_thread(admin, thread)
     say(STRANGER, "hello")
-    assert _last(STRANGER).template == "frontdesk.menu"
+    assert _last(STRANGER).template == "frontdesk.welcome"
     assert SupportMessage.objects.filter(thread=thread).count() == 0
 
 

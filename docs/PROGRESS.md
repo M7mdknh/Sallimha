@@ -2,6 +2,12 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-12 — WhatsApp: language first, Start over, no Cancel (ADR-0020 amendment)
+- Every start asks the language, then shows the menu, which no longer has a language row.
+- A finished request ends with **Start over** («ابدأ من جديد»), back to the language question.
+- No Cancel in the middle of a request: the form and the one-message booking have no buttons, and car help keeps Back.
+- BLOCKED until observed on a real phone.
+
 ## 2026-12-12 — Booking form as the booking path; digital car card (ADR-0020 amendment, ADR-0023)
 - **Booking:** with `WHATSAPP_BOOKING_FLOW_ID` set, «احجز سلّمهم» opens the published form (Cancel only). A completed
   form is recorded at once, answered with its reference and what was understood, then an optional Send location request

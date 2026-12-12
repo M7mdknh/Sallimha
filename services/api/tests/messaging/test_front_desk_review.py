@@ -58,14 +58,14 @@ def test_an_unfinished_booking_really_expires_after_a_day_of_silence(db, world):
     Conversation.objects.filter(party_key=f"guest:{keyed_hash(STRANGER, 'phone')}").update(
         updated_at=start, last_inbound_at=start, data={"lang": "ar", "_at": start.isoformat()})
     _say_at(STRANGER, "hi", timezone.now())  # days later: not taken as the contact name
-    assert _last(STRANGER).template == "frontdesk.menu"
+    assert _last(STRANGER).template == "frontdesk.welcome"
 
 
 def test_the_ready_message_restarts_the_menu_from_any_step(db, world):
     _arabic()
     tap(STRANGER, "desk:menu:book")
     say(STRANGER, "مرحبًا سلّمهم")
-    assert _last(STRANGER).template == "frontdesk.menu"
+    assert _last(STRANGER).template == "frontdesk.welcome"
 
 
 def test_a_ticket_holder_can_complete_a_booking_through_the_menu(ops):

@@ -233,3 +233,27 @@ of the chat booking (too long; answers lost; Back not wanted) shaped the form pa
 - the published Flow opening from «تعبئة الحجز» with today's date range and the lists in the customer's language;
 - a submitted form arriving as a booking with its reference;
 - the location request after it.
+
+## Amendment 2026-12-12 (latest): language first, Start over, no Cancel
+
+The owner's words: "make the language choice the first step, then start the choices do not put it inside the choices";
+"after one processes finished, give a button to start over (with the same language question)"; "also remove the
+cancellation in the middle of the process".
+
+- **Language first, every time.** A greeting, «القائمة» / "menu", or Start over asks the language (the bilingual
+  welcome with «العربية» / «English»), then shows the menu. This includes ticket holders, who are no longer taken
+  straight to the menu in their ticket's language. The menu no longer has a language row.
+- **Start over** («ابدأ من جديد» / "Start over") is the button on the last message of a finished request:
+  - booking received (`book_received`; the optional pin request follows it);
+  - location added (`book_pin_thanks`);
+  - daily booking limit (`book_limit`);
+  - car help received (`help_sent`);
+  - customer-service conversation ended by the customer (`support_ended`, which no longer shows the menu).
+
+  It leads to the language question.
+- **No Cancel in the middle of a request.**
+  - The booking form and the one-message booking are sent with no buttons; the "Changed your mind?" message is gone.
+  - Car-help questions keep **Back** only: from the first question, Back returns to the menu.
+  - Typing «القائمة» or a greeting still starts again.
+  - A Cancel button tapped on an older message starts again at the language question.
+- Retired: `frontdesk.cancelled`, `frontdesk.book_form_alt`, the `cancel` button, the `menu_lang_*` rows.
