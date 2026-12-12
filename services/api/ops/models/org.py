@@ -19,6 +19,9 @@ class Venue(models.Model):
     # Place defaults over the company settings, per key; a project overrides these in turn (ADR-0019).
     timings = models.JSONField(default=dict, blank=True)
     template_overrides = models.JSONField(default=dict, blank=True)
+    # Archived instead of deleted when it has history (ADR-0024): hidden from lists and pickers, records kept.
+    archived_at = models.DateTimeField(null=True, blank=True)
+    archived_by = models.ForeignKey("ops.Staff", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
 
 
 class ParkingZone(models.Model):
@@ -76,6 +79,9 @@ class Event(models.Model):
     closed_by = models.ForeignKey(
         "ops.Staff", null=True, blank=True, on_delete=models.PROTECT, related_name="closed_events"
     )
+    # Archived instead of deleted when it has history (ADR-0024): hidden from lists, read-only, records kept.
+    archived_at = models.DateTimeField(null=True, blank=True)
+    archived_by = models.ForeignKey("ops.Staff", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
 
 
 class OperatingConfig(models.Model):

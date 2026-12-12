@@ -70,7 +70,7 @@ test("a booking request filled in on the WhatsApp form, with its location, is tu
   await customerTypes(page, "مرحبًا سلّمهم");
   await customerTaps(page, "العربية");
   await customerTaps(page, "احجز سلّمهم");
-  await expect(page.getByRole("log").locator(".bubble-out").nth(-2)).toContainText("اضغط «تعبئة الحجز»", { timeout: 30_000 });
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("اضغط «تعبئة الحجز»", { timeout: 30_000 });
   await customerTaps(page, "تعبئة الحجز"); // the simulator submits the form with synthetic answers
   // Recorded at once (ADR-0020 amendment 2026-12-12): the reference and what was understood, then the optional pin.
   const received = page.getByRole("log").locator(".bubble-out").nth(-2);
@@ -103,7 +103,7 @@ test("a booking request filled in on the WhatsApp form, with its location, is tu
   await expect(project).toContainText(/مغلقة|مغلق|CLOSED/);
 });
 
-test("a customer who picks the wrong place goes back, and can end a customer-service chat", async ({ page }, info) => {
+test("a customer who picks the wrong place goes back, ends a customer-service chat and starts over at the language", async ({ page }, info) => {
   test.setTimeout(120_000);
   const phone = info.project.name === "desktop" ? "+966550007721" : "+966550007722";
   await loginAs(page, "admin");
@@ -121,4 +121,8 @@ test("a customer who picks the wrong place goes back, and can end a customer-ser
   await customerTaps(page, "تواصل معنا");
   await customerTaps(page, "إنهاء المحادثة");
   await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("تم إنهاء المحادثة", { timeout: 30_000 });
+  await customerTaps(page, "ابدأ من جديد"); // Start over: the language question first, then the menu
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("اختر لغتك", { timeout: 30_000 });
+  await customerTaps(page, "English");
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("How can we help you", { timeout: 30_000 });
 });

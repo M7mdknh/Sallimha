@@ -624,6 +624,12 @@ paths:
       description: |-
         The projects this person may see: every project for an admin, assigned ones otherwise. Open projects carry live
         counts, so Operations can show them side by side.
+      parameters:
+      - in: query
+        name: archived
+        schema:
+          type: boolean
+        description: Include archived projects (admins)
       tags:
       - events
       security:
@@ -654,6 +660,69 @@ paths:
         required: true
       tags:
       - events
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/events/{event_id}/details:
+    post:
+      operationId: events_details_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequestRequest'
       security:
       - sessionCookie: []
       responses:
@@ -1175,6 +1244,89 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/events/{event_id}/removal:
+    get:
+      operationId: events_removal_retrieve
+      description: 'GET: what Delete would do now. POST: delete it, or archive it
+        when it has history.'
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - events
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemovalCheck'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+    post:
+      operationId: events_removal_create
+      description: 'GET: what Delete would do now. POST: delete it, or archive it
+        when it has history.'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - events
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemovalResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/events/{event_id}/report:
     get:
       operationId: events_report_retrieve
@@ -1203,6 +1355,58 @@ paths:
           description: ''
         '404':
           description: Not found or out of scope
+  /api/events/{event_id}/restore:
+    post:
+      operationId: events_restore_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - events
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/events/{event_id}/settings:
     get:
       operationId: events_settings_retrieve
@@ -5899,6 +6103,12 @@ paths:
   /api/venues:
     get:
       operationId: venues_list
+      parameters:
+      - in: query
+        name: archived
+        schema:
+          type: boolean
+        description: Include archived places
       tags:
       - venues
       security:
@@ -6072,6 +6282,137 @@ paths:
             schema:
               $ref: '#/components/schemas/VenueCentreRequestRequest'
         required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/venues/{venue_id}/removal:
+    get:
+      operationId: venues_removal_retrieve
+      parameters:
+      - in: path
+        name: venue_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - venues
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemovalCheck'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+    post:
+      operationId: venues_removal_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: venue_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - venues
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemovalResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/venues/{venue_id}/restore:
+    post:
+      operationId: venues_restore_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: venue_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - venues
       security:
       - sessionCookie: []
       responses:
@@ -6368,6 +6709,16 @@ paths:
           description: ''
 components:
   schemas:
+    ActionEnum:
+      enum:
+      - delete
+      - archive
+      - refused
+      type: string
+      description: |-
+        * `delete` - delete
+        * `archive` - archive
+        * `refused` - refused
     ActivityHour:
       type: object
       properties:
@@ -7268,10 +7619,15 @@ components:
           type: string
         time_zone:
           type: string
+        maps_url:
+          type: string
+          nullable: true
+          description: The place's Google Maps link; null while not set
         period:
           $ref: '#/components/schemas/EventPeriod'
       required:
       - id
+      - maps_url
       - name
       - period
       - status
@@ -7411,8 +7767,13 @@ components:
           type: string
         time_zone:
           type: string
+        maps_url:
+          type: string
+          nullable: true
+          description: The place's Google Maps link; null while not set
       required:
       - id
+      - maps_url
       - name
       - status
       - time_zone
@@ -7497,9 +7858,18 @@ components:
           - $ref: '#/components/schemas/ProjectCounts'
           nullable: true
           description: Live counts for an open project; null once closed
+        maps_url:
+          type: string
+          nullable: true
+          description: The place's Google Maps link; null while not set
+        archived:
+          type: boolean
+          description: 'Archived (ADR-0024): listed only when asked for, read-only'
       required:
+      - archived
       - counts
       - id
+      - maps_url
       - name
       - starts_at
       - status
@@ -8574,6 +8944,11 @@ components:
           type: string
         status:
           $ref: '#/components/schemas/EventStatusEnum'
+        starts_at_local:
+          type: string
+          description: Start in the place's wall-clock time, e.g. 2026-12-01T19:00
+        archived:
+          type: boolean
         venue_id:
           type: integer
         venue_name:
@@ -8610,6 +8985,7 @@ components:
           items:
             $ref: '#/components/schemas/ProjectZone'
       required:
+      - archived
       - id
       - name
       - pickup_point_ar
@@ -8618,6 +8994,7 @@ components:
       - place_pickup_point_en
       - place_templates
       - place_timings
+      - starts_at_local
       - status
       - template_overrides
       - timings
@@ -8678,14 +9055,6 @@ components:
       required:
       - custodian
       - plan
-    ReasonEnum:
-      enum:
-      - mistake
-      - customer_left
-      type: string
-      description: |-
-        * `mistake` - mistake
-        * `customer_left` - customer_left
     ReasonRequestRequest:
       type: object
       properties:
@@ -8898,6 +9267,38 @@ components:
       required:
       - reason
       - to_staff_id
+    RemovalCheck:
+      type: object
+      description: What Delete would do now (ADR-0024).
+      properties:
+        action:
+          $ref: '#/components/schemas/ActionEnum'
+        reason:
+          $ref: '#/components/schemas/RemovalCheckReasonEnum'
+      required:
+      - action
+      - reason
+    RemovalCheckReasonEnum:
+      enum:
+      - empty
+      - has_history
+      - project_open
+      - place_has_open_project
+      - already_archived
+      type: string
+      description: |-
+        * `empty` - empty
+        * `has_history` - has_history
+        * `project_open` - project_open
+        * `place_has_open_project` - place_has_open_project
+        * `already_archived` - already_archived
+    RemovalResult:
+      type: object
+      properties:
+        result:
+          $ref: '#/components/schemas/ResultEnum'
+      required:
+      - result
     ReplyRequestRequest:
       type: object
       properties:
@@ -8955,6 +9356,14 @@ components:
           maxLength: 2000
       required:
       - outcome
+    ResultEnum:
+      enum:
+      - deleted
+      - archived
+      type: string
+      description: |-
+        * `deleted` - deleted
+        * `archived` - archived
     RetentionCategory:
       type: object
       properties:
@@ -9300,11 +9709,19 @@ components:
       - ready_to_delivered
       - received_to_parked
       - request_to_accept
+    StartOverRequestReasonEnum:
+      enum:
+      - mistake
+      - customer_left
+      type: string
+      description: |-
+        * `mistake` - mistake
+        * `customer_left` - customer_left
     StartOverRequestRequest:
       type: object
       properties:
         reason:
-          $ref: '#/components/schemas/ReasonEnum'
+          $ref: '#/components/schemas/StartOverRequestReasonEnum'
         guest_has_vehicle_and_keys:
           type: boolean
       required:
@@ -9765,6 +10182,18 @@ components:
           allOf:
           - $ref: '#/components/schemas/PlaceLocationRequest'
           description: Move the place's map pin
+    UpdateProjectRequestRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        starts_at_local:
+          type: string
+          minLength: 1
+          description: Venue wall-clock time without an offset, e.g. 2026-12-01T19:00
+          maxLength: 32
     ValetAssigned:
       type: object
       properties:
@@ -9772,8 +10201,13 @@ components:
           type: string
         venue:
           type: string
+        maps_url:
+          type: string
+          nullable: true
+          description: The place's Google Maps link; null while not set
       required:
       - event
+      - maps_url
       - venue
     ValetCustody:
       type: object
@@ -9852,8 +10286,13 @@ components:
           type: string
         venue:
           type: string
+        maps_url:
+          type: string
+          nullable: true
+          description: The place's Google Maps link; null while not set
       required:
       - id
+      - maps_url
       - name
       - venue
     ValetIntakeRequestRequest:
@@ -10398,7 +10837,11 @@ components:
           - $ref: '#/components/schemas/LatLng'
           nullable: true
           description: Where the parking map opens
+        archived:
+          type: boolean
+          description: 'Archived (ADR-0024): listed only when asked for, read-only'
       required:
+      - archived
       - centre
       - id
       - key_hooks

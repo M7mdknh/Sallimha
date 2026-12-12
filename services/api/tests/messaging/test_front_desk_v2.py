@@ -71,7 +71,7 @@ def test_the_menu_is_a_list_whose_options_have_a_second_line(db, world):
     _arabic()
     menu = _last()
     assert menu.params["__ui"] == {"kind": "list"}
-    assert [b[1] for b in menu.buttons] == ["menu_book", "menu_help", "menu_support", "menu_lang_en"]
+    assert [b[1] for b in menu.buttons] == ["menu_book", "menu_help", "menu_support"]
     from messaging.outbox import render
 
     payload = render(menu, menu.next_attempt_at)
@@ -88,15 +88,15 @@ def test_the_menu_is_a_list_whose_options_have_a_second_line(db, world):
 def test_booking_opens_the_form_with_todays_range_and_the_customers_language(db, world, form):
     _arabic()
     tap(STRANGER, "desk:menu:book")
-    flow, alt = _out()[1], _out()[0]
+    flow = _last()
     assert flow.template == "frontdesk.book_form" and flow.params["progress"] == ""
+    assert flow.buttons == []  # the form alone: no Back, no Cancel
     ui = flow.params["__ui"]
     assert (ui["kind"], ui["flow_id"], ui["screen"]) == ("flow", "1234567890", "DETAILS")
     assert ui["data"]["min_date"] == _today().isoformat()
     assert ui["data"]["max_date"] == (_today() + timedelta(days=365)).isoformat()
     assert {"id": "20:30", "title": "8:30 م"} in ui["data"]["times"] and len(ui["data"]["times"]) == 48
     assert ui["data"]["types"][0] == {"id": "wedding", "title": "زواج"}
-    assert alt.template == "frontdesk.book_form_alt" and _payloads(alt) == ["desk:cancel"]  # no Back
     assert _conv().step == "book_form"
 
 
@@ -119,7 +119,8 @@ def test_a_completed_form_is_recorded_at_once_then_the_pin_is_asked_for(db, worl
     booking.refresh_from_db()
     assert (booking.latitude, booking.longitude, booking.location_address) == (
         PIN["latitude"], PIN["longitude"], PIN["address"])
-    assert _last().template == "frontdesk.book_pin_thanks" and _conv().step == "menu"
+    assert _last().template == "frontdesk.book_pin_thanks" and _payloads(_last()) == ["desk:restart"]
+    assert _conv().step == "idle"
 
 
 def test_the_pin_is_optional(db, world, form):
@@ -127,7 +128,7 @@ def test_the_pin_is_optional(db, world, form):
     tap(STRANGER, "desk:menu:book")
     submit_form(STRANGER, _answers())
     say(STRANGER, "مرحبا")
-    assert _last().template == "frontdesk.menu"
+    assert _last().template == "frontdesk.welcome"
     assert BookingRequest.objects.get().latitude is None
 
 
@@ -137,7 +138,7 @@ def test_an_incomplete_or_out_of_range_form_is_sent_back_filled_in(db, world, fo
     _arabic()
     tap(STRANGER, "desk:menu:book")
     submit_form(STRANGER, _answers(**change))
-    flow = _out()[1]
+    flow = _last()
     assert flow.template == "frontdesk.book_form_invalid"
     assert flow.params["__ui"]["data"]["init_place"] == "Synthetic Hall"  # what was valid is kept
     assert _conv().step == "book_form" and not BookingRequest.objects.exists()
@@ -151,10 +152,10 @@ def test_a_form_reply_that_is_not_json_is_an_empty_form(db, world, form):
     assert parse_inbound(raw)[0].flow_data == {}
 
 
-def test_a_completed_form_from_the_menu_or_after_cancel_is_still_a_booking(db, world, form):
+def test_a_completed_form_after_starting_again_is_still_a_booking(db, world, form):
     _arabic()
     tap(STRANGER, "desk:menu:book")
-    tap(STRANGER, "desk:cancel")
+    say(STRANGER, "القائمة")
     submit_form(STRANGER, _answers())  # the form was already open on the customer's phone
     assert BookingRequest.objects.count() == 1 and _out()[1].template == "frontdesk.book_received"
 
@@ -174,10 +175,10 @@ def test_the_daily_limit_applies_to_forms(db, world, form):
         tap(STRANGER, "desk:menu:book")
         submit_form(STRANGER, _answers())
     assert BookingRequest.objects.count() == BOOKINGS_PER_DAY
-    assert _last().template == "frontdesk.book_limit"
+    assert _last().template == "frontdesk.book_limit" and _payloads(_last()) == ["desk:restart"]
 
 
-# --- back, cancel and progress ---------------------------------------------------------------------------------------
+# --- back and progress (no Cancel in the middle of a request) ---------------------------------------------------------
 
 def test_back_returns_to_the_previous_question_and_from_the_first_to_the_menu(db, world):
     _arabic()
@@ -187,20 +188,20 @@ def test_back_returns_to_the_previous_question_and_from_the_first_to_the_menu(db
     assert first.params["progress"] == "الخطوة 1 من 4\n"
     tap(STRANGER, "desk:place:other")
     pin_alt = _last()
-    assert _payloads(pin_alt) == ["desk:back", "desk:cancel"]
+    assert _payloads(pin_alt) == ["desk:back"]
     tap(STRANGER, "desk:back")
     assert _last().template == "frontdesk.help_place"
     tap(STRANGER, "desk:back")
     assert _last().template == "frontdesk.menu" and _conv().step == "menu"
 
 
-def test_cancel_clears_the_answers_and_shows_the_menu(db, world):
+def test_no_question_offers_cancel_and_the_menu_word_starts_again(db, world):
     _arabic()
     tap(STRANGER, "desk:menu:help")
     tap(STRANGER, "desk:place:other")
-    tap(STRANGER, "desk:cancel")
-    assert _last().template == "frontdesk.cancelled" and _last().params["__ui"] == {"kind": "list"}
-    assert "venue_id" not in _conv().data and _conv().data["lang"] == "ar"
+    assert not [p for r in _out() for p in _payloads(r) if p == "desk:cancel"]
+    say(STRANGER, "القائمة")
+    assert _last().template == "frontdesk.welcome" and "venue_id" not in _conv().data
 
 
 def test_back_after_choosing_the_wrong_place_offers_the_places_again(ops):
@@ -249,16 +250,16 @@ def test_the_place_list_never_exceeds_whatsapps_ten_rows(ops):
 
 # --- customer service ------------------------------------------------------------------------------------------------
 
-def test_the_customer_can_end_the_conversation_and_return_to_the_menu(db, world):
+def test_the_customer_can_end_the_conversation_and_start_over(db, world):
     _arabic()
     tap(STRANGER, "desk:menu:support")
     assert _payloads(_last()) == ["desk:end"]
     tap(STRANGER, "desk:end")
     thread = SupportThread.objects.get()
     assert thread.status == "CLOSED" and thread.closed_by is None
-    assert _last().template == "frontdesk.support_ended"
-    say(STRANGER, "hello")
-    assert _last().template == "frontdesk.menu"
+    assert _last().template == "frontdesk.support_ended" and _payloads(_last()) == ["desk:restart"]
+    tap(STRANGER, "desk:restart")
+    assert _last().template == "frontdesk.welcome"
 
 
 def test_a_location_shared_in_a_conversation_reaches_the_team_as_a_maps_link(db, world):

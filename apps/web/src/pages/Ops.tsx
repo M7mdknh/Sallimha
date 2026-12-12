@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { api, isAdmin, type Me, type Schemas } from "../api/client";
 import { Icon } from "../components/Icon";
+import { PlaceMapLink } from "../components/PlaceMapLink";
 import { Id, LoadFailed, SkeletonRows, StaleBanner } from "../components/States";
 import { navigate, usePath } from "../router";
 import { useT, type StringKey } from "../strings";
@@ -83,6 +84,7 @@ export function OpsHome({ me }: { me: Me }) {
                   ) : null}
                   <span className="project-card-go">{t("openProjectOps")} <Icon name="chevron" size={18} /></span>
                 </a>
+                <PlaceMapLink url={e.maps_url} />
               </li>
             ))}
           </ul>

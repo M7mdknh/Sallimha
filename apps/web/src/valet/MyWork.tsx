@@ -1,6 +1,7 @@
 import { api, type ValetWork } from "../api/client";
 import { formatElapsed } from "../elapsed";
 import { Icon } from "../components/Icon";
+import { PlaceMapLink } from "../components/PlaceMapLink";
 import { Id } from "../components/States";
 import { navigate } from "../router";
 import { useT, type StringKey } from "../strings";
@@ -90,7 +91,12 @@ export function MyWork({ work, refresh, serverNow }: { work: ValetWork; refresh:
           <Icon name="clock" />
           <h2>{t("noShiftTitle")}</h2>
           <p className="muted">{t("noShiftBody")}</p>
-          {work.assigned ? <p>{t("noShiftAssigned")} <strong>{work.assigned.event}</strong> — {work.assigned.venue}</p> : null}
+          {work.assigned ? (
+            <>
+              <p>{t("noShiftAssigned")} <strong>{work.assigned.event}</strong> — {work.assigned.venue}</p>
+              <PlaceMapLink url={work.assigned.maps_url} button />
+            </>
+          ) : null}
           <button type="button" className="btn btn-secondary" onClick={() => void refresh()}>
             <Icon name="refresh" /> {t("retry")}
           </button>
@@ -101,7 +107,10 @@ export function MyWork({ work, refresh, serverNow }: { work: ValetWork; refresh:
   const waiting = work.requests.length > 0;
   return (
     <main className="valet-page">
-      {work.shift ? <p className="valet-event"><strong>{work.shift.event.name}</strong> · {work.shift.event.venue}</p> : null}
+      {work.shift ? (
+        <p className="valet-event"><strong>{work.shift.event.name}</strong> · {work.shift.event.venue}{" "}
+          <PlaceMapLink url={work.shift.event.maps_url} /></p>
+      ) : null}
       {work.shift?.assisted ? <p className="notice notice-warning" role="status">{t("assistedNote")}</p> : null}
       {work.customer_messages === "delayed" ? (
         <p className="notice notice-warning" role="status"><Icon name="message" /> {t("customerDelayed")}</p>

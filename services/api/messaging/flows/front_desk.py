@@ -8,9 +8,10 @@ that touches a car goes through a ticket binding (Request my car) or a superviso
 Booking uses the WhatsApp Flow form (WHATSAPP_BOOKING_FLOW_ID): a completed form is recorded at once and answered
 with the request's reference and what was understood, then the location pin is asked for (optional). Without the Flow
 ID (a deployment before it is set) the customer gets one message listing the details to send and answers it once
-(2026-12-12 amendments). Car help is one question at a time, each with Back and
-Cancel and its progress. A customer answering a question is answered by the bot even while a customer-service
-conversation is open; between questions, what they write goes to the team."""
+(2026-12-12 amendments). Every start asks the language first, then shows the menu; a finished request ends with
+Start over. Car help is one question at a time, each with Back and its progress (no Cancel). A customer answering a
+question is answered by the bot even while a customer-service conversation is open; between questions, what they
+write goes to the team."""
 
 import re
 from datetime import date, timedelta
@@ -208,16 +209,17 @@ def handle_button(inb: Inbound) -> None:
     step = conv.step
     if action == "end":  # the customer ends their customer-service conversation
         frontdesk.end_thread_by_customer(inb.from_phone)
-        _save(conv, "menu")
-        return _menu(inb, conv, "frontdesk.support_ended")
+        _reset(conv)
+        return _done(inb, conv, "frontdesk.support_ended")
+    if action == "restart":  # Start over, after a finished request: the language question again
+        return _start(inb, conv)
     if action == "lang" and value in ("ar", "en"):
         _save(conv, "menu", lang=value)
         return _menu(inb, conv)
     if action == "menu":
         return _menu_choice(inb, conv, value)
-    if action == "cancel":
-        _reset(conv)
-        return _menu(inb, conv, "frontdesk.cancelled")
+    if action == "cancel":  # a Cancel button from before it was removed (2026-12-12): start again
+        return _start(inb, conv)
     if action == "back" and step not in IDLE_STEPS:
         return _back(inb, conv)
     if action == "place" and step == "help_place":
@@ -267,9 +269,9 @@ def _back(inb: Inbound, conv: Conversation) -> None:
 
 
 def _nav(conv: Conversation, *extra) -> list:
-    """Back on every question, and Cancel from the second one on (on the first, Back already returns to the menu)."""
-    first = conv.step in _journey(conv)[:1]
-    return [*extra, ("desk:back", "back")] + ([] if first else [("desk:cancel", "cancel")])
+    """Back on every question (from the first, to the menu). No Cancel in the middle of a request (owner,
+    2026-12-12): «القائمة» or a greeting still starts again."""
+    return [*extra, ("desk:back", "back")]
 
 
 def _progress(conv: Conversation) -> str:
@@ -284,25 +286,25 @@ def _progress(conv: Conversation) -> str:
 # --- steps -----------------------------------------------------------------------------------------------------------
 
 def _start(inb: Inbound, conv: Conversation) -> None:
-    held = _ticket_bindings(inb) if "lang" not in conv.data else []
-    if held:  # a ticket holder chose a language when the ticket was issued
-        _save(conv, "menu", lang=held[0].language)
-    if "lang" not in conv.data:
-        _save(conv, "lang")
-        return _send(inb, conv, "frontdesk.welcome", buttons=[("desk:lang:ar", "lang_ar"), ("desk:lang:en", "lang_en")])
+    """Every start is the language question first, then the menu (owner, 2026-12-12): a greeting, «القائمة» or Start
+    over. The welcome is written in both languages, so it reads the same whichever was chosen before."""
     _reset(conv)
-    _save(conv, "menu")
-    return _menu(inb, conv)
+    _save(conv, "lang")
+    return _send(inb, conv, "frontdesk.welcome", buttons=[("desk:lang:ar", "lang_ar"), ("desk:lang:en", "lang_en")])
 
 
 def _menu(inb: Inbound, conv: Conversation, template: str = "frontdesk.menu") -> None:
-    """Always a list, so each option has a second line (ADR-0020 amendment)."""
+    """Always a list, so each option has a second line (ADR-0020 amendment). The language is not one of the options:
+    it was chosen just before."""
     options = [("desk:menu:book", "menu_book"), ("desk:menu:help", "menu_help"), ("desk:menu:support", "menu_support")]
     if _has_ticket(inb):
         options.insert(0, ("desk:menu:request", "menu_request"))
-    other = "en" if _lang(conv) == "ar" else "ar"
-    options.append((f"desk:lang:{other}", f"menu_lang_{other}"))  # the other language, always one tap away
     return _send(inb, conv, template, buttons=options, ui={"kind": "list"})
+
+
+def _done(inb: Inbound, conv: Conversation, template: str, **params) -> None:
+    """The last message of a finished request, with Start over (back to the language question)."""
+    return _send(inb, conv, template, buttons=[("desk:restart", "start_over")], **params)
 
 
 def _menu_choice(inb: Inbound, conv: Conversation, value: str) -> None:
@@ -332,7 +334,7 @@ def _prompt(inb: Inbound, conv: Conversation, template: str | None = None) -> No
     if step == "book_form":
         return _send_form(inb, conv)
     if step == "book_details":  # the instructions with Cancel, then the plain form, easy to copy
-        _send(inb, conv, template or "frontdesk.book_details", buttons=[("desk:cancel", "cancel")])
+        _send(inb, conv, template or "frontdesk.book_details")
         return _send(inb, conv, "frontdesk.book_details_form")
     if step == "help_place":
         return _place_choices(inb, conv, progress)
@@ -348,8 +350,8 @@ def _prompt(inb: Inbound, conv: Conversation, template: str | None = None) -> No
 
 def _send_form(inb: Inbound, conv: Conversation, invalid: bool = False) -> None:
     """The booking form (WhatsApp Flow, infra/whatsapp/booking-flow.json), opened on its first screen with the
-    customer's language and today's date range; an incomplete form reopens it with the typed answers kept. Cancel
-    only: the form is the whole booking, so there is no earlier question to go back to."""
+    customer's language and today's date range; an incomplete form reopens it with the typed answers kept. No
+    buttons: the form is the whole booking, and there is no Cancel in the middle of a request."""
     d, lang, today = conv.data, _lang(conv), _today()
     # Only the typed fields are filled in again: an empty or stale value in a list or the calendar could stop the form
     # from opening (the Flow JSON declares exactly these keys; a test keeps the two identical).
@@ -358,8 +360,7 @@ def _send_form(inb: Inbound, conv: Conversation, invalid: bool = False) -> None:
     ui = {"kind": "flow", "flow_id": settings.WHATSAPP_BOOKING_FLOW_ID, "token": "sallimhum-booking",
           "cta_key": "flow_cta", "screen": "DETAILS", "data": data}
     template = "frontdesk.book_form_invalid" if invalid else "frontdesk.book_form"
-    _send(inb, conv, template, ui=ui)
-    return _send(inb, conv, "frontdesk.book_form_alt", buttons=[("desk:cancel", "cancel")])
+    return _send(inb, conv, template, ui=ui)
 
 
 def _place_choices(inb: Inbound, conv: Conversation, progress: str) -> None:
@@ -399,9 +400,8 @@ def _booked(inb: Inbound, conv: Conversation, details: dict) -> None:
     booking = frontdesk.record_booking(inb.from_phone, _lang(conv), details)
     _reset(conv)
     if booking is None:
-        _save(conv, "menu")
-        return _send(inb, conv, "frontdesk.book_limit")
-    _send(inb, conv, "frontdesk.book_received", ref=booking.reference, details=_understood(details, _lang(conv)))
+        return _done(inb, conv, "frontdesk.book_limit")
+    _done(inb, conv, "frontdesk.book_received", ref=booking.reference, details=_understood(details, _lang(conv)))
     if details["loc_text"]:
         _save(conv, "menu")
         return None
@@ -428,8 +428,7 @@ def _pin_booking(inb: Inbound, conv: Conversation) -> None:
 
     frontdesk.add_booking_location(inb.from_phone, conv.data.get("booking_id"), inb.location)
     _reset(conv)
-    _save(conv, "menu")
-    return _send(inb, conv, "frontdesk.book_pin_thanks")
+    return _done(inb, conv, "frontdesk.book_pin_thanks")
 
 
 def _finish_car_help(inb: Inbound, conv: Conversation, plate: str) -> None:
@@ -441,8 +440,7 @@ def _finish_car_help(inb: Inbound, conv: Conversation, plate: str) -> None:
     req = frontdesk.record_car_help(inb.from_phone, _lang(conv), venue=venue, place_text=d.get("place_text", ""),
                                     original_phone=d["original"], plate=plate, location=d.get("loc"))
     _reset(conv)
-    _save(conv, "menu")
-    return _send(inb, conv, "frontdesk.help_sent", ref=req.reference)
+    return _done(inb, conv, "frontdesk.help_sent", ref=req.reference)
 
 
 def _reset(conv: Conversation) -> None:

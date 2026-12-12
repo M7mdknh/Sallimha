@@ -15,6 +15,11 @@ def create_event(actor, venue, name: str, starts_at, timings: dict | None = None
     require(actor, Role.ADMIN)
     if venue.org_id != actor.org_id or not name.strip():
         raise DomainError("invalid_input")
+    if venue.archived_at is not None:
+        raise DomainError("place_archived")
+    if venue.latitude is None or venue.longitude is None:
+        # Valets and supervisors get the place's map link, so a project opens only where it is set (ADR-0024).
+        raise DomainError("place_location_required")
     with transaction.atomic():
         event = Event.objects.create(org=venue.org, venue=venue, name=name.strip()[:160], starts_at=starts_at,
                                      timings=timings or {})

@@ -79,10 +79,12 @@ class IsValet(_StaffPermission):
 
 
 def events_for(actor):
+    """Admins reach every project of their organisation, archived ones included (read-only, ADR-0024); others only
+    the projects they are assigned to, never an archived one."""
     qs = Event.objects.filter(org_id=actor.org_id)
     if ROLE_RANK[actor.role] >= ROLE_RANK[Role.ADMIN]:
         return qs
-    return qs.filter(id__in=EventAssignment.objects.filter(staff=actor).values("event_id"))
+    return qs.filter(id__in=EventAssignment.objects.filter(staff=actor).values("event_id"), archived_at__isnull=True)
 
 
 def open_first(events):

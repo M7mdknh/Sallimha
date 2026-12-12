@@ -2,6 +2,7 @@ import { type FormEvent, useRef, useState } from "react";
 
 import { ApiError, api, newKey, type LiveSnapshot, type Me, type Schemas } from "../api/client";
 import { Icon } from "../components/Icon";
+import { PlaceMapLink } from "../components/PlaceMapLink";
 import { Id, LoadFailed, SkeletonRows, StaleBanner, StatusPill } from "../components/States";
 import { TicketPanel } from "../components/TicketPanel";
 import { navigate } from "../router";
@@ -202,6 +203,7 @@ export function Live({ me, eventId, ticketId }: { me: Me; eventId: number; ticke
           <h1>{snapshot.event.name}</h1>
           <p className="freshness">
             <span>{snapshot.event.venue}</span>
+            <PlaceMapLink url={snapshot.event.maps_url} />
             <span>{t("lastUpdate")} <Id>{lastSuccess ? time(lastSuccess) : "—"}</Id></span>
             {snapshot.health.worker !== "ok" ? <span className="is-bad">{t("worker")}: {t(`health_${snapshot.health.worker}` as never)}</span> : null}
           </p>

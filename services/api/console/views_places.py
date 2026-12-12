@@ -1,18 +1,22 @@
 """Places and projects (ADR-0019): a place's defaults, zones and key board; a project's own changes over its place.
 Admins only, within their organisation (the services check it again); other organisations' objects are 404."""
 
+from zoneinfo import ZoneInfo
+
 from django.db.models import Sum
 from django.db.models.functions import Coalesce
 from django.http import Http404
-from drf_spectacular.utils import OpenApiResponse, extend_schema
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework.views import APIView
 
 from console import serializers as s
 from console.common import IsConsoleStaff, actor_of, domain_response, idempotent_post, out, scoped_event, validated
 from console.views import command_schema
+from core.errors import DomainError
 from ops.models import ParkingZone, Role, Venue
 from ops.permissions import require
-from ops.services import config, places
+from ops.services import config, places, removal
+from ops.services.localtime import parse_local_at
 
 READ_REFUSALS = {403: s.ErrorResponse, 404: OpenApiResponse(description="Not found or out of scope")}
 
@@ -27,36 +31,47 @@ def _admin(request):
     return actor
 
 
-def _place(actor, venue_id) -> Venue:
+def _place(actor, venue_id, *, writable: bool = True) -> Venue:
+    """An archived place is read-only until restored (ADR-0024)."""
     venue = Venue.objects.filter(pk=venue_id, org_id=actor.org_id).first()
     if venue is None:
         raise Http404
+    if writable and venue.archived_at is not None:
+        raise DomainError("archived")
     return venue
 
 
-def _project(actor, event_id):
+def _project(actor, event_id, *, writable: bool = True):
     event = scoped_event(actor, event_id)
     require(actor, Role.ADMIN, event)
+    if writable and event.archived_at is not None:
+        raise DomainError("archived")
     return event
 
 
-def place_rows(actor) -> list[dict]:
-    venues = (Venue.objects.filter(org_id=actor.org_id).prefetch_related("zones")
-              .annotate(hooks=Coalesce(Sum("key_stations__hook_count"), 0)).order_by("name"))
+def place_rows(actor, *, archived: bool = False) -> list[dict]:
+    """The places, archived ones only when asked for (ADR-0024)."""
+    venues = Venue.objects.filter(org_id=actor.org_id)
+    if not archived:
+        venues = venues.filter(archived_at__isnull=True)
+    venues = (venues.prefetch_related("zones").annotate(hooks=Coalesce(Sum("key_stations__hook_count"), 0))
+              .order_by("name"))
     return [{"id": v.id, "name": v.name, "time_zone": v.timezone, "key_hooks": v.hooks,
              "pickup_point_ar": v.pickup_point_ar, "pickup_point_en": v.pickup_point_en,
              "timings": v.timings or {}, "template_overrides": v.template_overrides or {},
              "zones": [{"id": z.id, "code": z.code, "label_ar": z.label_ar, "label_en": z.label_en, "active": z.active}
                        for z in sorted(v.zones.all(), key=lambda z: z.code) if z.event_id is None],
-             "centre": ({"lat": float(v.latitude), "lng": float(v.longitude)} if v.latitude is not None else None)}
+             "centre": ({"lat": float(v.latitude), "lng": float(v.longitude)} if v.latitude is not None else None),
+             "archived": v.archived_at is not None}
             for v in venues]
 
 
 class Places(Command):
-    @extend_schema(responses={200: s.VenueRow(many=True), **READ_REFUSALS})
+    @extend_schema(parameters=[OpenApiParameter("archived", bool, description="Include archived places")],
+                   responses={200: s.VenueRow(many=True), **READ_REFUSALS})
     @domain_response
     def get(self, request):
-        return out(s.VenueRow, place_rows(_admin(request)))
+        return out(s.VenueRow, place_rows(_admin(request), archived=request.query_params.get("archived") == "1"))
 
     @command_schema(s.CreatePlaceRequest, s.IdResponse)
     @idempotent_post
@@ -148,6 +163,9 @@ def project_settings(event) -> dict:
                   .values_list("location_zone").annotate(n=Count("id")).values_list("location_zone", "n"))
     return {
         "id": event.id, "name": event.name, "status": event.status, "venue_id": venue.id, "venue_name": venue.name,
+        "starts_at_local": event.starts_at.astimezone(ZoneInfo(venue.timezone or "Asia/Riyadh"))
+        .strftime("%Y-%m-%dT%H:%M"),
+        "archived": event.archived_at is not None,
         "pickup_point_ar": event.pickup_point_ar, "pickup_point_en": event.pickup_point_en,
         "place_pickup_point_ar": venue.pickup_point_ar, "place_pickup_point_en": venue.pickup_point_en,
         "timings": event.timings or {}, "place_timings": places.place_timings(venue),
@@ -164,7 +182,7 @@ class ProjectSettings(Command):
     @domain_response
     def get(self, request, event_id):
         actor = actor_of(request)
-        return out(s.ProjectSettings, project_settings(_project(actor, event_id)))
+        return out(s.ProjectSettings, project_settings(_project(actor, event_id, writable=False)))
 
 
 class ProjectPickup(Command):
@@ -228,3 +246,69 @@ class ProjectZoneHidden(Command):
             raise Http404
         places.set_zone_hidden(actor, event, zone, validated(s.HiddenRequest, request.data)["hidden"])
         return out(s.OkResponse, {"ok": True})
+
+
+# --- changing and removing (ADR-0024) --------------------------------------------------------------------------------
+
+class ProjectDetails(Command):
+    @command_schema(s.UpdateProjectRequest, s.IdResponse)
+    @idempotent_post
+    @domain_response
+    def post(self, request, event_id):
+        actor = actor_of(request)
+        event = _project(actor, event_id)
+        d = validated(s.UpdateProjectRequest, request.data)
+        starts_at = parse_local_at(event.venue, d["starts_at_local"]) if "starts_at_local" in d else None
+        return out(s.IdResponse, {"id": removal.update_project(actor, event, name=d.get("name"),
+                                                               starts_at=starts_at).id})
+
+
+class ProjectRemoval(Command):
+    """GET: what Delete would do now. POST: delete it, or archive it when it has history."""
+
+    @extend_schema(responses={200: s.RemovalCheck, **READ_REFUSALS})
+    @domain_response
+    def get(self, request, event_id):
+        actor = actor_of(request)
+        return out(s.RemovalCheck, removal.project_check(_project(actor, event_id, writable=False)))
+
+    @command_schema(None, s.RemovalResult)
+    @idempotent_post
+    @domain_response
+    def post(self, request, event_id):
+        actor = actor_of(request)
+        return out(s.RemovalResult, {"result": removal.remove_project(actor, _project(actor, event_id,
+                                                                                      writable=False))})
+
+
+class ProjectRestore(Command):
+    @command_schema(None, s.IdResponse)
+    @idempotent_post
+    @domain_response
+    def post(self, request, event_id):
+        actor = actor_of(request)
+        return out(s.IdResponse, {"id": removal.restore_project(actor, _project(actor, event_id, writable=False)).id})
+
+
+class PlaceRemoval(Command):
+    @extend_schema(responses={200: s.RemovalCheck, **READ_REFUSALS})
+    @domain_response
+    def get(self, request, venue_id):
+        actor = _admin(request)
+        return out(s.RemovalCheck, removal.place_check(_place(actor, venue_id, writable=False)))
+
+    @command_schema(None, s.RemovalResult)
+    @idempotent_post
+    @domain_response
+    def post(self, request, venue_id):
+        actor = _admin(request)
+        return out(s.RemovalResult, {"result": removal.remove_place(actor, _place(actor, venue_id, writable=False))})
+
+
+class PlaceRestore(Command):
+    @command_schema(None, s.IdResponse)
+    @idempotent_post
+    @domain_response
+    def post(self, request, venue_id):
+        actor = _admin(request)
+        return out(s.IdResponse, {"id": removal.restore_place(actor, _place(actor, venue_id, writable=False)).id})

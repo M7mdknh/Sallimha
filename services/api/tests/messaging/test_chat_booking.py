@@ -61,10 +61,10 @@ def _future(days=9):
 
 # --- the one message -------------------------------------------------------------------------------------------------
 
-def test_booking_sends_the_instructions_with_cancel_then_a_plain_form_to_copy(db, world):
+def test_booking_sends_the_instructions_then_a_plain_form_to_copy(db, world):
     _book()
     form, instructions = list(_rows()[:2])
-    assert instructions.template == "frontdesk.book_details" and _payloads(instructions) == ["desk:cancel"]
+    assert instructions.template == "frontdesk.book_details" and _payloads(instructions) == []  # no Cancel
     assert form.template == "frontdesk.book_details_form" and form.buttons == []  # plain text: easy to copy
     assert _step() == "book_details"
 
@@ -80,6 +80,7 @@ def test_the_filled_form_is_recorded_at_once_and_repeated_back(db, world):
         day, time(20), time(1), True)
     received, pin = list(_rows()[:2])[::-1]
     assert received.template == "frontdesk.book_received" and received.params["ref"] == f"B-{booking.id}"
+    assert _payloads(received) == ["desk:restart"]  # Start over
     assert "8:00 م – 1:00 ص (اليوم التالي)" in received.params["details"]
     assert pin.template == "frontdesk.book_pin" and pin.params["__ui"]["kind"] == "location"  # no location written
     assert _step() == "book_pin"
@@ -91,14 +92,15 @@ def test_a_pin_sent_after_the_booking_is_added_to_it(db, world):
     share_location(STRANGER)
     booking = BookingRequest.objects.get()
     assert (booking.latitude, booking.location_name) == (PIN["latitude"], PIN["name"])
-    assert _last().template == "frontdesk.book_pin_thanks" and _step() == "menu"
+    assert _last().template == "frontdesk.book_pin_thanks" and _payloads(_last()) == ["desk:restart"]
+    assert _step() == "idle"
 
 
-def test_writing_after_the_booking_opens_the_menu_instead_of_a_second_booking(db, world):
+def test_writing_after_the_booking_starts_again_instead_of_a_second_booking(db, world):
     _book()
     say(STRANGER, ARABIC.format(day=_future()[1]))
     say(STRANGER, "شكرا جزيلا لكم")
-    assert BookingRequest.objects.count() == 1 and _last().template == "frontdesk.menu"
+    assert BookingRequest.objects.count() == 1 and _last().template == "frontdesk.welcome"
 
 
 def test_an_english_form_with_a_maps_link_needs_no_pin(db, world):
@@ -112,6 +114,7 @@ def test_an_english_form_with_a_maps_link_needs_no_pin(db, world):
         "conference", "lt50", "https://maps.app.goo.gl/synthetic")
     assert (booking.start_time, booking.end_time, booking.ends_next_day) == (time(9), time(14), False)
     assert _last().template == "frontdesk.book_received" and _step() == "menu"
+    assert _payloads(_last()) == ["desk:restart"]
     assert "Time: 9:00 am – 2:00 pm" in _last().params["details"]
 
 
@@ -130,10 +133,10 @@ def test_details_written_freely_are_kept_for_the_team(db, world):
     assert (booking.contact_name, booking.cars_range) == ("—", "unknown")
 
 
-def test_cancel_before_answering_returns_to_the_menu(db, world):
+def test_an_old_cancel_button_starts_again_at_the_language(db, world):
     _book()
-    tap(STRANGER, "desk:cancel")
-    assert _last().template == "frontdesk.cancelled" and not BookingRequest.objects.exists()
+    tap(STRANGER, "desk:cancel")  # from a message sent before Cancel was removed
+    assert _last().template == "frontdesk.welcome" and not BookingRequest.objects.exists()
 
 
 # --- answers are not swallowed by an open customer-service conversation ---------------------------------------------
@@ -156,15 +159,31 @@ def test_an_answer_reaches_its_question_while_a_support_conversation_is_open(db,
 
 # --- language --------------------------------------------------------------------------------------------------------
 
-def test_the_menu_always_offers_the_other_language(db, world):
+def test_the_language_comes_first_and_is_not_in_the_menu(db, world):
     say(STRANGER, "مرحبًا سلّمهم")
-    tap(STRANGER, "desk:lang:ar")
-    assert _payloads(_last())[-1] == "desk:lang:en"
+    assert _last().template == "frontdesk.welcome" and _payloads(_last()) == ["desk:lang:ar", "desk:lang:en"]
     tap(STRANGER, "desk:lang:en")
     menu = _last()
-    assert menu.template == "frontdesk.menu" and menu.language == "en" and _payloads(menu)[-1] == "desk:lang:ar"
+    assert menu.template == "frontdesk.menu" and menu.language == "en"
+    assert not [p for p in _payloads(menu) if p.startswith("desk:lang")]
     tap(STRANGER, "desk:menu:book")
     assert list(_rows()[:2])[1].language == "en"
+
+
+def test_start_over_after_a_finished_request_asks_the_language_again(db, world):
+    _book()
+    say(STRANGER, ARABIC.format(day=_future()[1]))
+    tap(STRANGER, "desk:restart")
+    assert _last().template == "frontdesk.welcome" and _step() == "lang"
+    tap(STRANGER, "desk:lang:en")
+    assert _last().template == "frontdesk.menu" and _last().language == "en"
+
+
+def test_a_greeting_always_asks_the_language_first(db, world):
+    say(STRANGER, "مرحبًا سلّمهم")
+    tap(STRANGER, "desk:lang:ar")
+    say(STRANGER, "القائمة")
+    assert _last().template == "frontdesk.welcome"
 
 
 # --- reading what was written ----------------------------------------------------------------------------------------

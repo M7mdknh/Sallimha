@@ -96,6 +96,8 @@ test("an admin adds a valet with a password, the valet signs in, and only the ad
   await person.page.getByRole("button", { name: /^دخول$/ }).click();
   await person.page.waitForURL(/\/work$/);
   await expect(person.page.getByTestId("no-shift")).toContainText("ليلة العرض (تجريبي)"); // on the team, no shift yet
+  // The place's location, before the shift starts (ADR-0024).
+  await expect(person.page.getByTestId("place-map-link")).toHaveAttribute("href", /google\.com\/maps\?q=24\.7646,46\.6402/);
 
   // The admin changes it: the valet's open session ends and only the new password works.
   await row.getByRole("button", { name: "تغيير كلمة المرور" }).click();
@@ -202,6 +204,51 @@ test("an admin adds a place with its location, opens a project inside it, and se
   await project.getByRole("button", { name: "إغلاق المشروع" }).click();
   await project.getByRole("button", { name: "تأكيد" }).click();
   await expect(project).toContainText(/مغلقة|مغلق|CLOSED/);
+});
+
+test("an admin renames an empty project, deletes it, then deletes the empty place", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const n = info.project.name === "desktop" ? "1" : "2";
+  await loginAs(page, "admin");
+  await page.goto("/settings/operation");
+  await page.getByRole("button", { name: "إضافة مكان" }).click();
+  const form = page.getByTestId("add-place");
+  await form.getByLabel("اسم المكان").fill(`قاعة للحذف ${n}`);
+  await form.getByRole("searchbox", { name: "ابحث أو الصق رابط خرائط Google" }).fill("24.70, 46.67");
+  await form.getByRole("button", { name: "بحث" }).click();
+  await form.getByRole("button", { name: "التالي" }).click();
+  await form.getByLabel("خطافات المفاتيح").fill("10");
+  await form.getByRole("button", { name: "إنشاء المكان" }).click();
+  await expect(page).toHaveURL(/\/settings\/places\/\d+\/projects$/);
+  await page.getByLabel("الاسم").fill(`مشروع للحذف ${n}`);
+  await page.getByLabel(/موعد البدء/).fill("2026-12-28T19:00");
+  await page.getByRole("button", { name: "مشروع جديد" }).click();
+  const project = page.getByTestId(/^event-/).filter({ hasText: `مشروع للحذف ${n}` });
+  await project.getByRole("link", { name: "الإعدادات" }).click();
+
+  // Its name and start can be changed (ADR-0024).
+  const details = page.getByTestId("project-details");
+  await details.getByLabel("الاسم").fill(`مشروع معدّل ${n}`);
+  await details.getByRole("button", { name: "حفظ" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(`مشروع معدّل ${n}`);
+
+  // Nothing was recorded in it: the server says it will be deleted for good, and it is.
+  const removeProject = page.getByTestId("remove-project");
+  await removeProject.getByRole("button", { name: "حذف المشروع" }).click();
+  await expect(removeProject).toContainText("سيُحذف نهائيًا");
+  await removeProject.getByRole("button", { name: "احذف نهائيًا" }).click();
+  await expect(page).toHaveURL(/\/settings\/places\/\d+\/projects$/);
+  await expect(page.getByTestId(/^event-/).filter({ hasText: `مشروع معدّل ${n}` })).toHaveCount(0);
+
+  // The place is empty too.
+  await page.getByRole("link", { name: "بيانات المكان" }).click();
+  const removePlace = page.getByTestId("remove-place");
+  await removePlace.getByRole("button", { name: "حذف المكان" }).click();
+  await expect(removePlace).toContainText("سيُحذف نهائيًا");
+  await removePlace.getByRole("button", { name: "احذف نهائيًا" }).click();
+  await expect(page).toHaveURL(/\/settings\/operation$/);
+  await expect(page.getByTestId(/^place-link-/).filter({ hasText: `قاعة للحذف ${n}` })).toHaveCount(0);
+  await noHorizontalOverflow(page, "places after delete");
 });
 
 test("an admin prints key tags as A4 front and back sheets", async ({ page }) => {

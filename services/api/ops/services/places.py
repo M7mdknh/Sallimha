@@ -148,6 +148,13 @@ def set_project_pickup(actor, event, pickup_ar: str, pickup_en: str) -> Event:
 
 # --- places ----------------------------------------------------------------------------------------------------------
 
+def maps_url(venue) -> str | None:
+    """The place's Google Maps link for valets and supervisors (ADR-0024); None while its location is not set."""
+    if venue.latitude is None or venue.longitude is None:
+        return None
+    return f"https://www.google.com/maps?q={float(venue.latitude)},{float(venue.longitude)}"
+
+
 def _checked_location(location) -> tuple[float, float]:
     """A place's map location (lat, lng): where it is, the parking map opens and Open in Maps points."""
     try:
