@@ -93,6 +93,24 @@ def _line(draw: ImageDraw.ImageDraw, text: str, y: int, size: int, fill: str, *,
     return width
 
 
+def _centred(draw: ImageDraw.ImageDraw, text: str, box: tuple[int, int, int, int], size: int, fill: str, *,
+             rtl: bool) -> None:
+    """Draws one line in the middle of `box`, both ways, by the ink of its glyphs (Arabic and Latin fonts sit on the
+    baseline differently, so a shared line height would leave one script high or low)."""
+    left, top, right, bottom = box
+    text, size = _fit(text, size, True, rtl, right - left - 24)
+    runs = _runs(text, rtl)
+    ink_top = min(_font(True, a, size).getbbox(r, anchor="ls")[1] for r, a in runs)
+    ink_bottom = max(_font(True, a, size).getbbox(r, anchor="ls")[3] for r, a in runs)
+    width = _width(text, size, True, rtl)
+    x = left + (right - left - width) / 2
+    baseline = (top + bottom) / 2 - (ink_top + ink_bottom) / 2
+    for run, arabic in runs:
+        font = _font(True, arabic, size)
+        draw.text((x, baseline), run, font=font, fill=fill, anchor="ls")
+        x += font.getlength(run)
+
+
 def _saudi_plate(draw: ImageDraw.ImageDraw, plate: str, top: int, rtl: bool) -> None:
     """A Saudi plate as on the car (ADR-0026): white with a black border, the Arabic row above the English row, digits
     on the left and letters on the right, and the side strip with «السعودية» and K S A. The national emblem is left
@@ -111,19 +129,14 @@ def _saudi_plate(draw: ImageDraw.ImageDraw, plate: str, top: int, rtl: bool) -> 
     middle = px + body // 2
     draw.line((px + 3, top + row_h, sx, top + row_h), fill=black, width=4)
     draw.line((middle, top + 3, middle, top + ph - 3), fill=black, width=4)
-    for i, (digits, letters, arabic_row) in enumerate(rows):
-        row_top = top + i * row_h + 8
-        _line(draw, digits, row_top, 54, black, rtl=arabic_row, bold=True, room=body // 2 - 36, left=px + 22)
-        width = _width(letters, 54, True, arabic_row)
-        _line(draw, letters, row_top, 54, black, rtl=arabic_row, bold=True, room=body // 2 - 36,
-              left=sx - 22 - width)
-    # The strip: the country's name in Arabic, then K S A stacked.
-    name = "السعودية"
-    _line(draw, name, top + 12, 17, black, rtl=True, bold=True, room=strip - 8,
-          left=sx + (strip - _width(name, 17, True, True)) // 2)
+    for i, (digits, letters, arabic_row) in enumerate(rows):  # each centred in its own box
+        cell_top = top + i * row_h
+        _centred(draw, digits, (px, cell_top, middle, cell_top + row_h), 54, black, rtl=arabic_row)
+        _centred(draw, letters, (middle, cell_top, sx, cell_top + row_h), 54, black, rtl=arabic_row)
+    # The strip: the country's name in Arabic, then K S A stacked, each centred.
+    _centred(draw, "السعودية", (sx, top + 6, px + pw, top + 40), 17, black, rtl=True)
     for j, ch in enumerate("KSA"):
-        _line(draw, ch, top + 48 + j * 38, 30, black, rtl=False, bold=True, room=strip,
-              left=sx + (strip - _width(ch, 30, True, False)) // 2)
+        _centred(draw, ch, (sx, top + 40 + j * 40, px + pw, top + 80 + j * 40), 30, black, rtl=False)
 
 
 def render(data: CardData) -> bytes:

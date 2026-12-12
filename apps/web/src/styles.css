@@ -480,9 +480,14 @@ html[lang="ar"] .plate-input:lang(ar) { letter-spacing: normal; }
 .plate-part + .plate-part { border-inline-start: 2px solid var(--sl-ink); }
 .plate-letter { min-width: 0.8em; text-align: center; }
 /* Two rows like the Saudi plate (ADR-0026): Arabic above English, digits left, letters right. */
-.plate-two-rows { grid-auto-flow: row; grid-template-columns: auto auto; }
-.plate-two-rows .plate-part:nth-child(n + 3) { border-block-start: 2px solid var(--sl-ink); font-size: 22px; }
-.plate-two-rows .plate-part:nth-child(odd) { border-inline-start: 0; }
+.plate-two-rows { grid-auto-flow: row; grid-template-columns: minmax(104px, 1fr) minmax(128px, 1fr);
+  grid-auto-rows: 52px; }
+/* Every box the same size, its letters or numbers in the middle both ways, both rows the same size. */
+.plate-two-rows .plate-part { font-size: 24px; line-height: 1; padding: 0 12px; text-align: center; }
+.plate-two-rows .plate-part:nth-child(n + 3) { border-block-start: 2px solid var(--sl-ink); }
+/* Physical sides: the plate is laid out left to right whatever the row's script (an RTL box's "start" is its right). */
+.plate-two-rows .plate-part { border-inline-start: 0; }
+.plate-two-rows .plate-part:nth-child(even) { border-left: 2px solid var(--sl-ink); }
 
 /* --- parking place --- */
 .pin-block { display: grid; gap: 10px; padding: 12px; border-radius: var(--sl-radius-card); background: var(--sl-paper); }
