@@ -1,7 +1,7 @@
 import pytest
 
 from ops.models import GuestBinding, Shift, Ticket
-from ops.services import shifts
+from ops.services import intake, shifts
 from tests.factories import open_shift
 from tests.wa import button, last, photo, say, tap
 
@@ -28,7 +28,7 @@ def test_full_intake_via_whatsapp_reaches_parked(world, valet):
     ticket.refresh_from_db()
     assert ticket.contact_state == "CONFIRMED_IN_PERSON"
     say(p, "ABC 1234 كامري بيضاء")
-    for _ in range(4):
+    for _ in range(intake.REQUIRED_PHOTOS):
         photo(p)
     tap(p, button(last(valet), "start_parking"))
     say(p, "A 12")

@@ -22,7 +22,7 @@ Template names and copy below are drafts, not Meta approvals. Check actual butto
 | Awaiting phone confirmation | Tap “تأكيد الرقم” | Record messaging permission, send guest ticket; ask the valet to confirm receipt |
 | Awaiting receipt confirmation | Tap “نعم، استلمها” or “لم تصل” | Yes → CONFIRMED_IN_PERSON. No → visible contact exception and correction path. Either way ask vehicle info |
 | Awaiting vehicle info | Send plate and optional description | Preserve raw text; parse conservatively; ask confirmation if ambiguous |
-| Awaiting intake photos | Send four photos | Link each to this intake; confirm count; do not mark parked |
+| Awaiting intake photos | Send at least one photo | Link each to this intake; confirm count; do not mark parked |
 | Photos complete | Tap “بدء الركن” | Record `parking_started_at`; from now on the ticket cannot be cancelled |
 | Parking in progress | Tap “تسجيل الموقع” and enter configured location | Store location; ask for key hook |
 | Awaiting key hook | Send key-hook number; confirm parked | Validate occupancy; mark PARKED; release parking task |
@@ -33,7 +33,7 @@ Keep each prompt tied to ticket ID and explicit interaction context. Do not infe
 
 During intake, photos belong to that ticket. Outside intake, attach to an explicitly selected open incident; if multiple incidents exist, ask which one. Do not attach to an arbitrary “latest incident”. File validation, size limits and malware/content-type checks are implementation requirements.
 
-If photos or descriptors are missing, a controlled exception records why and who authorized it. The default is four photos before movement; never label an upload time as verified capture time.
+If photos or descriptors are missing, a controlled exception records why and who authorized it. The default is at least one photo before movement (ADR-0025; four before); never label an upload time as verified capture time.
 
 ## Guest ticket and action security
 - A ticket action carries a high-entropy opaque reference bound to ticket, guest-binding revision, action and validity. Store a verifier rather than exposing internal IDs as authorization.

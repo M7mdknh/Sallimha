@@ -67,3 +67,18 @@ def test_request_mode_judges_the_worker_by_the_minute_tick_only(client, settings
     assert client.get("/readyz").json()["worker"] == "stale"
     WorkerHeartbeat.objects.filter(worker_id="cron").update(beat_at=timezone.now())
     assert client.get("/readyz").json()["worker"] == "ok"
+
+
+@pytest.mark.django_db
+def test_readyz_reports_misconfigured_photo_storage_without_failing_readiness(client, settings):
+    """A placeholder left in the R2 endpoint (`https://<account-id>.r2…`) made every photo upload a 500."""
+    from ops.services import media
+
+    settings.MEDIA_STORAGE, settings.MEDIA_S3_BUCKET = "s3", "synthetic-bucket"
+    settings.MEDIA_S3_ENDPOINT_URL = "https://<account-id>.r2.cloudflarestorage.com"
+    media.reset_storage()
+    try:
+        body = client.get("/readyz").json()
+        assert body["photos"] == "misconfigured"
+    finally:
+        media.reset_storage()

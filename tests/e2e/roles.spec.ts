@@ -251,6 +251,34 @@ test("an admin renames an empty project, deletes it, then deletes the empty plac
   await noHorizontalOverflow(page, "places after delete");
 });
 
+test("the project's supervisor adds a valet to the team from the project page and removes them", async (
+  { page, browser }, info) => {
+  test.setTimeout(120_000);
+  const n = info.project.name === "desktop" ? "1" : "2";
+  const name = `سلمان ${n} (تجريبي)`;
+  await loginAs(page, "admin"); // a new valet, not on any team
+  await mainNav(page).getByRole("link", { name: "الفريق" }).click();
+  const add = page.getByTestId("add-person");
+  await add.locator("summary").click();
+  await add.getByLabel("الاسم الكامل").fill(name);
+  await add.getByLabel("رقم الجوال").fill(`055991000${n}`);
+  await add.getByLabel(/^كلمة المرور$/).fill(`meadow-${n}-river`);
+  await add.getByLabel("أضِفه إلى فريق هذه العملية").uncheck(); // the supervisor adds them from the project page
+  await add.getByRole("button", { name: "إضافة" }).click();
+  await expect(add.getByText("أُضيف. أعطه رقم جواله وكلمة المرور مباشرة.")).toBeVisible();
+
+  const supervisor = await device(browser, { width: 1024, height: 900 });
+  await loginAs(supervisor.page, "supervisor"); // lands on the demo project's page
+  const card = supervisor.page.getByTestId("project-team-card");
+  await card.getByLabel("أضِف للفريق").selectOption({ label: `${name} · فاليه` });
+  await card.getByRole("button", { name: "أضِف للفريق" }).click();
+  const member = card.locator(".row", { hasText: name });
+  await expect(member).toBeVisible();
+  await member.getByRole("button", { name: "أزِل من الفريق" }).click();
+  await expect(member).toHaveCount(0);
+  await supervisor.context.close();
+});
+
 test("an admin prints key tags as A4 front and back sheets", async ({ page }) => {
   await loginAs(page, "admin");
   await page.goto("/settings/cards");

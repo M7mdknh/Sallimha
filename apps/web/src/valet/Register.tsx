@@ -331,8 +331,8 @@ function StartOver({ task, refresh }: { task: ValetTask; refresh: () => Promise<
 
 type Upload = { id: string; url: string; status: "uploading" | "done" | "failed"; file: File; key: string };
 
-/** Stage 2: four photos, then Start parking (the car may move only after this). The customer's ticket message is
- *  shown as the provider reports it; there is no question about it. */
+/** Stage 2: at least one photo (ADR-0025), more welcome, then Start parking (the car may move only after this). The
+ *  customer's ticket message is shown as the provider reports it; there is no question about it. */
 function PhotosStage({ task, refresh }: { task: ValetTask; refresh: () => Promise<void> }) {
   const { t, verror } = useT();
   const [uploads, setUploads] = useState<Upload[]>([]);
@@ -368,7 +368,7 @@ function PhotosStage({ task, refresh }: { task: ValetTask; refresh: () => Promis
   return (
     <div className="task-form" data-stage="photos">
       <p className="task-say"><Icon name="camera" /> {t("photosTitle")} <span className="photo-count" aria-live="polite">
-        <Id>{Math.min(stored, required)}</Id> / <Id>{required}</Id></span></p>
+        <Id>{stored}</Id>{stored < required ? <> / <Id>{required}</Id></> : null}</span></p>
       {!ready ? <p className="muted">{t("photosHint")}</p> : null}
       {uploads.length ? (
         <ul className="thumbs">
@@ -387,13 +387,13 @@ function PhotosStage({ task, refresh }: { task: ValetTask; refresh: () => Promis
         </ul>
       ) : null}
       {problem ? <p className="form-error" role="alert">{problem}</p> : null}
-      {!ready ? (
-        <label className="btn btn-primary btn-big file-button">
-          <Icon name="camera" /> {t("takePhoto")}
-          <input ref={input} type="file" accept="image/*" capture="environment" multiple
-            onChange={(e) => void picked(e.target.files)} />
-        </label>
-      ) : (
+      {/* More photos stay welcome after the first one, until parking starts. */}
+      <label className={`btn ${ready ? "btn-secondary" : "btn-primary btn-big"} file-button`}>
+        <Icon name="camera" /> {t("takePhoto")}
+        <input ref={input} type="file" accept="image/*" capture="environment" multiple
+          onChange={(e) => void picked(e.target.files)} />
+      </label>
+      {ready ? (
         <>
           <p className="muted">{t("photosThenPark")}</p>
           {startProblem ? <p className="form-error" role="alert">{startProblem}</p> : null}
@@ -402,7 +402,7 @@ function PhotosStage({ task, refresh }: { task: ValetTask; refresh: () => Promis
             <Icon name="car" /> {t("startParking")}
           </button>
         </>
-      )}
+      ) : null}
     </div>
   );
 }

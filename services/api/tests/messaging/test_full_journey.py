@@ -5,6 +5,7 @@ import pytest
 from core import worker
 from messaging.models import SimulatedMessage
 from ops.models import Rating, Ticket
+from ops.services import intake
 from tests.factories import open_shift
 from tests.wa import button, last, photo, say, tap
 
@@ -32,7 +33,7 @@ def test_registration_to_rating_end_to_end(world):
     tap(p, button(last(valet), "confirm_phone"))
     tap(p, button(last(valet), "receipt_yes"))
     say(p, "ABC 1234")
-    for _ in range(4):
+    for _ in range(intake.REQUIRED_PHOTOS):
         photo(p)
     tap(p, button(last(valet), "start_parking"))
     say(p, "A 3")

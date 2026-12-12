@@ -1499,6 +1499,72 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/events/{event_id}/team:
+    post:
+      operationId: events_team_create
+      description: 'The project page''s team card (ADR-0025): admins and the project''s
+        supervisors.'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectTeamRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProjectTeamRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProjectTeamRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/events/{event_id}/templates:
     post:
       operationId: events_templates_create
@@ -8367,6 +8433,11 @@ components:
           items:
             $ref: '#/components/schemas/StaffBrief'
           description: Organisation valets not yet on this event who can start a shift
+        joinable:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffBrief'
+          description: Valets and supervisors who can be put on this project's team
       required:
       - addable
       - attention
@@ -8374,6 +8445,7 @@ components:
       - event
       - generated_at
       - health
+      - joinable
       - not_started
       - outage
       - requests
@@ -9001,6 +9073,16 @@ components:
       - venue_id
       - venue_name
       - zones
+    ProjectTeamRequestRequest:
+      type: object
+      properties:
+        staff_id:
+          type: integer
+        member:
+          type: boolean
+      required:
+      - member
+      - staff_id
     ProjectZone:
       type: object
       properties:

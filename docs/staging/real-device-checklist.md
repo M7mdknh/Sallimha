@@ -12,8 +12,8 @@ Write the device model, OS and browser version next to every line, and record ea
 
 ## Camera capture
 1. Register car → photos: **Take photo** opens the rear camera directly, on each phone model.
-2. Take four photos in daylight and four at night or under car-park lighting. The count goes 1→4 and each upload
-   finishes within 10 s on venue data. The supervisor sees the four photos on the ticket.
+2. Take photos in daylight and at night or under car-park lighting: one is enough to start parking, more may be
+   added. Each upload finishes within 10 s on venue data, and the supervisor sees the photos on the ticket.
 3. Deny camera permission once and note what the phone does instead (a file picker, or nothing). No photo is counted.
    After allowing the camera in the phone's settings, **Take photo** works.
 4. Switch to another app mid-upload, then come back. The photo either finishes or shows as failed with a retry.

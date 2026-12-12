@@ -21,7 +21,7 @@ from core.crypto import keyed_hash
 from core.errors import DomainError
 from core.phone import PhoneInvalid, parse_phone
 from ops.models import LIVE_TASK_STATUSES, EventAssignment, Role, Shift, Staff, Task
-from ops.permissions import actor_label, has_role
+from ops.permissions import actor_label, can_access_event, has_role
 from ops.services.alerts import raise_alert
 
 VALET_MIN_PASSWORD = 8  # supervisors and admins keep the project-wide minimum (settings.AUTH_PASSWORD_VALIDATORS)
@@ -214,3 +214,29 @@ def set_assignment(actor, staff, event, assigned: bool) -> None:
                 raise DomainError("shift_open")
             EventAssignment.objects.filter(event=event, staff=staff).delete()
         _audit("staff.assignment", actor, staff, event_id=event.id, assigned=bool(assigned))
+
+
+def set_project_member(actor, event, staff, member: bool) -> None:
+    """The project page's team card (ADR-0025): an admin, or a supervisor on this project, puts a valet or supervisor
+    on its team or takes them off. Nobody is taken off while their shift there is open; a supervisor never takes
+    themselves off (they would lose the project). Archived or closed projects are not changed here."""
+    if not has_role(actor, Role.SUPERVISOR) or not can_access_event(actor, event):
+        raise DomainError("forbidden")
+    if staff.org_id != event.org_id or staff.role not in (Role.VALET, Role.SUPERVISOR):
+        raise DomainError("forbidden")
+    if not member and staff.id == actor.id:
+        raise DomainError("forbidden")
+    if event.archived_at is not None:
+        raise DomainError("archived")
+    if event.status != event.Status.OPEN:
+        raise DomainError("event_closed")
+    with transaction.atomic():
+        if member:
+            if not staff.enabled:
+                raise DomainError("staff_disabled")
+            EventAssignment.objects.get_or_create(event=event, staff=staff, defaults={"assigned_by": actor})
+        else:
+            if Shift.objects.filter(event=event, staff=staff, ended_at__isnull=True).exists():
+                raise DomainError("shift_open")
+            EventAssignment.objects.filter(event=event, staff=staff).delete()
+        _audit("staff.assignment", actor, staff, event_id=event.id, assigned=bool(member), from_project=True)

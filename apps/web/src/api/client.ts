@@ -159,6 +159,9 @@ export const api = {
   contactCustomer: (ticketId: number) => call<Schemas["ContactResponse"]>("POST", `/api/tickets/${ticketId}/contact`),
   setPassword: (staffId: number, password: string) =>
     call<Schemas["IdResponse"]>("POST", `/api/staff/${staffId}/password`, { password }),
+  /** The project page's team card: admins and the project's supervisors (ADR-0025). */
+  projectTeam: (eventId: number, staffId: number, member: boolean, key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/events/${eventId}/team`, { staff_id: staffId, member }, key),
   setTeam: (staffId: number, eventId: number, member: boolean, key: string) =>
     call<Schemas["IdResponse"]>("POST", `/api/staff/${staffId}/team`, { event_id: eventId, member }, key),
   assistShift: (shiftId: number, on: boolean, reason: string, key: string) =>

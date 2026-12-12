@@ -51,7 +51,7 @@ The app opens in Arabic; **English** switches language (valets: menu at the top)
      and the colour; a car missing from the list can be typed (ADR-0015). The number as it will be read appears beside
      **إرسال التذكرة** (Send ticket): read it back to the customer, then send. A wrong number is refused with the reason
      and what you typed stays. The same plate still active in this operation is flagged before anything is registered.
-   - **الصور وبدء الركن** (Photos, then parking): take four photos (front, back, both sides); the customer's ticket
+   - **الصور وبدء الركن** (Photos, then parking): take at least one photo (more are welcome); the customer's ticket
      message shows its real status (waiting to send, sent, delivered, read, not delivered). Then **بدء الركن**.
    - **مكان السيارة والمفتاح** (Where the car is, and the key): zone (the project's zones; an admin manages them in Settings → Places and projects),
      spot and a short description (`بجانب العمود 12`); optionally **استخدم موقعي** beside the car for a pin (shown with its accuracy; too approximate or old

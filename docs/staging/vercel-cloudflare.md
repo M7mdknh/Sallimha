@@ -48,7 +48,10 @@ until seen on real phones.
 3. R2 → **Manage API tokens → Create API token**. Permission **Object Read & Write**, **only this bucket**, no expiry
    or the date you prefer.
 4. Cloudflare shows the **Access Key ID**, **Secret Access Key** and the S3 **endpoint**
-   (`https://<account-id>.r2.cloudflarestorage.com`) **once**. Paste them into Vercel straight away (step 4).
+   (`https://<account-id>.r2.cloudflarestorage.com`) **once**. Paste them into Vercel straight away (step 4). The
+   endpoint is your account ID in place of `<account-id>`, **without the `<` and `>`**, for example
+   `https://0123abcd…r2.cloudflarestorage.com`. With the brackets left in, every photo upload fails (seen
+   2026-12-12); `/readyz` then shows `"photos": "misconfigured"`.
 
 ## 4. All variables in Vercel
 Vercel → project → **Settings → Environment Variables**. Environment: **Production**. Tick **Sensitive** for every
@@ -99,7 +102,7 @@ step 5 needs them once on your computer.
 | `MEDIA_STORAGE` | `s3` |
 | `MEDIA_S3_BUCKET` | `sallimhum-staging-photos` |
 | `MEDIA_S3_REGION` | `auto` |
-| `MEDIA_S3_ENDPOINT_URL` | the R2 endpoint |
+| `MEDIA_S3_ENDPOINT_URL` | the R2 endpoint, `https://` + account ID + `.r2.cloudflarestorage.com`, no `<` `>` |
 | `MEDIA_S3_SSE` | `none` (R2 does not document the AES256 header; R2 at-rest encryption to be confirmed) |
 | `MEDIA_S3_ACCESS_KEY_ID`, `MEDIA_S3_SECRET_ACCESS_KEY` | the R2 token. Not the `AWS_*` names: Neon's integration already uses `AWS_ACCESS_KEY_ID` |
 

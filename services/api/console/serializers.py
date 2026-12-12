@@ -169,6 +169,7 @@ class LiveSnapshot(serializers.Serializer):
     team = TeamMember(many=True)
     not_started = StaffBrief(many=True)
     addable = StaffBrief(many=True, help_text="Organisation valets not yet on this event who can start a shift")
+    joinable = StaffBrief(many=True, help_text="Valets and supervisors who can be put on this project's team")
 
 
 # --- tickets ---------------------------------------------------------------------------------------
@@ -941,6 +942,11 @@ VALET_STEPS = ["photos", "start_parking", "park", "offer", "custody_ack", "bring
 class PasswordRequest(serializers.Serializer):
     password = serializers.CharField(max_length=512, trim_whitespace=False,
                                      help_text="Valets 8+ characters; supervisors and admins 12+")
+
+
+class ProjectTeamRequest(serializers.Serializer):
+    staff_id = serializers.IntegerField()
+    member = serializers.BooleanField()
 
 
 class TeamMembershipRequest(serializers.Serializer):

@@ -71,7 +71,7 @@ sequenceDiagram
   participant G as Customer (WhatsApp)
   V->>S: Customer number + plate, number confirmed
   S->>G: Ticket number + "Request my car" button
-  V->>S: 4 photos, start parking (corrections or start over until here)
+  V->>S: at least 1 photo, start parking (corrections or start over until here)
   V->>S: Zone, spot, key hook (parked)
   S->>G: Your car is parked
   G->>S: Request my car
