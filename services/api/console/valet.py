@@ -165,9 +165,10 @@ def work(staff, now) -> dict:
     registering = next((t for t in live if t.type == Task.Type.INTAKE), None)
     assigned = None
     if shift is None:
-        row = (EventAssignment.objects.filter(staff=staff, event__status="OPEN").select_related("event__venue")
-               .order_by("-event__starts_at").first())
-        assigned = {"event": row.event.name, "venue": row.event.venue.name} if row else None
+        row = (EventAssignment.objects.filter(staff=staff, event__status="OPEN", event__archived_at__isnull=True)
+               .select_related("event__venue").order_by("-event__starts_at").first())
+        assigned = ({"event": row.event.name, "venue": row.event.venue.name,
+                     "maps_url": places.maps_url(row.event.venue)} if row else None)
     first = task or registering
     event = shift.event if shift is not None else (first.event if first is not None else None)
     recent = []
@@ -182,7 +183,8 @@ def work(staff, now) -> dict:
         "server_time": now,
         "me": {"id": staff.id, "name": staff.full_name},
         "shift": ({"id": shift.id, "availability": _availability(shift), "assisted": shift.assisted_since is not None,
-                   "event": {"id": shift.event_id, "name": shift.event.name, "venue": shift.event.venue.name}}
+                   "event": {"id": shift.event_id, "name": shift.event.name, "venue": shift.event.venue.name,
+                             "maps_url": places.maps_url(shift.event.venue)}}
                   if shift is not None else None),
         "assigned": assigned,
         "venue": _venue(event) if event is not None else None,

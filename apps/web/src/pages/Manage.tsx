@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { api, type Me, type Schemas } from "../api/client";
 import { Icon } from "../components/Icon";
 import { MapPicker, mapsUrl, type Pin } from "../components/MapPicker";
+import { ArchivedBanner, RemoveCard } from "../components/Removal";
 import { AddZone, ScopedTemplates, ScopedTimings, ZoneRow } from "../components/Scoped";
 import { Empty, Id, PageData, SkeletonRows, StaleBanner, StatusPill } from "../components/States";
 import { navigate } from "../router";
@@ -169,13 +170,15 @@ function Projects({ place, projects, disabled, refresh }: { place: Place; projec
   refresh: () => void }) {
   const { t, state, lang } = useT();
   const go = (href: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(href); };
+  const current = projects.filter((e) => !e.archived);
+  const archived = projects.filter((e) => e.archived);
   return (
     <>
       <section className="card" aria-labelledby="projects-h">
         <h2 id="projects-h">{t("projectsHere")}</h2>
-        {projects.length === 0 ? <Empty text={t("noProjects")} /> : null}
+        {current.length === 0 ? <Empty text={t("noProjects")} /> : null}
         <ul className="rows">
-          {projects.map((e) => (
+          {current.map((e) => (
             <li key={e.id} className="row" data-testid={`event-${e.id}`}>
               <span className="row-title">{e.name}</span>
               <span className="row-meta">{venueTime(e.starts_at, lang, e.time_zone)}</span>
@@ -197,11 +200,36 @@ function Projects({ place, projects, disabled, refresh }: { place: Place; projec
           ))}
         </ul>
       </section>
-      <section className="card" aria-labelledby="new-project-h">
-        <h2 id="new-project-h"><Icon name="pin" /> {t("newEvent")}</h2>
-        <p className="muted">{t("newProjectHint")}</p>
-        <NewProject place={place} disabled={disabled} onDone={refresh} />
-      </section>
+      {place.archived ? null : (
+        <section className="card" aria-labelledby="new-project-h">
+          <h2 id="new-project-h"><Icon name="pin" /> {t("newEvent")}</h2>
+          <p className="muted">{t("newProjectHint")}</p>
+          {place.centre ? null : <p className="notice" role="status">{t("error_place_location_required")}</p>}
+          <NewProject place={place} disabled={disabled || !place.centre} onDone={refresh} />
+        </section>
+      )}
+      {archived.length > 0 ? (
+        <details className="card" data-testid="archived-projects">
+          <summary>{t("archivedProjects")} (<Id>{archived.length}</Id>)</summary>
+          <ul className="rows">
+            {archived.map((e) => (
+              <li key={e.id} className="row is-disabled" data-testid={`event-${e.id}`}>
+                <span className="row-title">{e.name}</span>
+                <span className="row-meta">{venueTime(e.starts_at, lang, e.time_zone)}</span>
+                <StatusPill tone="neutral" icon="clock" label={t("archivedPill")} />
+                <span className="row-actions">
+                  <a className="btn btn-secondary" href={`/events/${e.id}/settings`} onClick={go(`/events/${e.id}/settings`)}>
+                    {t("settingsLink")}
+                  </a>
+                  <a className="btn btn-secondary" href={`/events/${e.id}/report`} onClick={go(`/events/${e.id}/report`)}>
+                    {t("report")}
+                  </a>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </>
   );
 }
@@ -209,9 +237,12 @@ function Projects({ place, projects, disabled, refresh }: { place: Place; projec
 /** One place (the parent) and its projects (the children), in tabs: Projects, Details, Zones, Defaults. */
 function PlacePage({ place, tab, config, projects, disabled, refresh }: { place: Place; tab: PlaceTab;
   config: Config; projects: Project[]; disabled: boolean; refresh: () => void }) {
+  const readOnly = disabled; // the page's own staleness: Restore stays available on an archived place
   const { t, lang } = useT();
   const go = (href: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(href); };
-  const open = projects.filter((e) => e.status === "OPEN").length;
+  const open = projects.filter((e) => e.status === "OPEN" && !e.archived).length;
+  const current = projects.filter((e) => !e.archived).length;
+  disabled = disabled || place.archived; // read-only until restored (ADR-0024)
   return (
     <div data-testid={`place-${place.id}`}>
       <a className="back-link" href="/settings/operation" onClick={go("/settings/operation")}>
@@ -221,8 +252,11 @@ function PlacePage({ place, tab, config, projects, disabled, refresh }: { place:
         {place.centre ? <a href={mapsUrl(place.centre)} target="_blank" rel="noopener noreferrer">{t("openInMaps")}</a>
           : <span className="is-warn">{t("placeNoLocation")}</span>}
         <span>{t("keyHooks")}: <Id>{place.key_hooks}</Id></span>
-        <span>{open} {t("projectsOpen")} · {projects.length} {t("projectsTotal")}</span>
+        <span>{open} {t("projectsOpen")} · {current} {t("projectsTotal")}</span>
       </p>
+      {place.archived ? (
+        <ArchivedBanner disabled={readOnly} restore={(key) => api.restorePlace(place.id, key)} onDone={refresh} />
+      ) : null}
       <nav className="subtabs" aria-label={place.name}>
         {PLACE_TABS.map(([key, label]) => (
           <a key={key} href={`/settings/places/${place.id}/${key}`} aria-current={tab === key ? "page" : undefined}
@@ -237,6 +271,11 @@ function PlacePage({ place, tab, config, projects, disabled, refresh }: { place:
             <PlaceDetails place={place} disabled={disabled} onDone={refresh} />
           </section>
           <PlaceLocation key={`${place.centre?.lat},${place.centre?.lng}`} place={place} disabled={disabled} onDone={refresh} />
+          {place.archived ? null : (
+            <RemoveCard kind="place" disabled={disabled} check={() => api.placeRemoval(place.id)}
+              remove={(key) => api.removePlace(place.id, key)}
+              onDone={(result) => { refresh(); if (result === "deleted") navigate("/settings/operation"); }} />
+          )}
         </>
       ) : null}
       {tab === "zones" ? (
@@ -272,13 +311,14 @@ function PlacePage({ place, tab, config, projects, disabled, refresh }: { place:
 }
 
 /** The list of places: each with its open and total projects, and whether its location is set. */
-function PlaceList({ places, projects }: { places: Place[]; projects: Project[] }) {
+function PlaceList({ places, projects, showArchived }: { places: Place[]; projects: Project[]; showArchived: boolean }) {
   const { t } = useT();
-  if (places.length === 0) return <Empty text={t("noPlaces")} />;
+  const shown = places.filter((p) => showArchived || !p.archived);
+  if (shown.length === 0) return <Empty text={t("noPlaces")} />;
   return (
     <ul className="list">
-      {places.map((p) => {
-        const mine = projects.filter((e) => e.venue_id === p.id);
+      {shown.map((p) => {
+        const mine = projects.filter((e) => e.venue_id === p.id && !e.archived);
         const open = mine.filter((e) => e.status === "OPEN").length;
         return (
           <li key={p.id}>
@@ -286,7 +326,8 @@ function PlaceList({ places, projects }: { places: Place[]; projects: Project[] 
               onClick={(e) => { e.preventDefault(); navigate(`/settings/places/${p.id}/projects`); }}>
               <span className="row-title"><Icon name="pin" /> {p.name}</span>
               <span className="muted">{open} {t("projectsOpen")} · {mine.length} {t("projectsTotal")}</span>
-              {p.centre ? null : <StatusPill tone="warning" icon="alert" label={t("placeNoLocation")} />}
+              {p.archived ? <StatusPill tone="neutral" icon="clock" label={t("archivedPill")} /> : null}
+              {p.centre || p.archived ? null : <StatusPill tone="warning" icon="alert" label={t("placeNoLocation")} />}
               <Icon name="chevron" />
             </a>
           </li>
@@ -322,8 +363,9 @@ function CloseEvent({ eventId, disabled, onDone }: { eventId: number; disabled: 
 /** Settings → Places and projects: the places (parents), and inside each its projects (children) (ADR-0019). */
 export function Manage({ me, placeId, tab = "projects" }: { me: Me; placeId?: number; tab?: string }) {
   const { t } = useT();
-  const places = usePoll(api.venues, 60_000, []);
-  const projects = usePoll(api.events, 30_000, []);
+  const places = usePoll(api.allVenues, 60_000, []);
+  const projects = usePoll(api.allEvents, 30_000, []);
+  const [showArchived, setShowArchived] = useState(false);
   const config = usePoll(api.config, 60_000, []);
   const [adding, setAdding] = useState(false);
   const refresh = () => { void places.refresh(); void projects.refresh(); void config.refresh(); };
@@ -357,7 +399,13 @@ export function Manage({ me, placeId, tab = "projects" }: { me: Me; placeId?: nu
                   <Icon name="pin" /> {t("addPlace")}
                 </button>
               )}
-              <PlaceList places={rows} projects={projects.data} />
+              {rows.some((p) => p.archived) ? (
+                <label className="choice">
+                  <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+                  <span>{t("showArchived")}</span>
+                </label>
+              ) : null}
+              <PlaceList places={rows} projects={projects.data} showArchived={showArchived} />
             </>
           );
         }}

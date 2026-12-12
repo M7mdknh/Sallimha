@@ -17,7 +17,7 @@ from ops.models import (
     Task,
     Ticket,
 )
-from ops.services import shifts
+from ops.services import places, shifts
 
 _SEVERITY = {"critical": 0, "warning": 1}
 # Invisible direction marks (LRM, RLM, ALM, embeddings, overrides and isolates). Customer messages wrap the ticket
@@ -110,7 +110,7 @@ def snapshot(event, now) -> dict:
     return {
         "addable": addable,
         "event": {"id": event.id, "name": event.name, "status": event.status, "venue": event.venue.name,
-                  "time_zone": event.venue.timezone},
+                  "time_zone": event.venue.timezone, "maps_url": places.maps_url(event.venue)},
         "generated_at": now,
         "health": {"worker": worker_status(now), "whatsapp": whatsapp_status()},
         "outage": _outage_brief(event.org),

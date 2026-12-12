@@ -33,7 +33,7 @@ from core.audit import audit
 from core.errors import DomainError
 from ops.models import Alert, Event, Media, Shift, Staff
 from ops.permissions import actor_label
-from ops.services import custody, intake, retrieval, shifts
+from ops.services import custody, intake, places, retrieval, shifts
 from ops.services.media import read_private
 
 IDEMPOTENCY = OpenApiParameter("Idempotency-Key", OpenApiTypes.STR, OpenApiParameter.HEADER, required=True,
@@ -91,7 +91,8 @@ def me(request):
                               "simulator": settings.SIMULATOR_ENABLED})
 
 
-@extend_schema(responses={200: s.EventSummary(many=True)})
+@extend_schema(parameters=[OpenApiParameter("archived", bool, description="Include archived projects (admins)")],
+               responses={200: s.EventSummary(many=True)})
 @api_view(["GET"])
 @permission_classes([IsConsoleStaff])
 def events(request):
@@ -107,7 +108,10 @@ def events(request):
         return Coalesce(Subquery(counted, output_field=IntegerField()), 0)
 
     actor = actor_of(request)
-    rows = open_first(events_for(actor).select_related("venue").annotate(
+    scope = events_for(actor)
+    if request.query_params.get("archived") != "1":  # archived projects only when asked for (ADR-0024)
+        scope = scope.filter(archived_at__isnull=True, venue__archived_at__isnull=True)
+    rows = open_first(scope.select_related("venue").annotate(
         n_parked=count(Ticket.objects.filter(state=Ticket.State.PARKED)),
         n_waiting=count(RetrievalRequest.objects.filter(state__in=["WAITING_FOR_PARKING", "QUEUED", "OFFERED",
                                                                    "ACCEPTED"])),
@@ -115,7 +119,9 @@ def events(request):
     return out(s.EventSummary, [{"id": e.id, "name": e.name, "venue": e.venue.name, "venue_id": e.venue_id,
                                  "status": e.status, "starts_at": e.starts_at, "time_zone": e.venue.timezone,
                                  "counts": {"parked": e.n_parked, "waiting": e.n_waiting, "incidents": e.n_incidents}
-                                 if e.status == Event.Status.OPEN else None} for e in rows])
+                                 if e.status == Event.Status.OPEN else None,
+                                 "maps_url": places.maps_url(e.venue), "archived": e.archived_at is not None}
+                                for e in rows])
 
 
 @extend_schema(responses={200: s.LiveSnapshot, 404: OpenApiResponse(description="Not found or out of scope")})

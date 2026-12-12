@@ -332,6 +332,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{event_id}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["events_details_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{event_id}/export/guest-phones.csv": {
         parameters: {
             query?: never;
@@ -509,6 +525,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{event_id}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET: what Delete would do now. POST: delete it, or archive it when it has history. */
+        get: operations["events_removal_retrieve"];
+        put?: never;
+        /** @description GET: what Delete would do now. POST: delete it, or archive it when it has history. */
+        post: operations["events_removal_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{event_id}/report": {
         parameters: {
             query?: never;
@@ -519,6 +553,22 @@ export interface paths {
         get: operations["events_report_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["events_restore_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2036,6 +2086,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/venues/{venue_id}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["venues_removal_retrieve"];
+        put?: never;
+        post: operations["venues_removal_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/venues/{venue_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["venues_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/venues/{venue_id}/templates": {
         parameters: {
             query?: never;
@@ -2106,6 +2188,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description * `delete` - delete
+         *     * `archive` - archive
+         *     * `refused` - refused
+         * @enum {string}
+         */
+        ActionEnum: "delete" | "archive" | "refused";
         ActivityHour: {
             /**
              * Format: date-time
@@ -2504,6 +2593,8 @@ export interface components {
             status: components["schemas"]["EventStatusEnum"];
             venue: string;
             time_zone: string;
+            /** @description The place's Google Maps link; null while not set */
+            maps_url: string | null;
             period: components["schemas"]["EventPeriod"];
         };
         DashboardMember: {
@@ -2566,6 +2657,8 @@ export interface components {
             status: components["schemas"]["EventStatusEnum"];
             venue: string;
             time_zone: string;
+            /** @description The place's Google Maps link; null while not set */
+            maps_url: string | null;
         };
         EventPeriod: {
             /** Format: date-time */
@@ -2609,6 +2702,10 @@ export interface components {
             time_zone: string;
             /** @description Live counts for an open project; null once closed */
             counts: components["schemas"]["ProjectCounts"] | null;
+            /** @description The place's Google Maps link; null while not set */
+            maps_url: string | null;
+            /** @description Archived (ADR-0024): listed only when asked for, read-only */
+            archived: boolean;
         };
         /**
          * @description * `wedding` - wedding
@@ -3093,6 +3190,9 @@ export interface components {
             id: number;
             name: string;
             status: components["schemas"]["EventStatusEnum"];
+            /** @description Start in the place's wall-clock time, e.g. 2026-12-01T19:00 */
+            starts_at_local: string;
+            archived: boolean;
             venue_id: number;
             venue_name: string;
             pickup_point_ar: string;
@@ -3139,12 +3239,6 @@ export interface components {
             custodian: string;
             plan: string;
         };
-        /**
-         * @description * `mistake` - mistake
-         *     * `customer_left` - customer_left
-         * @enum {string}
-         */
-        ReasonEnum: "mistake" | "customer_left";
         ReasonRequestRequest: {
             reason: string;
         };
@@ -3226,6 +3320,23 @@ export interface components {
             reason: string;
             to_staff_id: number;
         };
+        /** @description What Delete would do now (ADR-0024). */
+        RemovalCheck: {
+            action: components["schemas"]["ActionEnum"];
+            reason: components["schemas"]["RemovalCheckReasonEnum"];
+        };
+        /**
+         * @description * `empty` - empty
+         *     * `has_history` - has_history
+         *     * `project_open` - project_open
+         *     * `place_has_open_project` - place_has_open_project
+         *     * `already_archived` - already_archived
+         * @enum {string}
+         */
+        RemovalCheckReasonEnum: "empty" | "has_history" | "project_open" | "place_has_open_project" | "already_archived";
+        RemovalResult: {
+            result: components["schemas"]["ResultEnum"];
+        };
         ReplyRequestRequest: {
             text: string;
         };
@@ -3251,6 +3362,12 @@ export interface components {
         ResolveRequestRequest: {
             outcome: string;
         };
+        /**
+         * @description * `deleted` - deleted
+         *     * `archived` - archived
+         * @enum {string}
+         */
+        ResultEnum: "deleted" | "archived";
         RetentionCategory: {
             days: number;
             eligible: number;
@@ -3400,8 +3517,14 @@ export interface components {
             ready_to_delivered: components["schemas"]["StageStat"];
             received_to_parked: components["schemas"]["StageStat"];
         };
+        /**
+         * @description * `mistake` - mistake
+         *     * `customer_left` - customer_left
+         * @enum {string}
+         */
+        StartOverRequestReasonEnum: "mistake" | "customer_left";
         StartOverRequestRequest: {
-            reason: components["schemas"]["ReasonEnum"];
+            reason: components["schemas"]["StartOverRequestReasonEnum"];
             guest_has_vehicle_and_keys: boolean;
         };
         StartShiftRequestRequest: {
@@ -3584,9 +3707,16 @@ export interface components {
             /** @description Move the place's map pin */
             location?: components["schemas"]["PlaceLocationRequest"];
         };
+        UpdateProjectRequestRequest: {
+            name?: string;
+            /** @description Venue wall-clock time without an offset, e.g. 2026-12-01T19:00 */
+            starts_at_local?: string;
+        };
         ValetAssigned: {
             event: string;
             venue: string;
+            /** @description The place's Google Maps link; null while not set */
+            maps_url: string | null;
         };
         ValetCustody: {
             transfer_id: number;
@@ -3619,6 +3749,8 @@ export interface components {
             id: number;
             name: string;
             venue: string;
+            /** @description The place's Google Maps link; null while not set */
+            maps_url: string | null;
         };
         /** @description How the car is identified (ADR-0013). The server validates and normalises; nothing is transliterated. */
         ValetIntakeRequestRequest: {
@@ -3875,6 +4007,8 @@ export interface components {
             };
             /** @description Where the parking map opens */
             centre: components["schemas"]["LatLng"] | null;
+            /** @description Archived (ADR-0024): listed only when asked for, read-only */
+            archived: boolean;
         };
         WhatsAppIntegration: {
             status: components["schemas"]["WhatsAppStatusEnum"];
@@ -4646,7 +4780,10 @@ export interface operations {
     };
     events_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Include archived projects (admins) */
+                archived?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4676,6 +4813,75 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    events_details_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateProjectRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["UpdateProjectRequestRequest"];
+                "multipart/form-data": components["schemas"]["UpdateProjectRequestRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -5273,6 +5479,105 @@ export interface operations {
             };
         };
     };
+    events_removal_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalCheck"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    events_removal_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     events_report_retrieve: {
         parameters: {
             query?: never;
@@ -5306,6 +5611,69 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    events_restore_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -10578,7 +10946,10 @@ export interface operations {
     };
     venues_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Include archived places */
+                archived?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10765,6 +11136,168 @@ export interface operations {
                 "multipart/form-data": components["schemas"]["VenueCentreRequestRequest"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    venues_removal_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venue_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalCheck"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    venues_removal_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                venue_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    venues_restore_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                venue_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

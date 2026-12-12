@@ -77,6 +77,8 @@ class EventSummary(serializers.Serializer):
     starts_at = serializers.DateTimeField()
     time_zone = serializers.CharField(help_text="The venue's IANA time zone; console times are shown in it")
     counts = ProjectCounts(allow_null=True, help_text="Live counts for an open project; null once closed")
+    maps_url = serializers.CharField(allow_null=True, help_text="The place's Google Maps link; null while not set")
+    archived = serializers.BooleanField(help_text="Archived (ADR-0024): listed only when asked for, read-only")
 
 
 class EventBrief(serializers.Serializer):
@@ -85,6 +87,7 @@ class EventBrief(serializers.Serializer):
     status = serializers.ChoiceField(choices=EVENT_STATUSES)
     venue = serializers.CharField()
     time_zone = serializers.CharField()
+    maps_url = serializers.CharField(allow_null=True, help_text="The place's Google Maps link; null while not set")
 
 
 class Health(serializers.Serializer):
@@ -589,6 +592,7 @@ class VenueRow(serializers.Serializer):
     timings = serializers.DictField(child=serializers.IntegerField(), help_text="The place's own timing changes")
     template_overrides = serializers.DictField(child=TemplateCopyOut(), help_text="The place's own text changes")
     centre = LatLng(allow_null=True, help_text="Where the parking map opens")
+    archived = serializers.BooleanField(help_text="Archived (ADR-0024): listed only when asked for, read-only")
 
 
 class PlaceLocation(serializers.Serializer):
@@ -651,6 +655,8 @@ class ProjectSettings(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
     status = serializers.ChoiceField(choices=EVENT_STATUSES)
+    starts_at_local = serializers.CharField(help_text="Start in the place's wall-clock time, e.g. 2026-12-01T19:00")
+    archived = serializers.BooleanField()
     venue_id = serializers.IntegerField()
     venue_name = serializers.CharField()
     pickup_point_ar = serializers.CharField(allow_blank=True)
@@ -668,6 +674,24 @@ class ProjectSettings(serializers.Serializer):
 class VenueCentreRequest(serializers.Serializer):
     lat = serializers.FloatField(min_value=-90, max_value=90)
     lng = serializers.FloatField(min_value=-180, max_value=180)
+
+
+class RemovalCheck(serializers.Serializer):
+    """What Delete would do now (ADR-0024)."""
+
+    action = serializers.ChoiceField(choices=["delete", "archive", "refused"])
+    reason = serializers.ChoiceField(choices=["empty", "has_history", "project_open", "place_has_open_project",
+                                              "already_archived"])
+
+
+class RemovalResult(serializers.Serializer):
+    result = serializers.ChoiceField(choices=["deleted", "archived"])
+
+
+class UpdateProjectRequest(serializers.Serializer):
+    name = serializers.CharField(max_length=160, required=False)
+    starts_at_local = serializers.CharField(max_length=32, required=False,
+                                            help_text="Venue wall-clock time without an offset, e.g. 2026-12-01T19:00")
 
 
 class CreateEventRequest(serializers.Serializer):
@@ -937,6 +961,7 @@ class ValetEventBrief(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
     venue = serializers.CharField()
+    maps_url = serializers.CharField(allow_null=True, help_text="The place's Google Maps link; null while not set")
 
 
 class ValetShift(serializers.Serializer):
@@ -949,6 +974,7 @@ class ValetShift(serializers.Serializer):
 class ValetAssigned(serializers.Serializer):
     event = serializers.CharField()
     venue = serializers.CharField()
+    maps_url = serializers.CharField(allow_null=True, help_text="The place's Google Maps link; null while not set")
 
 
 class ZoneOut(serializers.Serializer):

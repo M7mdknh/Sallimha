@@ -208,7 +208,8 @@ def test_a_new_project_starts_with_the_team_of_the_last_project_at_that_place(wo
     later = events.create_event(world.admin, first.venue, "Next night", timezone.now())
     assert set(EventAssignment.objects.filter(event=later).values_list("staff_id", flat=True)) == \
         set(EventAssignment.objects.filter(event=first).values_list("staff_id", flat=True))
-    elsewhere = places.create_place(world.admin, "Second hall", "Asia/Riyadh", 50, "المدخل", "the entrance")
+    elsewhere = places.create_place(world.admin, "Second hall", "Asia/Riyadh", 50, "المدخل", "the entrance",
+                                    location=(24.70, 46.68))
     fresh = events.create_event(world.admin, elsewhere, "First night there", timezone.now())
     assert not EventAssignment.objects.filter(event=fresh).exists()
 

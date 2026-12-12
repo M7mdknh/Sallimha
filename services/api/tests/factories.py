@@ -28,7 +28,7 @@ def make_org(name="Sallimha Test Org"):
 
 def make_venue(org=None, name="Test Hall"):
     org = org or make_org()
-    venue = Venue.objects.create(org=org, name=name)
+    venue = Venue.objects.create(org=org, name=name, latitude="24.713600", longitude="46.675300")  # synthetic
     ParkingZone.objects.create(venue=venue, code="A", label_ar="المنطقة أ", label_en="Zone A")
     ParkingZone.objects.create(venue=venue, code="B", label_ar="المنطقة ب", label_en="Zone B")
     KeyStation.objects.create(venue=venue, name="Main board", hook_count=200)

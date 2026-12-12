@@ -166,6 +166,8 @@ export const api = {
   logout: () => call<Schemas["OkResponse"]>("POST", "/api/auth/logout"),
   me: () => call<Me>("GET", "/api/auth/me"),
   events: () => call<EventSummary[]>("GET", "/api/events/"),
+  /** Archived projects included (admins, ADR-0024). */
+  allEvents: () => call<EventSummary[]>("GET", "/api/events/?archived=1"),
   live: (eventId: number) => call<LiveSnapshot>("GET", `/api/events/${eventId}/live`),
   ticket: (ticketId: number) => call<TicketDetail>("GET", `/api/tickets/${ticketId}`),
   ackAlert: (alertId: number, key: string) =>
@@ -233,6 +235,20 @@ export const api = {
   publicContact: () => call<Schemas["FrontDeskEntry"]>("GET", "/api/public/contact"),
   // Places and projects (ADR-0019): a place's defaults; a project's own changes over its place.
   venues: () => call<Schemas["VenueRow"][]>("GET", "/api/venues"),
+  /** Archived places included (ADR-0024). */
+  allVenues: () => call<Schemas["VenueRow"][]>("GET", "/api/venues?archived=1"),
+  placeRemoval: (venueId: number) => call<Schemas["RemovalCheck"]>("GET", `/api/venues/${venueId}/removal`),
+  removePlace: (venueId: number, key: string) =>
+    call<Schemas["RemovalResult"]>("POST", `/api/venues/${venueId}/removal`, {}, key),
+  restorePlace: (venueId: number, key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/venues/${venueId}/restore`, {}, key),
+  projectRemoval: (eventId: number) => call<Schemas["RemovalCheck"]>("GET", `/api/events/${eventId}/removal`),
+  removeProject: (eventId: number, key: string) =>
+    call<Schemas["RemovalResult"]>("POST", `/api/events/${eventId}/removal`, {}, key),
+  restoreProject: (eventId: number, key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/events/${eventId}/restore`, {}, key),
+  projectDetails: (eventId: number, body: Schemas["UpdateProjectRequestRequest"], key: string) =>
+    call<Schemas["IdResponse"]>("POST", `/api/events/${eventId}/details`, body, key),
   createPlace: (body: Schemas["CreatePlaceRequestRequest"], key: string) =>
     call<Schemas["IdResponse"]>("POST", "/api/venues", body, key),
   updatePlace: (venueId: number, body: Schemas["UpdatePlaceRequestRequest"], key: string) =>

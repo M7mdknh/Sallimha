@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 
 import { api, type Me, type Schemas } from "../api/client";
 import { Icon } from "../components/Icon";
+import { ArchivedBanner, RemoveCard } from "../components/Removal";
 import { AddZone, ScopedTemplates, ScopedTimings, ZoneRow } from "../components/Scoped";
 import { Empty, Id, PageData, StaleBanner, StatusPill } from "../components/States";
 import { navigate } from "../router";
@@ -126,6 +127,38 @@ function ProjectPickup({ settings, disabled, onChanged }: { settings: Settings; 
   );
 }
 
+/** The project's name and start, in the place's wall-clock time (ADR-0024). */
+function ProjectDetails({ settings, disabled, onChanged }: { settings: Settings; disabled: boolean; onChanged: () => void }) {
+  const { t } = useT();
+  const serverKey = JSON.stringify({ name: settings.name, starts_at: settings.starts_at_local });
+  const [form, setForm] = useState(() => JSON.parse(serverKey) as { name: string; starts_at: string });
+  const { run, busy, problem, done, setProblem } = useCommand();
+  useEffect(() => setForm(JSON.parse(serverKey)), [serverKey]);
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!form.name.trim() || !form.starts_at) return setProblem(t("error_invalid_input"));
+    void run((key) => api.projectDetails(settings.id, { name: form.name.trim(), starts_at_local: form.starts_at }, key),
+      onChanged);
+  }
+  return (
+    <section className="card" aria-labelledby="project-details-h" data-testid="project-details">
+      <h2 id="project-details-h"><Icon name="edit" /> {t("projectDetails")}</h2>
+      <form className="form-grid" onSubmit={submit} noValidate>
+        <label className="field"><span>{t("name")}</span>
+          <input value={form.name} maxLength={160} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} /></label>
+        <label className="field"><span>{t("startsAt")}</span>
+          <input type="datetime-local" dir="ltr" value={form.starts_at}
+            onChange={(e) => setForm((f) => ({ ...f, starts_at: e.target.value }))} /></label>
+        {problem ? <p className="form-error span-all" role="alert">{problem}</p> : null}
+        {done && !problem ? <p className="muted span-all" role="status">{t("saved")}</p> : null}
+        <div className="span-all">
+          <button type="submit" className="btn btn-primary" data-mutation disabled={disabled || busy}>{t("save")}</button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
 /** One project's settings (ADR-0019): it follows its place except what is changed here. */
 export function Project({ eventId, me: _me }: { eventId: number; me: Me }) {
   const { t, lang } = useT();
@@ -152,23 +185,36 @@ export function Project({ eventId, me: _me }: { eventId: number; me: Me }) {
             </nav>
             <h1>{s.name} · {t("projectSettings")}</h1>
             <p className="muted">{t("projectHint")}</p>
-            {people.data ? <ProjectTeam eventId={s.id} people={people.data} disabled={stale} onChanged={refresh} /> : null}
-            <ProjectZones settings={s} disabled={stale} onChanged={refresh} />
-            <ProjectPickup settings={s} disabled={stale} onChanged={refresh} />
+            {s.archived ? (
+              <ArchivedBanner disabled={stale} restore={(key) => api.restoreProject(s.id, key)} onDone={refresh} />
+            ) : null}
+            <ProjectDetails settings={s} disabled={stale || s.archived} onChanged={refresh} />
+            {people.data ? <ProjectTeam eventId={s.id} people={people.data} disabled={stale || s.archived} onChanged={refresh} /> : null}
+            <ProjectZones settings={s} disabled={stale || s.archived} onChanged={refresh} />
+            <ProjectPickup settings={s} disabled={stale || s.archived} onChanged={refresh} />
             <section className="card" aria-labelledby="timings-h">
               <h2 id="timings-h"><Icon name="clock" /> {t("timings")}</h2>
               <ScopedTimings own={s.timings} parent={s.place_timings}
-                resetLabel="resetToPlace" disabled={stale}
+                resetLabel="resetToPlace" disabled={stale || s.archived}
                 save={(changes, key) => api.projectTimings(s.id, changes, key).then((r) => { refresh(); return r; })} />
             </section>
             {config.data ? (
               <section className="card" aria-labelledby="messages-h">
                 <h2 id="messages-h"><Icon name="message" /> {t("templates")}</h2>
                 <ScopedTemplates own={s.template_overrides}
-                  inherited={s.place_templates} catalogue={config.data.catalogue} resetLabel="resetToPlace" disabled={stale}
+                  inherited={s.place_templates} catalogue={config.data.catalogue} resetLabel="resetToPlace"
+                  disabled={stale || s.archived}
                   save={(overrides, key) => api.projectTemplates(s.id, overrides, key).then((r) => { refresh(); return r; })} />
               </section>
             ) : null}
+            {s.archived ? null : (
+              <RemoveCard kind="project" disabled={stale} check={() => api.projectRemoval(s.id)}
+                remove={(key) => api.removeProject(s.id, key)}
+                onDone={(result) => {
+                  if (result === "deleted") navigate(`/settings/places/${s.venue_id}/projects`);
+                  else refresh();
+                }} />
+            )}
           </>
         )}
       </PageData>
