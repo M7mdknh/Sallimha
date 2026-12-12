@@ -145,7 +145,7 @@ def render(row: MessageOutbox, now) -> OutboundPayload:
     else:
         to_phone = decrypt_text(row.to_phone_enc)
     buttons = [(b[0], button_title(b[1], row.language, b[2] if len(b) > 2 else None)) for b in row.buttons]
-    descriptions = [row_description(b[1], row.language) for b in row.buttons]
+    descriptions = [row_description(b[1], row.language, b[2] if len(b) > 2 else None) for b in row.buttons]
     return OutboundPayload(
         outbox_id=row.id, to_phone=to_phone, mode=choose_mode(row, now), template=template,
         language=row.language, text=render_text(template, row.language, params, _overrides(row)), params=params,

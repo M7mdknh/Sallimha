@@ -59,16 +59,29 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": 'Not sure of the location yet? Tap “Skip”.',
     },
     "frontdesk.book_date": {
-        "ar": '{progress}ما تاريخ المناسبة؟ (مثال: ٢٠ ديسمبر)',
-        "en": '{progress}What is the date? (for example: 20 December)',
+        "ar": '{progress}متى المناسبة؟ اضغط «الخيارات» واختر اليوم، أو اكتب التاريخ مثل 25/12.',
+        "en": '{progress}When is the event? Tap “Options” and choose the day, or type the date like 25/12.',
+    },
+    "frontdesk.book_date_invalid": {
+        "ar": '{progress}لم نتمكن من قراءة التاريخ، أو أنه مضى. اختر يومًا من «الخيارات»، أو اكتبه بالأرقام مثل 25/12.',
+        "en": '{progress}We could not read that date, or it has passed. Choose a day from “Options”, or type it like '
+              '25/12.',
     },
     "frontdesk.book_start": {
-        "ar": '{progress}متى تبدأ؟ (مثال: ٨ مساءً)',
-        "en": '{progress}What time does it start? (for example: 8 pm)',
+        "ar": '{progress}متى تبدأ المناسبة؟ اختر الوقت من «الخيارات»، أو اكتبه مثل 8:30 م.',
+        "en": '{progress}What time does it start? Choose from “Options”, or type it like 8:30 pm.',
+    },
+    "frontdesk.book_start_period": {
+        "ar": '{progress}صباحًا أم مساءً؟',
+        "en": '{progress}Morning or evening?',
     },
     "frontdesk.book_end": {
-        "ar": '{progress}ومتى تنتهي تقريبًا؟',
-        "en": '{progress}And about what time does it end?',
+        "ar": '{progress}تبدأ {start}. ومتى تنتهي تقريبًا؟ اختر من «الخيارات»، أو اكتب الوقت.',
+        "en": '{progress}It starts at {start}. About what time does it end? Choose from “Options”, or type the time.',
+    },
+    "frontdesk.book_time_invalid": {
+        "ar": '{progress}لم نتمكن من قراءة الوقت. اختر من «الخيارات»، أو اكتبه مثل 8:30 م.',
+        "en": '{progress}We could not read that time. Choose from “Options”, or type it like 8:30 pm.',
     },
     "frontdesk.book_cars": {
         "ar": '{progress}كم سيارة تتوقع تقريبًا؟',
@@ -101,6 +114,10 @@ MESSAGES: dict[str, dict[str, str]] = {
             "Cars: {cars}\n"
             "Notes: {notes}"
         ),
+    },
+    "frontdesk.book_edit": {
+        "ar": 'ماذا تريد أن تعدّل؟ اضغط «الخيارات» واختر.',
+        "en": 'What would you like to change? Tap “Options” and choose.',
     },
     "frontdesk.location_shared": {
         "ar": 'تم إرسال الموقع 📍',
@@ -469,6 +486,7 @@ BUTTONS: dict[str, dict[str, str]] = {
     "skip": {"ar": "تخطي", "en": "Skip"},
     "send": {"ar": "إرسال", "en": "Send"},
     "place_choice": {"ar": "{place}", "en": "{place}"},
+    "choice": {"ar": "{title}", "en": "{title}"},  # a list row or button whose wording the flow supplies
     "place_other": {"ar": "مكان آخر", "en": "Another place"},
     "request_car": {"ar": "اطلب سيارتي", "en": "Request my car"},
     "rate_excellent": {"ar": "ممتازة", "en": "Excellent"},
@@ -525,7 +543,27 @@ ROW_DESCRIPTIONS: dict[str, dict[str, str]] = {
     "menu_book": {"ar": "خدمة صف السيارات لمناسبتك", "en": "Valet parking for your event"},
     "menu_help": {"ar": "جوالي خارج الخدمة", "en": "My phone is off"},
     "menu_support": {"ar": "تحدّث مع فريقنا مباشرة", "en": "Chat with our team"},
+    "choice": {"ar": "{desc}", "en": "{desc}"},
 }
+
+# Words the chat booking puts in its list rows (ADR-0020 amendment, 2026-12-12).
+CHAT_WORDS: dict[str, dict[str, str]] = {
+    "today": {"ar": "اليوم", "en": "Today"},
+    "tomorrow": {"ar": "غدًا", "en": "Tomorrow"},
+    "next_day": {"ar": "اليوم التالي", "en": "next day"},
+    "fix_name": {"ar": "الاسم", "en": "Name"},
+    "fix_type": {"ar": "نوع المناسبة", "en": "Event type"},
+    "fix_place": {"ar": "المكان والموقع", "en": "Place and location"},
+    "fix_date": {"ar": "التاريخ", "en": "Date"},
+    "fix_time": {"ar": "الوقت", "en": "Time"},
+    "fix_cars": {"ar": "عدد السيارات", "en": "Cars"},
+    "fix_notes": {"ar": "ملاحظات", "en": "Notes"},
+}
+
+
+def chat_word(key: str, language: str) -> str:
+    entry = CHAT_WORDS[key]
+    return entry.get(language, entry["ar"])
 
 # "Step 2 of 5" above each question of a front-desk journey.
 PROGRESS = {"ar": "الخطوة {i} من {n}\n", "en": "Step {i} of {n}\n"}
@@ -536,6 +574,11 @@ def button_title(key: str, language: str, params: dict | None = None) -> str:
     return entry.get(language, entry["ar"]).format(**(params or {}))
 
 
-def row_description(key: str, language: str) -> str:
+def row_description(key: str, language: str, params: dict | None = None) -> str:
     entry = ROW_DESCRIPTIONS.get(key)
-    return entry.get(language, entry["ar"]) if entry else ""
+    if not entry:
+        return ""
+    try:
+        return entry.get(language, entry["ar"]).format(**(params or {}))
+    except KeyError:  # a row whose wording carries no second line
+        return ""

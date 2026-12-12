@@ -9,6 +9,7 @@ from django.utils import timezone
 from core.crypto import keyed_hash
 from core.errors import DomainError
 from messaging import inbound
+from messaging.flows.front_desk import _today, parse_date
 from messaging.models import MessageOutbox
 from messaging.simulator import post_inbound
 from ops.models import Alert, BookingRequest, CarHelpRequest, RetrievalRequest, SupportMessage, SupportThread
@@ -117,21 +118,23 @@ def test_a_booking_is_collected_step_by_step_confirmed_and_sent(db, world):
     assert not BookingRequest.objects.exists()  # nothing is sent before the customer taps Send
     tap(STRANGER, "desk:send")
     booking = BookingRequest.objects.get()
+    day = parse_date("20 December", _today())  # typed answers are read into a real date and times
     assert (booking.contact_name, booking.event_type, booking.place_text, booking.date_text, booking.start_text,
             booking.end_text, booking.cars_range, booking.notes, booking.status) == (
-        "Synthetic Organiser", "wedding", "Hall 7, synthetic street", "20 December", "8 pm", "1 am", "50_150",
+        "Synthetic Organiser", "wedding", "Hall 7, synthetic street", day.isoformat(), "20:00", "01:00", "50_150",
         "Need 6 valets", "NEW")
     assert (booking.latitude, booking.longitude, booking.location_name) == (24.7136, 46.6753, "Synthetic Hall")
-    assert booking.event_date is None  # typed in the chat: kept as typed
+    assert (booking.event_date, booking.ends_next_day) == (day, True)
     sent = _last(STRANGER)
     assert booking.org_id == world.org.id and sent.template == "frontdesk.book_sent"
     assert sent.params["ref"] == f"B-{booking.id}"
 
 
-def test_skip_leaves_the_notes_empty_and_edit_starts_again(db, world):
+def test_skip_leaves_the_notes_empty_and_edit_offers_the_answers(db, world):
     _book(notes=None)
+    assert _last(STRANGER).params["notes"] == "—"
     tap(STRANGER, "desk:edit")
-    assert _last(STRANGER).template == "frontdesk.book_name"
+    assert _last(STRANGER).template == "frontdesk.book_edit"
     assert not BookingRequest.objects.exists()
 
 
