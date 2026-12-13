@@ -19,9 +19,9 @@ export function MapPicker(props: { value: Pin | null; onChange: (pin: Pin) => vo
 /** Coordinates in a pasted Google Maps link or typed as "lat, lng"; null when there are none (a search instead). */
 export function pinFromText(text: string): Pin | null {
   const patterns = [
-    /@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/, // …/@24.7136,46.6753,15z
-    /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/, // …!3d24.7136!4d46.6753
+    /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/, // …!3d24.7136!4d46.6753: the place's own pin, before the view
     /[?&](?:q|query|ll|destination)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/, // ?q=24.7136,46.6753
+    /@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/, // …/@24.7136,46.6753,15z: the view's centre
     /^\s*(-?\d{1,2}\.\d+)\s*[,،]\s*(-?\d{1,3}\.\d+)\s*$/, // 24.7136, 46.6753
   ];
   for (const pattern of patterns) {

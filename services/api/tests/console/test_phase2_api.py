@@ -7,7 +7,7 @@ import pytest
 
 from ops.models import Incident, Role, Ticket
 from tests.console.conftest import login_as
-from tests.factories import make_staff, open_shift
+from tests.factories import make_staff, open_shift, tag
 from tests.ops.intake_helpers import park
 
 
@@ -45,7 +45,7 @@ def test_incident_lifecycle_role_matrix(ops):
 
 @pytest.mark.whatsapp_staff
 def test_hold_relocation_and_unclaimed_actions(ops):
-    ticket = park(ops.valets[0], ops.event, hook=33)
+    ticket = park(ops.valets[0], ops.event)
     sup, mgr = login_as(ops.supervisor), login_as(ops.manager)
     hold = post(sup, f"/api/tickets/{ticket.id}/place-hold",
                 {"reason": "Key check", "blocks_dispatch": True, "blocks_handover": True})
@@ -55,7 +55,7 @@ def test_hold_relocation_and_unclaimed_actions(ops):
     start = post(sup, f"/api/tickets/{ticket.id}/relocate-start", {"to_staff_id": ops.valets[1].id,
                                                                    "reason": "Lane"})
     assert start.status_code == 200
-    move = {"zone_code": "B", "detail": "9", "hook_number": 34, "confirmed_via": "in_person"}
+    move = {"zone_code": "B", "detail": "9", "hook_number": tag(ticket), "confirmed_via": "in_person"}
     refused = post(sup, f"/api/tickets/{ticket.id}/relocate-complete", move)
     assert refused.status_code == 409 and refused.json()["code"] == "not_accepted"  # assigned is not moved
     assert "relocate_complete" not in sup.get(f"/api/tickets/{ticket.id}").json()["allowed_actions"]
@@ -171,12 +171,12 @@ def test_admin_operations_round_trip(ops, settings):
     assert post(adm, f"/api/ops/dead-letters/{dead.id}/replay").json() == {"ok": True}
     assert MessageOutbox.objects.get(pk=dead.pk).status != MessageOutbox.Status.DEAD
 
-    ticket = park(ops.valets[0], ops.event, hook=41)
+    ticket = park(ops.valets[0], ops.event)
     post(login_as(ops.supervisor), f"/api/tickets/{ticket.id}/propose-unclaimed",
          {"custodian": "Security", "plan": "Overnight"})
     post(mgr, f"/api/tickets/{ticket.id}/approve-unclaimed")
     [row] = mgr.get("/api/carryover").json()
-    assert row["ticket_id"] == ticket.id and row["status"] == "APPROVED" and row["hook"] == 41
+    assert row["ticket_id"] == ticket.id and row["status"] == "APPROVED" and row["hook"] == tag(ticket)
     assert row["event"] == ops.event.name and row["event_id"] == ops.event.id and row["location"].startswith("A")
 
     days = {"version": _version(adm), "retention_days": {"guest_contact": 30}}
@@ -206,12 +206,12 @@ def test_me_reports_simulator_availability(ops, settings):
 
 
 def test_ticket_finder_by_number_or_plate_is_event_scoped(ops):
-    ticket = park(ops.valets[0], ops.event, hook=52)
+    ticket = park(ops.valets[0], ops.event)
     Ticket.objects.filter(pk=ticket.pk).update(vehicle_plate="XYZ 4821")
     sup = login_as(ops.supervisor)
     by_number = sup.get(f"/api/events/{ops.event.id}/tickets", {"q": f"#{ticket.display_number}"}).json()
     assert [r["id"] for r in by_number] == [ticket.id]
-    assert by_number[0]["state"] == "PARKED" and by_number[0]["hook"] == 52
+    assert by_number[0]["state"] == "PARKED" and by_number[0]["hook"] == tag(ticket)
     assert [r["id"] for r in sup.get(f"/api/events/{ops.event.id}/tickets", {"q": "xyz"}).json()] == [ticket.id]
     # Digits also match the plate, since many plates are mostly numbers.
     assert [r["id"] for r in sup.get(f"/api/events/{ops.event.id}/tickets", {"q": "4821"}).json()] == [ticket.id]
@@ -232,7 +232,7 @@ def test_a_ticket_number_copied_from_a_customer_message_is_found(ops):
     number from such a message must still find the ticket (B14-05)."""
     from messaging.catalogue import isolate_identifiers
 
-    ticket = park(ops.valets[0], ops.event, hook=53)
+    ticket = park(ops.valets[0], ops.event)
     Ticket.objects.filter(pk=ticket.pk).update(vehicle_plate="QRS 5310")
     pasted = isolate_identifiers({"ticket": f"#{ticket.display_number:03d}"})["ticket"]
     assert pasted != f"#{ticket.display_number:03d}"  # the marks are really there
@@ -273,7 +273,7 @@ def test_unknown_outcome_sends_are_visible_and_resent_only_on_explicit_replay(op
 
 
 def test_manager_only_carryover_actions_are_not_offered_to_supervisors(ops):
-    ticket = park(ops.valets[0], ops.event, hook=61)
+    ticket = park(ops.valets[0], ops.event)
     sup, mgr = login_as(ops.supervisor), login_as(ops.manager)
     post(sup, f"/api/tickets/{ticket.id}/propose-unclaimed", {"custodian": "Security", "plan": "Overnight"})
     assert "approve_unclaimed" not in sup.get(f"/api/tickets/{ticket.id}").json()["allowed_actions"]
@@ -284,7 +284,7 @@ def test_manager_only_carryover_actions_are_not_offered_to_supervisors(ops):
 
 
 def test_relocation_cancel_over_http(ops):
-    ticket = park(ops.valets[0], ops.event, hook=36)
+    ticket = park(ops.valets[0], ops.event)
     sup = login_as(ops.supervisor)
     post(sup, f"/api/tickets/{ticket.id}/relocate-start", {"to_staff_id": ops.valets[1].id, "reason": "Lane"})
     assert "relocate_cancel" in sup.get(f"/api/tickets/{ticket.id}").json()["allowed_actions"]

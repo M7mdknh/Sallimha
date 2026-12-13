@@ -15,7 +15,7 @@ from console.views import command_schema
 from core.errors import DomainError
 from ops.models import ParkingZone, Role, Venue
 from ops.permissions import require
-from ops.services import config, places, removal
+from ops.services import config, maplink, places, removal
 from ops.services.localtime import parse_local_at
 
 READ_REFUSALS = {403: s.ErrorResponse, 404: OpenApiResponse(description="Not found or out of scope")}
@@ -312,3 +312,15 @@ class PlaceRestore(Command):
     def post(self, request, venue_id):
         actor = _admin(request)
         return out(s.IdResponse, {"id": removal.restore_place(actor, _place(actor, venue_id, writable=False)).id})
+
+
+class MapLink(Command):
+    """The coordinates in a Google Maps link, a share link from the app included (ADR-0027). Admins: the map picker
+    is on the Places screens."""
+
+    @extend_schema(request=s.MapLinkRequest, responses={200: s.LatLng, 409: s.ErrorResponse, **READ_REFUSALS})
+    @domain_response
+    def post(self, request):
+        _admin(request)
+        lat, lng = maplink.resolve(validated(s.MapLinkRequest, request.data)["url"])
+        return out(s.LatLng, {"lat": lat, "lng": lng})

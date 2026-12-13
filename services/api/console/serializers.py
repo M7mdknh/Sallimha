@@ -677,6 +677,10 @@ class VenueCentreRequest(serializers.Serializer):
     lng = serializers.FloatField(min_value=-180, max_value=180)
 
 
+class MapLinkRequest(serializers.Serializer):
+    url = serializers.CharField(max_length=2000, help_text="A Google Maps link, full or shared from the app")
+
+
 class RemovalCheck(serializers.Serializer):
     """What Delete would do now (ADR-0024)."""
 

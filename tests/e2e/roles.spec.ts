@@ -169,7 +169,7 @@ test("an admin adds a place with its location, opens a project inside it, and se
   const form = page.getByTestId("add-place");
   await form.getByLabel("اسم المكان").fill(`قاعة الخريطة ${n}`);
   // A pasted Google Maps link sets the pin (no map tiles or search needed).
-  await form.getByRole("searchbox", { name: "ابحث أو الصق رابط خرائط Google" })
+  await form.getByRole("searchbox", { name: "اسم المكان أو الحي، أو رابط خرائط Google" })
     .fill("https://www.google.com/maps/place/x/@24.711667,46.674167,17z");
   await form.getByRole("button", { name: "بحث" }).click();
   await expect(form).toContainText("24.71167, 46.67417");
@@ -206,6 +206,28 @@ test("an admin adds a place with its location, opens a project inside it, and se
   await expect(project).toContainText(/مغلقة|مغلق|CLOSED/);
 });
 
+test("the place map suggests places while typing, inside Saudi Arabia and near the map's view", async ({ page }) => {
+  // Photon (ADR-0027) is answered here, so the test never depends on an outside service.
+  const asked: string[] = [];
+  await page.route("https://photon.komoot.io/api/**", async (route) => {
+    asked.push(route.request().url());
+    await route.fulfill({ json: { features: [{ geometry: { coordinates: [39.611162, 24.468680] },
+      properties: { name: "قاعة تجريبية للاختبار", district: "حي تجريبي", city: "المدينة المنورة" } }] } });
+  });
+  await loginAs(page, "admin");
+  await page.goto("/settings/operation");
+  await page.getByRole("button", { name: "إضافة مكان" }).click();
+  const form = page.getByTestId("add-place");
+  await form.getByRole("searchbox", { name: "اسم المكان أو الحي، أو رابط خرائط Google" }).pressSequentially("قاعة تج");
+  const suggestion = form.getByRole("button", { name: /قاعة تجريبية للاختبار/ });
+  await expect(suggestion).toContainText("حي تجريبي، المدينة المنورة"); // no Search press needed
+  await suggestion.click();
+  await expect(form).toContainText("24.46868, 39.61116");
+  expect(asked.at(-1)).toContain("bbox=34.5,16.3,55.7,32.3"); // inside Saudi Arabia
+  expect(asked.at(-1)).toMatch(/lat=\d+\.\d+&lon=\d+\.\d+/); // near the map's view
+  expect(asked.length).toBeLessThanOrEqual(2); // one request after a pause, not one per letter
+});
+
 test("an admin renames an empty project, deletes it, then deletes the empty place", async ({ page }, info) => {
   test.setTimeout(120_000);
   const n = info.project.name === "desktop" ? "1" : "2";
@@ -214,7 +236,7 @@ test("an admin renames an empty project, deletes it, then deletes the empty plac
   await page.getByRole("button", { name: "إضافة مكان" }).click();
   const form = page.getByTestId("add-place");
   await form.getByLabel("اسم المكان").fill(`قاعة للحذف ${n}`);
-  await form.getByRole("searchbox", { name: "ابحث أو الصق رابط خرائط Google" }).fill("24.70, 46.67");
+  await form.getByRole("searchbox", { name: "اسم المكان أو الحي، أو رابط خرائط Google" }).fill("24.70, 46.67");
   await form.getByRole("button", { name: "بحث" }).click();
   await form.getByRole("button", { name: "التالي" }).click();
   await form.getByLabel("خطافات المفاتيح").fill("10");

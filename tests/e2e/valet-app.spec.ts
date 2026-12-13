@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   cameraPhoto, customerReady, customerRequests, device, enterCar, loginAs, loginValet, mainNav, noHorizontalOverflow, openTicket, PHONE, registerAndPark, SMALL_PHONE, takeFromList, taskStep, VALETS,
+  typeKeyTag,
 } from "./helpers";
 
 // The valet app (ADR-0011): the valet works on a phone; the customer's WhatsApp is the development simulator
@@ -31,7 +32,7 @@ test("a valet registers, parks and delivers a car in the app; the customer is se
   const row = valet.page.getByTestId("waiting-row").filter({ hasText: ticket });
   await expect(row).toContainText("أنت ركنتها", { timeout: 30_000 });
   await expect(row).toContainText("A 12");
-  await expect(row).toContainText(`1${n}1`);
+  await expect(row).toContainText(String(Number(ticket.replace(/\D/g, "")))); // the key tag = the hook (ADR-0026)
   const bring = await takeFromList(valet.page, ticket);
   await expect(bring).toContainText("A · 12");
   await bring.getByRole("button", { name: "السيارة جاهزة" }).click();
@@ -82,7 +83,7 @@ test("double taps and a second tab never repeat a registration, and the flow res
   await flow.getByRole("button", { name: "بدء الركن" }).click();
   await flow.locator(".choice", { hasText: "B" }).click();
   await flow.getByLabel("الموقف").fill("7");
-  await flow.getByLabel("رقم خطاف المفتاح").fill("177");
+  await typeKeyTag(flow);
   await flow.getByRole("button", { name: "تم الركن" }).dblclick();
   await expect(valet.page.getByTestId("parked-done")).toBeVisible();
   await second.goto("/work");
@@ -136,13 +137,13 @@ test("a supervisor's move is offered, accepted and recorded in the valet's app",
   const move = await taskStep(mover.page, "move");
   await move.locator(".choice", { hasText: "C" }).click();
   await move.getByLabel("الموقف").fill("3");
-  await move.getByLabel("رقم خطاف المفتاح").fill(`2${n}9`);
+  const tag = await typeKeyTag(move); // the key keeps its tag's hook (ADR-0026)
   await move.getByRole("button", { name: "تم النقل" }).click();
   await taskStep(mover.page, "none");
   await mover.context.close();
 
   await expect(panel).toContainText("C · 3", { timeout: 15_000 });
-  await expect(panel).toContainText(`2${n}9`);
+  await expect(panel).toContainText(tag);
   await expect(panel.getByText(/قيد النقل|نقل بانتظار القبول/)).toHaveCount(0);
   await expect(mainNav(page)).toBeVisible();
 });

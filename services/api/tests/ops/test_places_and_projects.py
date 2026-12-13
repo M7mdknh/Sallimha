@@ -75,7 +75,7 @@ def test_message_texts_resolve_company_then_place_then_project(ops):
     intake.except_intake_requirement(ops.supervisor, ticket, "photos", "camera failure")
     intake.start_parking(valet, ticket)
     intake.record_location(valet, ticket, "A", "12")
-    intake.complete_parking(valet, ticket, 9)
+    intake.complete_parking(valet, ticket, ticket.display_number)
     def text():  # rendered when sent, from the current settings; every parked car gets the card's text (ADR-0023)
         return outbox.render(MessageOutbox.objects.get(kind="guest.parked", ticket=ticket), timezone.now()).text
 
@@ -224,7 +224,7 @@ def test_a_place_is_created_with_its_own_key_board(world):
 
 def test_the_key_board_shrinks_only_below_hooks_in_use(ops):
     venue = ops.event.venue
-    park(ops.valets[0], ops.event, GUEST, hook=150)
+    park(ops.valets[0], ops.event, GUEST, card=150)  # key tag 150 hangs on hook 150 (ADR-0026)
     assert KeyOccupancy.objects.filter(hook_number=150, released_at__isnull=True).exists()
     with pytest.raises(DomainError, match="hooks_in_use"):
         places.update_place(ops.admin, venue, hooks=100)

@@ -2078,6 +2078,49 @@ paths:
               schema:
                 $ref: '#/components/schemas/MapsConfig'
           description: ''
+  /api/maps/resolve:
+    post:
+      operationId: maps_resolve_create
+      description: |-
+        The coordinates in a Google Maps link, a share link from the app included (ADR-0027). Admins: the map picker
+        is on the Places screens.
+      tags:
+      - maps
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MapLinkRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MapLinkRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MapLinkRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LatLng'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
   /api/media/{media_id}:
     get:
       operationId: media_retrieve
@@ -8475,6 +8518,16 @@ components:
           $ref: '#/components/schemas/RoleEnum'
       required:
       - ok
+    MapLinkRequestRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          minLength: 1
+          description: A Google Maps link, full or shared from the app
+          maxLength: 2000
+      required:
+      - url
     MapsConfig:
       type: object
       description: The browser key is restricted to approved sites and the Maps JavaScript

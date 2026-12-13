@@ -14,7 +14,7 @@ from ops.models import Alert, RetrievalRequest, Task, Ticket
 from ops.services import dispatch, holds, retrieval, shifts
 from tests.app.test_valet_api import park, post, register, work
 from tests.console.conftest import login_as
-from tests.factories import make_event, open_shift
+from tests.factories import make_event, open_shift, tag
 
 
 @pytest.fixture
@@ -24,7 +24,7 @@ def ops(world):
     return world
 
 
-def requested(ops, valet_index=0, phone="+966501234001", vehicle="ABC 1234", hook=7, ago_s=0):
+def requested(ops, valet_index=0, phone="+966501234001", vehicle="ABC 1234", hook=None, ago_s=0):
     app = login_as(ops.valets[valet_index])
     ticket_id = register(app, phone=phone, vehicle=vehicle)
     park(app, ticket_id, hook=hook)
@@ -44,7 +44,8 @@ def test_every_free_valet_sees_the_waiting_car_and_the_parker_sees_it_marked(ops
     for home, mine in ((parker, True), (other, False)):
         (row,) = home["requests"]
         assert (row["request_id"], row["ticket"], row["mine"], row["level"]) == (req.id, "#001", mine, "ok")
-        assert row["vehicle"] == "ABC 1234 تويوتا Camry أبيض" and (row["location"], row["hook"]) == ("A 12", 7)
+        assert row["vehicle"] == "ABC 1234 تويوتا Camry أبيض"
+        assert (row["location"], row["hook"]) == ("A 12", tag(ticket))
         assert home["can_take"] is True
 
 
@@ -88,7 +89,7 @@ def test_a_repeated_tap_by_the_same_valet_is_calm(ops):
 
 def test_a_valet_on_break_or_already_bringing_a_car_cannot_take_another(ops):
     _first, req = requested(ops)
-    _second, other = requested(ops, valet_index=1, phone="+966501234002", vehicle="XYZ 9", hook=8)
+    _second, other = requested(ops, valet_index=1, phone="+966501234002", vehicle="XYZ 9")
     resting = login_as(ops.valets[2])
     shifts.set_availability(ops.valets[2], False)
     assert work(resting)["can_take"] is False
@@ -135,7 +136,7 @@ def test_a_valet_of_another_operation_neither_sees_nor_takes_it(ops):
 def test_waiting_requests_turn_late_then_very_late_and_raise_the_supervisors_issue(ops):
     cfg = dispatch.timings(ops.event)
     _a, late = requested(ops, ago_s=cfg["wait_warning_s"] + 5)
-    _b, later = requested(ops, valet_index=1, phone="+966501234002", vehicle="XYZ 9", hook=8,
+    _b, later = requested(ops, valet_index=1, phone="+966501234002", vehicle="XYZ 9",
                           ago_s=cfg["wait_critical_s"] + 5)
     rows = {r["request_id"]: r["level"] for r in work(login_as(ops.valets[2]))["requests"]}
     assert rows == {late.id: "late", later.id: "very_late"}
@@ -215,7 +216,7 @@ def test_a_car_being_moved_is_not_offered_to_hand_over(ops):
 def test_the_supervisor_cannot_hand_a_request_to_an_ineligible_receiver(ops, who):
     ticket, req = requested(ops)
     if who == "has_job":
-        other, other_req = requested(ops, valet_index=2, phone="+966501234003", vehicle="JOB 1", hook=9)
+        other, other_req = requested(ops, valet_index=2, phone="+966501234003", vehicle="JOB 1")
         assert dispatch.take_request(ops.valets[1], other_req.id) == "taken"
         receiver = ops.valets[1]
     elif who == "other_event":

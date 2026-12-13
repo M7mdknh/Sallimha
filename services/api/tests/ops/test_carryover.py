@@ -16,7 +16,7 @@ def ops(world):
 
 def test_unclaimed_requires_manager_approval_named_custodian(ops):
     """AT-24 (unclaimed part)."""
-    ticket = park(ops.valets[0], ops.event, hook=40)
+    ticket = park(ops.valets[0], ops.event)
     with pytest.raises(DomainError):
         carryover.propose_unclaimed(ops.supervisor, ticket, custodian="", plan="Night storage")
     case = carryover.propose_unclaimed(ops.supervisor, ticket, custodian="Venue security (Ali)", plan="Keep in B2")
@@ -34,24 +34,25 @@ def test_unclaimed_requires_manager_approval_named_custodian(ops):
 
 def test_key_hook_reserved_across_events_until_explicit_release(ops):
     """AT-43 / AT-58."""
-    ticket = park(ops.valets[0], ops.event, hook=41)
+    ticket = park(ops.valets[0], ops.event)
     case = carryover.approve_unclaimed(ops.manager, carryover.propose_unclaimed(ops.supervisor, ticket,
                                                                                custodian="Security", plan="Hold"))
     next_event = make_event(venue=ops.event.venue, name="Next night")
     v = make_staff(ops.org)
     open_shift(next_event, v, ops.manager)
-    other = register_and_confirm(v, next_event, "+966501112222")
+    other = register_and_confirm(v, next_event, "+966501112222", card=ticket.display_number)  # the same tag number
     through_photos(v, other)
     intake.start_parking(v, other)
     intake.record_location(v, other, "A", "1")
     with pytest.raises(DomainError) as err:
-        intake.complete_parking(v, other, 41)
+        intake.complete_parking(v, other, other.display_number)
     assert err.value.code == "hook_occupied"
     with pytest.raises(DomainError):
         carryover.release_carryover(ops.supervisor, case, "collected_verified", "Owner collected")
     carryover.release_carryover(ops.manager, case, "collected_verified", "Owner showed ticket and ID in person")
-    assert KeyOccupancy.objects.get(ticket=ticket, hook_number=41).release_reason == "carryover_release"
-    intake.complete_parking(v, other, 41)
+    assert KeyOccupancy.objects.get(ticket=ticket, hook_number=ticket.display_number).release_reason == \
+        "carryover_release"
+    intake.complete_parking(v, other, other.display_number)
 
 
 @pytest.mark.parametrize(("handover", "dispatch", "method", "code"), [
@@ -65,7 +66,7 @@ def test_a_safety_hold_blocks_releasing_an_unclaimed_car_until_it_is_cleared(ops
     clears the hold first, with a reason (holds are never bypassed: SYSTEM_OVERVIEW §4)."""
     from ops.services import holds
 
-    ticket = park(ops.valets[0], ops.event, hook=44)
+    ticket = park(ops.valets[0], ops.event)
     case = carryover.approve_unclaimed(ops.manager, carryover.propose_unclaimed(ops.supervisor, ticket,
                                                                                custodian="Security", plan="Hold"))
     hold = holds.place_hold(ops.supervisor, ticket, "Identity dispute", blocks_dispatch=dispatch,
@@ -125,7 +126,7 @@ def test_a_car_being_moved_cannot_be_proposed_approved_or_released_as_unclaimed(
     """B02-03: a carryover named a custodian while a valet held the car and key on an accepted move."""
     from ops.services import relocation
 
-    ticket = park(ops.valets[0], ops.event, hook=46)
+    ticket = park(ops.valets[0], ops.event)
     case = carryover.propose_unclaimed(ops.supervisor, ticket, custodian="Security", plan="Hold")
     move = relocation.start_relocation(ops.supervisor, ticket, ops.valets[1], "To the storage zone")
     assert relocation.accept_move(ops.valets[1], move.id) == "accepted"
@@ -133,7 +134,7 @@ def test_a_car_being_moved_cannot_be_proposed_approved_or_released_as_unclaimed(
         carryover.approve_unclaimed(ops.manager, case)
     assert err.value.code == "car_being_moved"
 
-    other = park(ops.valets[2], ops.event, phone="+966501234568", hook=47)
+    other = park(ops.valets[2], ops.event, phone="+966501234568")
     second = relocation.start_relocation(ops.supervisor, other, ops.valets[2], "Blocking the exit")
     with pytest.raises(DomainError) as err:
         carryover.propose_unclaimed(ops.supervisor, other, custodian="Security", plan="Hold")

@@ -67,7 +67,7 @@ CARD_NUMBERS = range(1, 1000)  # the paired key-tag and customer cards are numbe
 FREE_STATES = (Ticket.State.DELIVERED, Ticket.State.CANCELLED)  # a card's number is free again after these
 
 
-def _number_in_use(event, number: int) -> bool:
+def number_in_use(event, number: int) -> bool:
     return Ticket.objects.filter(event=event, display_number=number).exclude(state__in=FREE_STATES).exists()
 
 
@@ -94,12 +94,12 @@ def register_vehicle(valet, now=None, *, card_number: int | None = None) -> Tick
             if event.status != Event.Status.OPEN:
                 raise DomainError("event_closed")
             if card_number is not None:
-                if _number_in_use(event, card_number):
+                if number_in_use(event, card_number):
                     raise DomainError("card_in_use", ticket=f"#{card_number:03d}")
                 number = card_number
             else:
                 event.display_seq += 1
-                while _number_in_use(event, event.display_seq):  # skip a number a card already holds
+                while number_in_use(event, event.display_seq):  # skip a number a card already holds
                     event.display_seq += 1
                 event.save(update_fields=["display_seq"])
                 number = event.display_seq
@@ -108,7 +108,7 @@ def register_vehicle(valet, now=None, *, card_number: int | None = None) -> Tick
                                 assignee=valet, reserved_at=now, accepted_at=now)
             _audit("ticket.register", valet, ticket)
     except IntegrityError as exc:
-        if card_number is not None and _number_in_use(Event.objects.get(pk=shift.event_id), card_number):
+        if card_number is not None and number_in_use(Event.objects.get(pk=shift.event_id), card_number):
             raise DomainError("card_in_use", ticket=f"#{card_number:03d}") from exc  # a race for the same card
         raise DomainError("busy") from exc
     return ticket
@@ -419,6 +419,18 @@ def default_key_station(ticket) -> KeyStation:
     return station
 
 
+def key_tag(ticket, number) -> int:
+    """The key hangs on the hook of its tag's number (ADR-0026): the valet types the number on the key tag, and it
+    must be this ticket's number. A wrong tag is refused before anything is saved."""
+    try:
+        typed = int(number)
+    except (TypeError, ValueError):
+        raise DomainError("tag_mismatch") from None
+    if typed != ticket.display_number:
+        raise DomainError("tag_mismatch")
+    return typed
+
+
 def complete_parking(valet, ticket, hook_number: int, key_station=None, now=None) -> Ticket:
     now = now or timezone.now()
     try:
@@ -428,9 +440,8 @@ def complete_parking(valet, ticket, hook_number: int, key_station=None, now=None
             if ticket.parking_started_at is None or ticket.location_zone_id is None:
                 raise DomainError("location_required")
             station = key_station or default_key_station(ticket)
-            if not 1 <= int(hook_number) <= station.hook_count:
-                raise DomainError("hook_invalid")
-            KeyOccupancy.objects.create(key_station=station, hook_number=int(hook_number), ticket=ticket,
+            hook_number = key_tag(ticket, hook_number)
+            KeyOccupancy.objects.create(key_station=station, hook_number=hook_number, ticket=ticket,
                                         occupied_at=now, occupied_by=valet)
             ticket.state = Ticket.State.PARKED
             ticket.parked_at = now

@@ -3,7 +3,7 @@ import pytest
 from core.errors import DomainError
 from ops.models import Incident, KeyOccupancy, SafetyHold, Task, Ticket
 from ops.services import dispatch, handover, holds, incidents, relocation, retrieval
-from tests.factories import open_shift
+from tests.factories import open_shift, tag
 from tests.ops.dispatch_helpers import parked_with_request
 from tests.ops.intake_helpers import park
 
@@ -92,7 +92,7 @@ def test_assisted_request_for_guest_without_phone(ops):
 @pytest.mark.whatsapp_staff
 def test_relocation_task_moves_hook_records_custody(ops):
     """AT-33 relocation."""
-    ticket = park(ops.valets[0], ops.event, hook=21)
+    ticket = park(ops.valets[0], ops.event)
     task = relocation.start_relocation(ops.supervisor, ticket, ops.valets[1], "Blocking emergency lane")
     assert task.type == Task.Type.RELOCATION and task.status == "OFFERED"  # ADR-0007: an offer, not acceptance
     retrieval.request_retrieval(ticket.bindings.get(), ticket)
@@ -102,12 +102,11 @@ def test_relocation_task_moves_hook_records_custody(ops):
 
     tap(ops.valets[1].phone_e164, _offer_button(task, "accept"))
     task.refresh_from_db()
-    relocation.complete_relocation(ops.supervisor, task, zone_code="B", detail="2", hook_number=22,
+    relocation.complete_relocation(ops.supervisor, task, zone_code="B", detail="2", hook_number=tag(ticket),
                                    confirmed_via="radio")
     ticket.refresh_from_db()
     assert ticket.location_zone.code == "B"
-    assert KeyOccupancy.objects.get(ticket=ticket, released_at__isnull=True).hook_number == 22
-    assert KeyOccupancy.objects.get(ticket=ticket, hook_number=21).release_reason == "relocated"
+    assert KeyOccupancy.objects.get(ticket=ticket, released_at__isnull=True).hook_number == tag(ticket)  # ADR-0026
     assert len(dispatch.dispatch_event(ops.event.id)) == 1
 
 

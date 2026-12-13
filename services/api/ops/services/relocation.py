@@ -19,7 +19,7 @@ from core.errors import DomainError
 from messaging import outbox
 from ops.models import KeyOccupancy, Role, Task, Ticket
 from ops.permissions import actor_label, require
-from ops.services import places, shifts, tokens
+from ops.services import intake, places, shifts, tokens
 
 CONFIRMED_VIA = ("in_person", "radio")
 
@@ -268,8 +268,7 @@ def complete_relocation(actor, task, *, zone_code: str, detail: str, hook_number
             old = KeyOccupancy.objects.select_for_update(no_key=True).filter(ticket=ticket,
                                                                              released_at__isnull=True).first()
             station = old.key_station if old else ticket.event.venue.key_stations.order_by("id").first()
-            if not 1 <= int(hook_number) <= station.hook_count:
-                raise DomainError("hook_invalid")
+            hook_number = intake.key_tag(ticket, hook_number)  # the key keeps its tag's hook (ADR-0026)
             previous, previous_hook = _location(ticket), (old.hook_number if old else None)
             if old is None or old.hook_number != int(hook_number):
                 if old is not None:

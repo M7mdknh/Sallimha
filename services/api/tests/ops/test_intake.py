@@ -132,38 +132,46 @@ def test_one_photo_is_enough_to_start_parking_and_more_may_be_added(on_shift):
 
 def test_parked_after_location_and_hook_releases_valet(on_shift):
     valet = on_shift.valets[0]
-    ticket = park(valet, on_shift.event, hook=7)
+    ticket = park(valet, on_shift.event)
     assert ticket.state == Ticket.State.PARKED and ticket.parked_by == valet
-    assert KeyOccupancy.objects.get(ticket=ticket, released_at__isnull=True).hook_number == 7
+    assert KeyOccupancy.objects.get(ticket=ticket, released_at__isnull=True).hook_number == ticket.display_number
     assert MessageOutbox.objects.filter(kind="guest.parked", ticket=ticket).exists()
     from ops.services.shifts import is_available
     assert is_available(valet, on_shift.event)
 
 
 def test_hook_collision_rejected_across_events(on_shift):
-    """AT-33 / AT-43: venue hooks are shared by every event at the venue."""
-    park(on_shift.valets[0], on_shift.event, hook=12)
+    """AT-33 / AT-43: venue hooks are shared by every event at the venue; a key still on its tag's hook from an
+    earlier project blocks the same tag number in a later one."""
+    first = park(on_shift.valets[0], on_shift.event)
     later = make_event(venue=on_shift.event.venue, name="Later")
     v_later = make_staff(on_shift.org)
     open_shift(later, v_later, on_shift.supervisor)
-    ticket = register_and_confirm(v_later, later, phone="+966509999999")
+    ticket = register_and_confirm(v_later, later, phone="+966509999999", card=first.display_number)
     through_photos(v_later, ticket)
     intake.start_parking(v_later, ticket)
     intake.record_location(v_later, ticket, "A", "3")
     with pytest.raises(DomainError) as err:
-        intake.complete_parking(v_later, ticket, 12)
+        intake.complete_parking(v_later, ticket, ticket.display_number)
     assert err.value.code == "hook_occupied"
 
 
-def test_hook_out_of_range_rejected(on_shift):
+@pytest.mark.parametrize("typed", ["wrong", "999", "abc", None])
+def test_a_key_tag_that_is_not_this_cars_is_refused_and_nothing_is_saved(on_shift, typed):
+    """ADR-0026: the valet types the key tag number; it must be the ticket's, or nothing is recorded."""
     valet = on_shift.valets[0]
     ticket = register_and_confirm(valet, on_shift.event)
     through_photos(valet, ticket)
     intake.start_parking(valet, ticket)
     intake.record_location(valet, ticket, "A", "1")
+    number = ticket.display_number + 1 if typed == "wrong" else typed
     with pytest.raises(DomainError) as err:
-        intake.complete_parking(valet, ticket, 999)
-    assert err.value.code == "hook_invalid"
+        intake.complete_parking(valet, ticket, number)
+    assert err.value.code == "tag_mismatch"
+    ticket.refresh_from_db()
+    assert ticket.state == Ticket.State.RECEIVED and not KeyOccupancy.objects.filter(ticket=ticket).exists()
+    intake.complete_parking(valet, ticket, ticket.display_number)
+    assert KeyOccupancy.objects.get(ticket=ticket).hook_number == ticket.display_number
 
 
 def test_intake_transfer_sets_parked_by(on_shift):
@@ -175,7 +183,7 @@ def test_intake_transfer_sets_parked_by(on_shift):
     intake.acknowledge_intake_transfer(b, transfer)
     intake.start_parking(b, ticket)
     intake.record_location(b, ticket, "B", "4")
-    intake.complete_parking(b, ticket, 30)
+    intake.complete_parking(b, ticket, ticket.display_number)
     ticket.refresh_from_db()
     assert ticket.parked_by == b and ticket.registered_by == a
     with pytest.raises(DomainError):

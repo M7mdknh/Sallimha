@@ -9,7 +9,7 @@ from core.models import AuditEvent
 from ops.models import ParkingZone
 from tests.app.test_valet_api import post, register, work
 from tests.console.conftest import login_as
-from tests.factories import open_shift
+from tests.factories import open_shift, tag
 
 
 @pytest.fixture
@@ -42,7 +42,8 @@ def test_an_admin_adds_a_zone_and_valets_can_park_in_it_at_once(ops):
     for _ in range(4):
         photo(app, ticket_id)
     assert post(app, f"/api/valet/tickets/{ticket_id}/start-parking").status_code == 200
-    parked = post(app, f"/api/valet/tickets/{ticket_id}/park", {"zone_code": "P2", "detail": "3", "hook_number": 9})
+    parked = post(app, f"/api/valet/tickets/{ticket_id}/park", {"zone_code": "P2", "detail": "3",
+                                                                     "hook_number": tag(ticket_id)})
     assert parked.status_code == 200, parked.content
     assert AuditEvent.objects.filter(action="venue.zone_added", entity_id=venue.id).exists()
 

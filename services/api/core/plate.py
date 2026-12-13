@@ -1,10 +1,11 @@
-"""Vehicle plate entry (ADR-0013). The plate is stored as the valet entered it; nothing is transliterated for display.
+"""Vehicle plate entry (ADR-0013, ADR-0026).
 
-Saudi plates: three letters from the 17-letter set and one to four digits. The Arabic letters and their Latin
-equivalents are verified (Wikipedia "Vehicle registration plates of Saudi Arabia"; syarah.com plate guide). How the
-letter positions of the two rows correspond is not stated by those sources, so the other-script form is used only
-inside `key`, a search key in reading order: a wrong assumption there can miss a search match but never changes a
-plate. Other plates (international, diplomatic, temporary) are kept as typed."""
+Saudi plates: three letters from the 17-letter set and one to four digits, shown in both rows of the real plate
+whichever script the valet typed: Arabic (Eastern Arabic digits) and English. The letter mapping is from Wikipedia
+"Vehicle registration plates of Saudi Arabia"; the English row is written left to right while the Arabic is read right
+to left, so the English letters are the Arabic ones in reverse reading order (ا ب ح ↔ J B A; confirmed by the owner,
+2026-12-13). Letters not on Saudi plates (خ ف ز …) are refused. Other plates (international, diplomatic, temporary)
+are kept as typed."""
 
 import re
 from dataclasses import dataclass
@@ -14,6 +15,8 @@ from core.phone import normalize_digits
 AR_TO_LATIN = {"ا": "A", "ب": "B", "ح": "J", "د": "D", "ر": "R", "س": "S", "ص": "X", "ط": "T", "ع": "E", "ق": "G",
                "ك": "K", "ل": "L", "م": "Z", "ن": "N", "هـ": "H", "و": "U", "ى": "V"}
 LATIN_LETTERS = set(AR_TO_LATIN.values())
+LATIN_TO_AR = {v: k for k, v in AR_TO_LATIN.items()}
+EASTERN_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 # Keyboard forms of the same plate letter. Only exact equivalents: no look-alikes, no guesses.
 _VARIANTS = {"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ي": "ى", "ه": "هـ", "ھ": "هـ"}
 _STRIP = re.compile(r"[\s\-_.ـ‎‏‪-‮⁦-⁩]")
@@ -32,7 +35,7 @@ class PlateInvalid(ValueError):
 @dataclass(frozen=True)
 class Plate:
     kind: str          # SAUDI | OTHER
-    display: str       # what staff see: as entered
+    display: str       # what staff see: both rows of a Saudi plate, or as entered
     key: str           # search key, never displayed as the plate
     letters: str = ""
     digits: str = ""
@@ -56,21 +59,21 @@ def saudi_plate(letters: str, digits: str) -> Plate:
     if _ARABIC.search(raw) and re.search(r"[A-Za-z]", raw):
         raise PlateInvalid("plate_mixed_script")
     if _ARABIC.search(raw):
-        script, chars = "ar", _arabic_letters(raw)
-        latin = "".join(AR_TO_LATIN[c] for c in chars)
+        script, arabic = "ar", _arabic_letters(raw)  # in reading order, right to left
+        latin = [AR_TO_LATIN[c] for c in reversed(arabic)]
     else:
-        script, chars = "en", list(raw.upper())
-        if any(c not in LATIN_LETTERS for c in chars):
+        script, latin = "en", list(raw.upper())  # as on the plate, left to right
+        if any(c not in LATIN_LETTERS for c in latin):
             raise PlateInvalid("plate_letter_unknown")
-        latin = "".join(chars)
-    if len(chars) != 3:
+        arabic = [LATIN_TO_AR[c] for c in reversed(latin)]
+    if len(latin) != 3:
         raise PlateInvalid("plate_letters_count")
     number = _STRIP.sub("", normalize_digits(digits or ""))
     if not re.fullmatch(r"\d{1,4}", number):
         raise PlateInvalid("plate_digits_count")
-    text = "".join(chars)
-    return Plate(kind="SAUDI", display=f"{' '.join(chars)} {number}", key=f"{latin}{number}", letters=text,
-                 digits=number, script=script)
+    display = f"{' '.join(arabic)} {number.translate(EASTERN_DIGITS)} | {' '.join(latin)} {number}"
+    return Plate(kind="SAUDI", display=display, key=f"{''.join(latin)}{number}",
+                 letters="".join(arabic if script == "ar" else latin), digits=number, script=script)
 
 
 def other_plate(text: str) -> Plate:
@@ -82,9 +85,20 @@ def other_plate(text: str) -> Plate:
 
 
 def search_key(text: str) -> str:
-    """Digits normalised, Saudi plate letters in either script folded to Latin, spaces and hyphens removed."""
-    out = []
-    for ch in _STRIP.sub("", normalize_digits(text or "")):
+    """Digits normalised, Saudi plate letters in either script folded to Latin, spaces and hyphens removed. A run of
+    Arabic letters is typed in reading order (right to left), so it is reversed first, as on the plate's English row
+    (ADR-0026). A both-rows display ("ا ب ح ١٢٣٤ | J B A 1234") searches as its English row."""
+    text = normalize_digits(text or "")
+    if "|" in text:
+        text = text.split("|", 1)[1]
+    out, run = [], []
+    for ch in _STRIP.sub("", text) + " ":
         ch = _VARIANTS.get(ch, ch)
-        out.append(AR_TO_LATIN.get(ch, ch))
+        if ch in AR_TO_LATIN:
+            run.append(AR_TO_LATIN[ch])
+            continue
+        out.extend(reversed(run))
+        run = []
+        if ch != " ":
+            out.append(ch)
     return "".join(out).upper()

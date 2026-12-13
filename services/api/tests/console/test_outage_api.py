@@ -10,7 +10,7 @@ from django.utils import timezone
 from ops.models import OutageWindow, Reconciliation, Ticket
 from ops.services import dispatch
 from tests.console.conftest import login_as
-from tests.factories import open_shift
+from tests.factories import open_shift, tag
 from tests.ops.dispatch_helpers import parked_with_request
 from tests.ops.intake_helpers import park
 
@@ -86,7 +86,8 @@ def test_intake_on_behalf_over_http(ops):
                     "confirmed_via": "in_person"}, format="multipart", HTTP_IDEMPOTENCY_KEY=uuid.uuid4().hex)
     assert bad.status_code == 409 and bad.json()["code"] == "media_content_mismatch"
     parked = post(sup, f"/api/tickets/{ticket_id}/relay-parked", {
-        "valet_id": ops.valets[1].id, "zone_code": "B", "detail": "8", "hook_number": 88, "confirmed_via": "radio"})
+        "valet_id": ops.valets[1].id, "zone_code": "B", "detail": "8", "hook_number": tag(ticket_id),
+        "confirmed_via": "radio"})
     assert parked.status_code == 200
     assert Ticket.objects.get(pk=ticket_id).state == "PARKED"
 

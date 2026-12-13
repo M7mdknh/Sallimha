@@ -100,15 +100,14 @@ def _activity(event):
 
     v1, v2, v3 = Staff.objects.filter(role=Role.VALET, org=event.org).order_by("id")
 
-    def park(valet, phone, plate, zone, spot, hook):
-        ticket = intake.register_vehicle(valet)
+    def park(valet, phone, plate, zone, spot, tag):
+        ticket = intake.register_vehicle(valet, card_number=tag)
         intake.confirm_guest_phone(valet, ticket, phone)
         intake.record_vehicle(valet, ticket, plate)
-        for _ in range(4):
-            intake.attach_intake_media(valet, ticket, SYNTHETIC_JPEG, "image/jpeg")
+        intake.attach_intake_media(valet, ticket, SYNTHETIC_JPEG, "image/jpeg")
         intake.start_parking(valet, ticket)
         intake.record_location(valet, ticket, zone, spot)
-        return intake.complete_parking(valet, ticket, hook)
+        return intake.complete_parking(valet, ticket, tag)  # the key hangs on its tag's hook (ADR-0026)
 
     a = park(v1, "+966500000201", "KSA 4821 لكزس رمادية", "A", "7", 11)
     b = park(v3, "+966500000202", "RJA 1190 تاهو سوداء", "B", "3", 12)

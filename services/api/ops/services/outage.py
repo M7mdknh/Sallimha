@@ -208,18 +208,25 @@ def record_intake(actor, event, *, valet, guest_phone: str, plate: str, descript
     station = event.venue.key_stations.order_by("id").first()
     if station is None:
         raise DomainError("no_key_station")
-    if not 1 <= int(hook_number) <= station.hook_count:
-        raise DomainError("hook_invalid")
+    from ops.services.intake import CARD_NUMBERS, number_in_use
+
+    # The key tag's number is the ticket number and its hook (ADR-0022, ADR-0026).
+    try:
+        tag = int(hook_number)
+    except (TypeError, ValueError):
+        raise DomainError("card_invalid") from None
+    if tag not in CARD_NUMBERS:
+        raise DomainError("card_invalid")
     try:
         with transaction.atomic():
             event = Event.objects.select_for_update(no_key=True).get(pk=event.pk)
             if event.status != Event.Status.OPEN:
                 raise DomainError("event_closed")
-            event.display_seq += 1
-            event.save(update_fields=["display_seq"])
+            if number_in_use(event, tag):
+                raise DomainError("card_in_use")
             why = reason.strip()[:200]
             ticket = Ticket.objects.create(
-                event=event, display_number=event.display_seq, registered_by=valet, created_at=received_at,
+                event=event, display_number=tag, registered_by=valet, created_at=received_at,
                 state=Ticket.State.PARKED, contact_state=Ticket.Contact.ASSISTED_FALLBACK,
                 vehicle_plate=plate.strip()[:40], plate_key=search_key(plate)[:40],
                 vehicle_description=(description or "").strip()[:200],
@@ -229,7 +236,7 @@ def record_intake(actor, event, *, valet, guest_phone: str, plate: str, descript
             Task.objects.create(event=event, ticket=ticket, type=Task.Type.INTAKE, status=Task.Status.COMPLETED,
                                 assignee=valet, reserved_at=received_at, accepted_at=received_at,
                                 completed_at=parked_at)
-            KeyOccupancy.objects.create(key_station=station, hook_number=int(hook_number), ticket=ticket,
+            KeyOccupancy.objects.create(key_station=station, hook_number=tag, ticket=ticket,
                                         occupied_at=parked_at, occupied_by=valet)
             binding = GuestBinding.objects.create(
                 ticket=ticket, revision=1, phone_enc=encrypt_text(parsed.e164),
@@ -244,7 +251,7 @@ def record_intake(actor, event, *, valet, guest_phone: str, plate: str, descript
                                               evidence=evidence.strip()[:2000], reason=why)
             _audit("intake.recorded_on_behalf", actor, ticket.id, event.id, valet=valet.id,
                    confirmed_via=confirmed_via or "reconciliation", outage=outage.id if outage else None,
-                   received_at=received_at.isoformat(), parked_at=parked_at.isoformat(), hook=int(hook_number),
+                   received_at=received_at.isoformat(), parked_at=parked_at.isoformat(), hook=tag,
                    zone=zone.code, reason=why)
     except IntegrityError as exc:
         raise DomainError("hook_occupied") from exc
