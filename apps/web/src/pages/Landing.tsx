@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, type Schemas } from "../api/client";
 import { setLang, useLang } from "../i18n";
 import { navigate } from "../router";
+import LandingBooking from "./LandingBooking";
 
 /** The establishment's registration (Commercial Registration certificate supplied by the owner, 11 Dec 2026). The
  *  link is the one its QR code carries: the official Saudi Business Center record. */
@@ -39,7 +40,7 @@ const COPY = {
         note: "يطابق الفاليه رقم التذكرة واللوحة مع بطاقة السيارة قبل التسليم." },
     ],
     bookTitle: "احجز سلّمهم لمناسبتك",
-    bookBody: "أرسل لنا عبر واتساب تاريخ المناسبة ووقتها ومكانها وعدد السيارات المتوقّع، ويتواصل معك فريقنا بالسعر والتفاصيل.",
+    bookBody: "أرسل لنا تاريخ المناسبة ووقتها ومكانها وعدد السيارات المتوقّع، عبر واتساب أو من النموذج هنا، ويتواصل معك فريقنا بالسعر والتفاصيل.",
     bookTypes: ["الزواجات", "المؤتمرات", "الحفلات الخاصة", "الفنادق والمطاعم"],
     bookCta: "أرسل تفاصيل مناسبتك",
     phoneTitle: "جوالك خارج الخدمة؟",
@@ -79,7 +80,7 @@ const COPY = {
         note: "The valet checks the ticket number and the plate against the car card before handing over." },
     ],
     bookTitle: "Book Sallimhum for your event",
-    bookBody: "Send us the date, time and place of your event and the number of cars you expect on WhatsApp, and our team will contact you with a price and details.",
+    bookBody: "Send us the date, time and place of your event and the number of cars you expect, on WhatsApp or with the form here, and our team will contact you with a price and details.",
     bookTypes: ["Weddings", "Conferences", "Private parties", "Hotels and restaurants"],
     bookCta: "Send your event details",
     phoneTitle: "Phone switched off?",
@@ -162,6 +163,7 @@ export default function Landing() {
   const closeAction = useRef<HTMLDivElement>(null);
   const [stamped, setStamped] = useState(false);
   const [floating, setFloating] = useState(false);
+  const [formOpen, setFormOpen] = useState(false); // the floating button would cover the booking form's fields
 
   useEffect(() => { document.title = lang === "ar" ? "سلّمهم | صف السيارات في المدينة المنورة"
     : "Sallimhum | Valet parking in Madinah"; }, [lang]);
@@ -250,6 +252,7 @@ export default function Landing() {
               {c.bookTypes.map((type) => <li key={type}>{type}</li>)}
             </ul>
             <WhatsAppAction {...action} label={c.bookCta} />
+            <LandingBooking lang={lang} onOpenChange={setFormOpen} />
           </div>
         </section>
 
@@ -296,8 +299,8 @@ export default function Landing() {
       </footer>
 
       {link ? (
-        <a className={`lp-float ${floating ? "is-shown" : ""}`} href={link} target="_blank" rel="noopener noreferrer"
-          aria-hidden={!floating} tabIndex={floating ? 0 : -1}>
+        <a className={`lp-float ${floating && !formOpen ? "is-shown" : ""}`} href={link} target="_blank"
+          rel="noopener noreferrer" aria-hidden={!floating || formOpen} tabIndex={floating && !formOpen ? 0 : -1}>
           <WhatsAppGlyph size={26} /> <span>{c.ctaShort}</span>
         </a>
       ) : null}

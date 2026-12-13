@@ -79,8 +79,9 @@ def _form_when(data: dict) -> dict:
             "ends_next_day": end <= start}
 
 
-def record_booking(phone: str, language: str, data: dict) -> BookingRequest | None:
-    """None when this number already sent BOOKINGS_PER_DAY new requests in the last day."""
+def record_booking(phone: str, language: str, data: dict, *, source: str = "whatsapp") -> BookingRequest | None:
+    """None when this number already sent BOOKINGS_PER_DAY new requests in the last day. `source` is where it was
+    filled in: the WhatsApp form or chat, or the customer page ("web", whose number nobody has confirmed)."""
     org = owner_org()
     recent = BookingRequest.objects.filter(phone_hash=keyed_hash(phone, "phone"), status=BookingRequest.Status.NEW,
                                            created_at__gte=timezone.now() - timedelta(hours=24)).count()
@@ -91,7 +92,8 @@ def record_booking(phone: str, language: str, data: dict) -> BookingRequest | No
         place_text=data["place"][:160], date_text=data["date"][:60], start_text=data["start"][:60],
         end_text=data["end"][:60], cars_range=data["cars"], notes=(data.get("notes") or "")[:500],
         **_form_when(data), **_location_fields(data.get("loc"), data.get("loc_text") or ""), **_phone_fields(phone))
-    _audit("frontdesk.booking", None, "booking", booking.id, type=booking.event_type, cars=booking.cars_range)
+    _audit("frontdesk.booking", None, "booking", booking.id, type=booking.event_type, cars=booking.cars_range,
+           source=source)
     return booking
 
 

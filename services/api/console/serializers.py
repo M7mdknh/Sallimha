@@ -1391,3 +1391,29 @@ class FrontDeskEntry(serializers.Serializer):
     text = serializers.CharField(help_text="The ready message customers send")
     link = serializers.CharField(allow_blank=True)
     qr_svg_data_uri = serializers.CharField(allow_blank=True)
+
+
+EVENT_TYPES = ["wedding", "conference", "party", "hospitality", "other"]
+CAR_RANGES = ["lt50", "50_150", "150_300", "300"]
+
+
+class PublicBookingRequest(serializers.Serializer):
+    """The customer page's booking form (ADR-0029): the WhatsApp form's answers plus the number
+    the team will contact. Choices and times are the WhatsApp form's own."""
+
+    name = serializers.CharField(max_length=120)
+    phone = serializers.CharField(max_length=32, help_text="Any common format; read as Saudi without a country code")
+    event_type = serializers.ChoiceField(choices=EVENT_TYPES)
+    place = serializers.CharField(max_length=160)
+    date = serializers.DateField()
+    start = serializers.RegexField(r"^([01]\d|2[0-3]):(00|30)$", help_text="HH:MM, on the half hour")
+    end = serializers.RegexField(r"^([01]\d|2[0-3]):(00|30)$", help_text="HH:MM; at or before the start is next day")
+    cars = serializers.ChoiceField(choices=CAR_RANGES)
+    notes = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+    language = serializers.ChoiceField(choices=["ar", "en"], default="ar")
+    website = serializers.CharField(required=False, allow_blank=True, default="",
+                                    help_text="Left empty by people; a filled one is refused (automated sending)")
+
+
+class PublicBookingReceived(serializers.Serializer):
+    reference = serializers.CharField(help_text="As shown to the customer, e.g. B-12")

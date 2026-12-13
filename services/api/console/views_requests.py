@@ -9,12 +9,23 @@ from django.http import Http404
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from console import serializers as s
-from console.common import IsConsoleStaff, actor_of, domain_response, events_for, idempotent_post, out, validated
+from console.common import (
+    InvalidInput,
+    IsConsoleStaff,
+    actor_of,
+    domain_response,
+    events_for,
+    idempotent_post,
+    out,
+    validated,
+)
 from console.views import REFUSALS, command_schema
 from core.crypto import decrypt_text
+from core.errors import DomainError
 from ops.models import BookingRequest, CarHelpRequest, Role, SupportMessage, SupportThread, Ticket, Venue
 from ops.permissions import has_role, require
 from ops.services import frontdesk
@@ -108,6 +119,49 @@ class PublicContact(APIView):
     @extend_schema(responses={200: s.FrontDeskEntry}, auth=[])
     def get(self, request):
         return out(s.FrontDeskEntry, front_desk_entry())
+
+
+WEB_BOOKINGS_PER_WINDOW = 5  # per address (IPv6 /64) in console.auth_flow.WINDOW; the number's own daily limit too
+
+
+class PublicBooking(APIView):
+    """The customer page's booking form (ADR-0029): another way in beside WhatsApp, recorded as
+    the same booking request. Unauthenticated, so it is limited per address and per number, and it sends nothing:
+    the team contacts the number, which nobody has confirmed."""
+
+    authentication_classes: list = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(request=s.PublicBookingRequest, auth=[],
+                   responses={200: s.PublicBookingReceived, 400: s.ErrorResponse,
+                              409: OpenApiResponse(description="booking_limit: this number already sent enough today"),
+                              429: OpenApiResponse(description="too_many_requests from this address")})
+    @domain_response
+    def post(self, request):
+        from console.auth_flow import WINDOW, _reserve, client_ip, ip_bucket
+        from core.crypto import keyed_hash
+        from core.phone import PhoneInvalid, parse_phone
+        from messaging.flows.front_desk import _today, clean_form
+
+        if _reserve(keyed_hash(f"booking:{ip_bucket(client_ip(request))}", "login"),
+                    timezone.now()) > WEB_BOOKINGS_PER_WINDOW:
+            return Response({"code": "too_many_requests", "retry_after_minutes": int(WINDOW.total_seconds() // 60)},
+                            status=429)
+        data = validated(s.PublicBookingRequest, request.data)
+        if data["website"]:
+            raise InvalidInput({"website": ["must_be_empty"]})
+        try:
+            phone = parse_phone(data["phone"]).e164
+        except PhoneInvalid as err:
+            raise InvalidInput({"phone": [err.code]}) from err
+        raw = {**data, "type": data["event_type"], "date": data["date"].isoformat()}
+        answers, complete = clean_form(raw, today=_today())
+        if not complete:  # a past or too-distant date, or a name or place that was only spaces
+            raise InvalidInput({k: ["invalid"] for k in ("name", "place", "date") if not answers.get(k)})
+        booking = frontdesk.record_booking(phone, data["language"], {**answers, "loc_text": ""}, source="web")
+        if booking is None:
+            raise DomainError("booking_limit")
+        return out(s.PublicBookingReceived, {"reference": booking.reference})
 
 
 # --- bookings --------------------------------------------------------------------------------------------------------

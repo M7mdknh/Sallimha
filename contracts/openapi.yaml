@@ -2354,6 +2354,44 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/public/booking:
+    post:
+      operationId: public_booking_create
+      description: |-
+        The customer page's booking form (ADR-0029): another way in beside WhatsApp, recorded as
+        the same booking request. Unauthenticated, so it is limited per address and per number, and it sends nothing:
+        the team contacts the number, which nobody has confirmed.
+      tags:
+      - public
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicBookingRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PublicBookingRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PublicBookingRequestRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicBookingReceived'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          description: 'booking_limit: this number already sent enough today'
+        '429':
+          description: too_many_requests from this address
   /api/public/contact:
     get:
       operationId: public_contact_retrieve
@@ -9220,6 +9258,71 @@ components:
       required:
       - custodian
       - plan
+    PublicBookingReceived:
+      type: object
+      properties:
+        reference:
+          type: string
+          description: As shown to the customer, e.g. B-12
+      required:
+      - reference
+    PublicBookingRequestRequest:
+      type: object
+      description: |-
+        The customer page's booking form (ADR-0029): the WhatsApp form's answers plus the number
+        the team will contact. Choices and times are the WhatsApp form's own.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          minLength: 1
+          description: Any common format; read as Saudi without a country code
+          maxLength: 32
+        event_type:
+          $ref: '#/components/schemas/EventTypeEnum'
+        place:
+          type: string
+          minLength: 1
+          maxLength: 160
+        date:
+          type: string
+          format: date
+        start:
+          type: string
+          minLength: 1
+          description: HH:MM, on the half hour
+          pattern: ^([01]\d|2[0-3]):(00|30)$
+        end:
+          type: string
+          minLength: 1
+          description: HH:MM; at or before the start is next day
+          pattern: ^([01]\d|2[0-3]):(00|30)$
+        cars:
+          $ref: '#/components/schemas/CarsRangeEnum'
+        notes:
+          type: string
+          default: ''
+          maxLength: 500
+        language:
+          allOf:
+          - $ref: '#/components/schemas/LanguageEnum'
+          default: ar
+        website:
+          type: string
+          default: ''
+          description: Left empty by people; a filled one is refused (automated sending)
+      required:
+      - cars
+      - date
+      - end
+      - event_type
+      - name
+      - phone
+      - place
+      - start
     RatingEnum:
       enum:
       - EXCELLENT

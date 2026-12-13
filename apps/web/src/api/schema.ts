@@ -925,6 +925,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/booking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The customer page's booking form (ADR-0029): another way in beside WhatsApp, recorded as
+         *     the same booking request. Unauthenticated, so it is limited per address and per number, and it sends nothing:
+         *     the team contacts the number, which nobody has confirmed.
+         */
+        post: operations["public_booking_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/contact": {
         parameters: {
             query?: never;
@@ -3303,6 +3324,37 @@ export interface components {
         ProposeUnclaimedRequestRequest: {
             custodian: string;
             plan: string;
+        };
+        PublicBookingReceived: {
+            /** @description As shown to the customer, e.g. B-12 */
+            reference: string;
+        };
+        /**
+         * @description The customer page's booking form (ADR-0029): the WhatsApp form's answers plus the number
+         *     the team will contact. Choices and times are the WhatsApp form's own.
+         */
+        PublicBookingRequestRequest: {
+            name: string;
+            /** @description Any common format; read as Saudi without a country code */
+            phone: string;
+            event_type: components["schemas"]["EventTypeEnum"];
+            place: string;
+            /** Format: date */
+            date: string;
+            /** @description HH:MM, on the half hour */
+            start: string;
+            /** @description HH:MM; at or before the start is next day */
+            end: string;
+            cars: components["schemas"]["CarsRangeEnum"];
+            /** @default  */
+            notes: string;
+            /** @default ar */
+            language: components["schemas"]["LanguageEnum"];
+            /**
+             * @description Left empty by people; a filled one is refused (automated sending)
+             * @default
+             */
+            website: string;
         };
         /**
          * @description * `EXCELLENT` - EXCELLENT
@@ -6817,6 +6869,53 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    public_booking_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicBookingRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PublicBookingRequestRequest"];
+                "multipart/form-data": components["schemas"]["PublicBookingRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicBookingReceived"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description booking_limit: this number already sent enough today */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description too_many_requests from this address */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
