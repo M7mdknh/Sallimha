@@ -39,7 +39,7 @@ function TicketFinder({ eventId, current, onOpen }: { eventId: number; current?:
           <input type="search" dir="auto" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
             aria-label={t("findTicketHint")} placeholder={t("findShort")} />
         </label>
-        <button type="submit" className="btn btn-secondary"><Icon name="key" /> {t("find")}</button>
+        <button type="submit" className="btn btn-secondary"><Icon name="search" /> {t("find")}</button>
       </form>
       {problem ? <p className="form-error" role="alert">{problem}</p> : null}
       {rows && rows.length === 0 ? <p className="muted">{t("findNone")}</p> : null}

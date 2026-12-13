@@ -93,7 +93,7 @@ export function PrintCards({ me }: { me: Me }) {
             <li>{t("cardsStep3")}</li>
           </ol>
           <div className="span-all">
-            <button type="submit" className="btn btn-primary"><Icon name="send" /> {t("cardsPrint")}</button>
+            <button type="submit" className="btn btn-primary"><Icon name="print" /> {t("cardsPrint")}</button>
           </div>
         </form>
       </div>

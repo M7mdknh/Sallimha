@@ -734,3 +734,93 @@ html[lang="ar"] .plate-input:lang(ar) { letter-spacing: normal; }
 .map-results { max-height: 220px; overflow-y: auto; }
 @media (max-width: 480px) { .map-box { height: 240px; } }
 .lp-loading { min-height: 100vh; background: var(--sl-plum); }
+
+/* ===================================================================================================================
+   UI review, 14 Dec 2026 (docs/ui-review/2026-12-14-staff-pages.md). Additive overrides only, kept in one block.
+   =================================================================================================================== */
+
+/* --- primitives --- */
+h1, h2 { text-wrap: balance; }
+/* Taps act at once (no double-tap zoom wait) and show the app's own pressed state, not the browser's grey flash. */
+a, button, summary, label, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.btn { transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, transform 120ms ease-out; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+/* The trigger of a destructive flow (deactivate, close a project, remove, apply deletion, start over): quiet weight in
+   the danger colour, so it never reads as a harmless link. The irreversible step stays .btn-danger behind a confirm. */
+.btn-danger-quiet { color: var(--sl-danger); font-weight: 700; }
+.btn-danger-quiet:hover:not(:disabled) { background: var(--sl-tint-danger); }
+/* A destructive choice among neutral outlined ones (a ticket's withdraw, cancel, safety hold). */
+.btn-danger-outline { background: var(--sl-surface); color: var(--sl-danger); border-color: var(--sl-danger); }
+.btn-danger-outline:hover:not(:disabled) { background: var(--sl-tint-danger); }
+.btn-danger-outline[aria-expanded="true"] { background: var(--sl-tint-danger); }
+.btn-secondary[aria-expanded="true"] { border-color: var(--sl-purple); color: var(--sl-purple); background: var(--sl-tint-info); }
+/* Status words (late, very late, you parked it) at the 14 px floor for operational copy (DESIGN.md), not 12 px. */
+.tag, .q-late { font-size: 14px; line-height: 1.45; padding: 1px 8px; font-weight: 700; }
+.filter { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  .btn { transition: none; }
+  .btn:active:not(:disabled) { transform: none; }
+}
+
+/* --- top bar: every section reachable on a 360 px phone --- */
+@media (max-width: 599px) {
+  .topbar { gap: 8px 12px; }
+  .nav { gap: 0; }
+  .nav-link { padding-inline: 9px; font-size: 15px; }
+  .nav-link[aria-current="page"] { font-weight: 700; }
+  .topbar-end .btn-quiet { padding-inline: 10px; }
+}
+
+/* --- sub-navigation --- */
+/* On phones the "Advanced" group starts its own line instead of leaving its label stranded mid-row. */
+@media (max-width: 767px) {
+  .subtabs-sep { flex-basis: 100%; height: 0; margin: 0; }
+}
+/* Second-level tabs inside a page (a place's Projects / Details / Zones / Defaults) read as tabs, not as a second copy
+   of the section menu above them: an underline instead of a filled pill. */
+.subtabs-secondary { gap: 0 4px; border-block-end-color: var(--sl-border); }
+.subtabs-secondary a { border-radius: 0; padding-inline: 12px; box-shadow: inset 0 -3px 0 transparent; }
+.subtabs-secondary a:hover { background: var(--sl-tint-neutral); }
+.subtabs-secondary a[aria-current="page"] { background: transparent; color: var(--sl-plum); font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--sl-gold); }
+
+/* --- links that continue to another page: the chevron sits at the end and points the reading way --- */
+.row-link .row-go { display: inline-flex; margin-inline-start: auto; color: var(--sl-purple); }
+[dir="rtl"] .row-link .row-go { transform: scaleX(-1); }
+.nav.has-more { mask-image: linear-gradient(to left, transparent 0, #000 32px); }
+[dir="rtl"] .nav.has-more { mask-image: linear-gradient(to right, transparent 0, #000 32px); }
+
+/* --- valet --- */
+.start-over-open.btn-danger-quiet { color: var(--sl-danger); }
+/* Start over's Close sits apart from the red confirm, never tightly beside it. */
+.start-over .btn-danger + .btn-quiet { margin-block-start: 4px; }
+
+/* --- console pages --- */
+.place-page { display: grid; gap: var(--sl-gap); }
+.place-page .back-link, .place-page .page-subtitle, .place-page .place-facts { margin: 0; }
+.pc-controls { display: grid; gap: var(--sl-gap); }
+.pc-controls .form-grid { grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 220px)); }
+.pc-controls .form-grid > .span-all { max-width: 70ch; }
+/* A date-time field is as wide as the other fields in its form. */
+.field input[type="datetime-local"] { max-width: none; }
+/* Ticket actions: the destructive group starts after a little air. */
+.more-actions .actions > .action:has(> .btn-danger-outline) { margin-block-start: 4px; }
+.more-actions .actions > .action:not(:has(> .btn-danger-outline)) + .action:has(> .btn-danger-outline) {
+  margin-block-start: 12px; padding-block-start: 12px; border-block-start: 1px solid var(--sl-border); }
+/* Phones: an open ticket is the task; the team glance waits until it is closed (the subtabs stay). */
+@media (max-width: 767px) {
+  .live.has-panel .team-glance { display: none; }
+}
+/* People and team rows: who they are on the first line, what can be done on its own line below. */
+.staff-row .row-actions, .team-line .row-actions { flex-basis: 100%; margin-inline-start: 0; padding-block-start: 10px;
+  border-block-start: 1px solid var(--sl-border); align-items: center; }
+.staff-row .inline-field { display: inline-flex; align-items: center; gap: 8px; }
+.staff-row .inline-field > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none;
+  white-space: nowrap; font-size: 14px; color: var(--sl-muted); }
+.staff-row .inline-field select { width: auto; min-width: 9em; }
+/* A valet's current job in a team row opens the ticket: a real tap target, styled as a link. */
+.row > a.row-meta { min-height: 44px; color: var(--sl-purple); font-weight: 700; text-underline-offset: 3px; }
+/* A closed disclosure card is as tall as its summary (no empty gap below it). */
+details.card:not([open]) { gap: 0; }
+/* Fields in a one-line form share the row instead of each keeping its browser width. */
+.inline-form > .field { flex: 1 1 220px; }

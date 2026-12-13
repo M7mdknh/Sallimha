@@ -18,6 +18,8 @@ const PATHS: Record<string, string> = {
   chevron: "M9 6l6 6-6 6",
   refresh: "M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4",
   edit: "M4.5 19.5l1-4 10-10 3 3-10 10-4 1Zm9-12 3 3",
+  search: "M10.5 17.5a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm5-2 5 5",
+  print: "M7 9V4h10v5M7 17H4.5v-7.5h15V17H17M7 14h10v6H7z",
 };
 
 export function Icon({ name, label, size = 20 }: { name: keyof typeof PATHS | string; label?: string; size?: number }) {
