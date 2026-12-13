@@ -51,7 +51,7 @@ work in the web app (ADR-0011); their one template is the new-request alert (ADR
 | `guest_delivered` | Guest | — | Excellent / Okay / Poor |
 | `guest_withdrawn` | Guest | ticket | — |
 | `guest_cancelled` | Guest | ticket | — |
-| `valet_request_alert` | Valets on shift in that project, not on a break (ADR-0028). Category **Utility**. Body: «طلب سيارة جديد: التذكرة {{1}} في {{2}}. افتح التطبيق وخذ الطلب من القائمة إن كنت متاحًا.» | ticket, venue | **Visit website** button, static URL `https://www.sallimhom.app/work`, text «افتح التطبيق» / "Open the app" (must match `PUBLIC_APP_URL`) |
+| `valet_request_alert` | Valets on shift in that project, not on a break (ADR-0028). Category **Utility**, two templates: **English** under `valet_request_alert` (approved), **Arabic** under `valet_request_alert_ar` (Meta moved the Arabic version of the first one to Marketing, which cannot be undone). Body ar: «*طلب سيارة جديد* / رقم التذكرة: *{{1}}* / المكان: *{{2}}* / العميل ينتظر سيارته. افتح التطبيق واختر الطلب من القائمة لإحضارها.» Body en: "*New car request* / Ticket: *{{1}}* / Place: *{{2}}* / A customer is waiting for their car. Open the app and pick the request from the list to bring it." (/ = new line) | ticket, venue | **Visit website** button, static URL `https://www.sallimhom.app/work`, text «افتح التطبيق» / "Open the app" (must match `PUBLIC_APP_URL`) |
 
 Staging checks for templates: variable order or names must match what the app sends (the request builder sends
 body parameters in the order listed, which is the order the variables appear in the copy); a button tap on a template must open the 24-hour window (docs/11 item 5).

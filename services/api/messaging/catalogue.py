@@ -303,8 +303,10 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     # ADR-0028: notices to valets; the work itself is in the app.
     "valet.request_alert": {
-        "ar": "طلب سيارة جديد: التذكرة {ticket} في {venue}. افتح التطبيق وخذ الطلب من القائمة إن كنت متاحًا.",
-        "en": "New car request: ticket {ticket} at {venue}. Open the app and take it from the list if you are free.",
+        "ar": "*طلب سيارة جديد*\n\nرقم التذكرة: *{ticket}*\nالمكان: *{venue}*\n\n"
+              "العميل ينتظر سيارته. افتح التطبيق واختر الطلب من القائمة لإحضارها.",
+        "en": "*New car request*\n\nTicket: *{ticket}*\nPlace: *{venue}*\n\n"
+              "A customer is waiting for their car. Open the app and pick the request from the list to bring it.",
     },
     "valet.on_duty": {
         "ar": "أنت ضمن فريق مشروع مفتوح، لذا تصلك هنا تنبيهات العمل فقط. اعمل من التطبيق. بعد إغلاق المشروع تعود هذه "
@@ -421,6 +423,18 @@ TEMPLATE_PARAMS: dict[str, tuple[str, ...]] = {
     "guest.withdrawn": ("ticket",),
     "guest.cancelled": ("ticket",),
 }
+
+# Templates approved under another name in one language. Meta moved the Arabic `valet_request_alert` to Marketing,
+# and a template's category and languages cannot be changed after that, so the Arabic text is a separate Utility
+# template. Any other template and language: the kind's name with "_" for ".".
+TEMPLATE_NAMES: dict[tuple[str, str], str] = {
+    ("valet.request_alert", "ar"): "valet_request_alert_ar",
+}
+
+
+def template_name(template: str, language: str) -> str:
+    return TEMPLATE_NAMES.get((template, language), template.replace(".", "_"))
+
 
 # Templates approved with an IMAGE header: the image goes with every send of them (section C of the onboarding guide).
 TEMPLATE_IMAGE_HEADER: frozenset[str] = frozenset({"guest.parked_photo"})

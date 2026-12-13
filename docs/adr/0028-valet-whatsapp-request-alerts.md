@@ -24,7 +24,9 @@
   - inside a valet's 24-hour window: Meta's interactive call-to-action URL message, `type: cta_url` with
     `display_text` and `url` ([Meta, Interactive CTA URL messages](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/interactive-cta-url-messages/),
     read 2026-12-13);
-  - otherwise: the approved Utility template `valet_request_alert`, whose "Visit website" button holds a static
+  - otherwise: the approved Utility template, `valet_request_alert` in English and `valet_request_alert_ar` in
+    Arabic (Meta moved the first one's Arabic version to Marketing on 2026-12-13; a template's category cannot be
+    changed afterwards, so Arabic has its own Utility template; `catalogue.TEMPLATE_NAMES`), whose "Visit website" button holds a static
     link. Nothing is sent for that button at send time. That a static URL button needs no send-time component is
     **unverified** in Meta's docs and must be confirmed on staging.
 - **Off until approved:** nothing is queued until `VALET_WHATSAPP_ALERTS` is on. Like the booking Flow ID, the owner
@@ -51,7 +53,7 @@
   per request. For example, 80 requests at the end of an event with 8 valets on shift is up to 640 paid messages,
   and 80 alerts on each valet's phone. Messages inside a valet's 24-hour window are free.
 - **Owner action:**
-  1. Create the `valet_request_alert` template, Utility category, in Arabic and English, exactly as in the onboarding
+  1. Create the templates (`valet_request_alert` in English, `valet_request_alert_ar` in Arabic), Utility, exactly as in the onboarding
      guide's template table.
   2. After approval, set `VALET_WHATSAPP_ALERTS=true` in Vercel and redeploy.
 
