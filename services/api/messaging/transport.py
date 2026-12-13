@@ -141,6 +141,7 @@ def build_cloud_request(payload: OutboundPayload, template_name: str | None = No
     base = {"messaging_product": "whatsapp", "recipient_type": "individual", "to": payload.to_phone.lstrip("+")}
     if payload.mode == "template":
         from messaging.catalogue import TEMPLATE_PARAMS
+        from messaging.catalogue import template_name as approved_name
 
         order = TEMPLATE_PARAMS.get(payload.template)
         if order is None:
@@ -158,7 +159,7 @@ def build_cloud_request(payload: OutboundPayload, template_name: str | None = No
             for i, (button_payload, _title) in enumerate(payload.buttons)
         ]
         return base | {"type": "template", "template": {
-            "name": template_name or payload.template.replace(".", "_"),
+            "name": template_name or approved_name(payload.template, payload.language),
             "language": {"code": payload.language}, "components": components}}
     kind = payload.ui.get("kind")
     if kind == "url":

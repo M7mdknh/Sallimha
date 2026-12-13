@@ -87,7 +87,7 @@ def test_the_alert_is_a_template_outside_the_window_and_a_link_message_inside(op
     payload = outbox.render(row, timezone.now())
     assert payload.mode == "template" and payload.buttons == []
     body = build_cloud_request(payload)
-    assert body["template"]["name"] == "valet_request_alert"
+    assert body["template"]["name"] == "valet_request_alert_ar"  # the Arabic text is its own Utility template
     assert [c["type"] for c in body["template"]["components"]] == ["body"]  # the link is fixed in the template
     outbox.note_inbound(staff=ops.valets[1])
     session = build_cloud_request(outbox.render(row, timezone.now()))
@@ -148,3 +148,12 @@ def test_a_valet_of_another_project_can_still_be_a_customer_here_and_request_the
     assert RetrievalRequest.objects.get(ticket=ticket).state == "QUEUED"
     say(their_valet.phone_e164, "مرحبًا")
     assert not MessageOutbox.objects.filter(kind="valet.on_duty", staff=their_valet).exists()
+
+
+def test_an_english_valet_gets_the_english_template_under_its_own_name(ops):
+    ticket = park(ops.valets[0], ops.event, GUEST)
+    retrieval.request_retrieval(ticket.bindings.get(), ticket)
+    row = _alerts(ticket).get(staff=ops.valets[1])
+    row.language = "en"
+    body = build_cloud_request(outbox.render(row, timezone.now()))
+    assert body["template"]["name"] == "valet_request_alert" and body["template"]["language"] == {"code": "en"}

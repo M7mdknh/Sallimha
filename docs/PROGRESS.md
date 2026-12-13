@@ -11,6 +11,13 @@ Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT 
 - Alerts stay off until `VALET_WHATSAPP_ALERTS=true`. Owner action: create the `valet_request_alert` Utility
   template, and set the variable after approval. BLOCKED until observed on real phones.
 
+## 2026-12-13 — Arabic valet alert under its own template name
+
+- Meta moved the Arabic version of `valet_request_alert` to Marketing. Arabic alerts now use a separate Utility
+  template, `valet_request_alert_ar`; English keeps `valet_request_alert`. New wording in both (bold title, ticket
+  and place on their own lines), also used inside the 24-hour window. BLOCKED until both are Active and observed on
+  real phones.
+
 ## 2026-12-13 — Free place search on the map (ADR-0027)
 - **Suggestions while typing:** from Photon (free, OpenStreetMap data), inside Saudi Arabia, near the map's view.
 - **Share links:** a Google Maps link from the app (`maps.app.goo.gl`) now sets the pin. The server reads the
