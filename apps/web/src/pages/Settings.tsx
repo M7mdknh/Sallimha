@@ -67,7 +67,7 @@ function ApplyRetention({ disabled, onDone }: { disabled: boolean; onDone: () =>
           <button type="button" className="btn btn-quiet" onClick={() => setConfirming(false)}>{t("cancel")}</button>
         </span>
       ) : (
-        <span><button type="button" className="btn btn-secondary" onClick={() => setConfirming(true)}>{t("applyRetention")}</button></span>
+        <span><button type="button" className="btn btn-quiet btn-danger-quiet" onClick={() => setConfirming(true)}>{t("applyRetention")}</button></span>
       )}
       {result ? (
         <p role="status" className="muted">

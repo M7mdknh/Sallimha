@@ -40,7 +40,7 @@ export function RemoveCard({ kind, disabled, check, remove, onDone }: {
           <button type="button" className="btn btn-quiet" onClick={() => setPlan(null)}>{t("cancel")}</button>
         </div>
       ) : (
-        <button type="button" className="btn btn-quiet" disabled={disabled || asking} onClick={() => void ask()}>
+        <button type="button" className="btn btn-quiet btn-danger-quiet" disabled={disabled || asking} onClick={() => void ask()}>
           {t(kind === "place" ? "removePlace" : "removeProject")}
         </button>
       )}
