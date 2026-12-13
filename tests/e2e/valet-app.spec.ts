@@ -45,7 +45,8 @@ test("a valet registers, parks and delivers a car in the app; the customer is se
   await taskStep(valet.page, "none");
   await expect(valet.page.locator(".recent").locator("li").first()).toContainText(/سُلّمت/);
 
-  // The customer gets the rating buttons; nothing was ever sent to the valet's WhatsApp.
+  // The customer gets the rating buttons; nothing was sent to the valet's WhatsApp (alerts are off until the
+  // owner turns them on after the template's approval, ADR-0028).
   await expect(page.getByRole("log").getByRole("button", { name: "ممتازة" }).last()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: new RegExp(VALETS.majed.phone.replace("+", "\\+")) })).toHaveCount(0);
   await valet.context.close();

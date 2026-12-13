@@ -186,4 +186,6 @@ def test_rating_outcomes_in_the_app(ops, value):
     assert Alert.objects.filter(kind="poor_rating", ticket=ticket).exists() == poor
     assert Incident.objects.filter(ticket=ticket).exists() == poor
     assert MessageOutbox.objects.filter(kind="guest.poor_ack", ticket=ticket).exists() == poor
-    assert not MessageOutbox.objects.filter(staff__isnull=False).exists()
+    # Only the new-request notices of ADR-0028 ever reach staff on WhatsApp; no step of the work does.
+    assert set(MessageOutbox.objects.filter(staff__isnull=False).values_list("kind", flat=True)) <= {
+        "valet.request_alert"}

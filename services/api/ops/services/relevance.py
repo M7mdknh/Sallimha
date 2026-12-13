@@ -4,7 +4,7 @@ no longer true becomes OBSOLETE instead of being delivered late."""
 from django.utils import timezone
 
 from messaging import hooks
-from ops.models import Task, Ticket
+from ops.models import RetrievalRequest, Shift, Task, Ticket
 
 ACTIVE = (Ticket.State.RECEIVED, Ticket.State.PARKED, Ticket.State.RETRIEVING, Ticket.State.READY)
 
@@ -57,3 +57,7 @@ def register() -> None:
                                                                    Ticket.State.READY)(row) and
                    bool(row.binding_id) and row.binding.revoked_at is None)
     hooks.register("guest.ticket", relevant=_binding_active)
+    # ADR-0028: an alert is pointless once the request left the open list or the valet's shift ended.
+    hooks.register("valet.request_alert", relevant=lambda row: bool(
+        row.ticket_id and RetrievalRequest.objects.filter(ticket_id=row.ticket_id, state="QUEUED").exists()
+        and Shift.objects.filter(staff_id=row.staff_id, event_id=row.ticket.event_id, ended_at__isnull=True).exists()))

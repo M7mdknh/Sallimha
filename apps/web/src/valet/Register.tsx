@@ -30,7 +30,7 @@ function Stages({ stage }: { stage: number }) {
   );
 }
 
-const PHONE_CODES = /^phone_/;
+const PHONE_CODES = /^(phone_|guest_is_staff$)/; // shown at the customer number field
 const CARD_CODES = /^card_/;
 /** The paired card's number as typed: Arabic-Indic digits read as 0–9, anything else dropped (ADR-0022). */
 const cardDigits = (raw: string) => raw.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))

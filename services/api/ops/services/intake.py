@@ -125,7 +125,11 @@ def set_guest_phone(valet, ticket, raw: str) -> ParsedPhone:
 
 
 def _create_binding(ticket, e164: str, language: str, actor, revision: int, now) -> GuestBinding:
+    """Every customer number bound to a ticket passes here: a valet of this project is not its customer (ADR-0028)."""
+    from ops.services.staff_whatsapp import refuse_staff_number
+
     parsed = parse_phone(e164)
+    refuse_staff_number(ticket.event, parsed.e164)
     return GuestBinding.objects.create(
         ticket=ticket, revision=revision, phone_enc=encrypt_text(parsed.e164),
         phone_hash=keyed_hash(parsed.e164, "phone"), phone_masked=parsed.masked, language=language,
@@ -451,8 +455,14 @@ def complete_parking(valet, ticket, hook_number: int, key_station=None, now=None
             task.completed_at = now
             task.save(update_fields=["status", "completed_at"])
             shifts.on_task_released(valet, now)
-            RetrievalRequest.objects.filter(ticket=ticket, state=RetrievalRequest.State.WAITING_FOR_PARKING).update(
+            waiting = list(RetrievalRequest.objects.filter(ticket=ticket,
+                                                           state=RetrievalRequest.State.WAITING_FOR_PARKING))
+            RetrievalRequest.objects.filter(pk__in=[r.pk for r in waiting]).update(
                 state=RetrievalRequest.State.QUEUED, eligible_at=now)
+            from ops.services.staff_whatsapp import alert_valets
+
+            for req in waiting:  # the early request joins the open list now: the valets on shift are told (ADR-0028)
+                alert_valets(req, now)
             binding = ticket.bindings.filter(revoked_at__isnull=True).first()
             if binding is not None:
                 send_parked(ticket, binding, now)

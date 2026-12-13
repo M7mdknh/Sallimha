@@ -2,6 +2,15 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-13 — WhatsApp alerts to valets for new requests (ADR-0028)
+- When a request joins the open list, the valets on shift in that project (available, not on a break) get a WhatsApp
+  alert with an **Open the app** link. They still take requests in the app.
+- During an open project, a valet who writes to our WhatsApp gets a staff reply instead of the customer menu, and
+  their number can't be a customer's at their project.
+- A valet whose own car we hold elsewhere keeps their ticket working.
+- Alerts stay off until `VALET_WHATSAPP_ALERTS=true`. Owner action: create the `valet_request_alert` Utility
+  template, and set the variable after approval. BLOCKED until observed on real phones.
+
 ## 2026-12-13 — Free place search on the map (ADR-0027)
 - **Suggestions while typing:** from Photon (free, OpenStreetMap data), inside Saudi Arabia, near the map's view.
 - **Share links:** a Google Maps link from the app (`maps.app.goo.gl`) now sets the pin. The server reads the
