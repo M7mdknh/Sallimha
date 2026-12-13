@@ -824,3 +824,8 @@ a, button, summary, label, select { touch-action: manipulation; -webkit-tap-high
 details.card:not([open]) { gap: 0; }
 /* Fields in a one-line form share the row instead of each keeping its browser width. */
 .inline-form > .field { flex: 1 1 220px; }
+/* Links in the staff app use the brand purple, never the browser's default blue / visited purple. Zero-specificity
+   scope, so every classed link (buttons, tabs, navigation) keeps its own colour. */
+:where(.app, .valet-app) a { color: var(--sl-purple); text-underline-offset: 3px; }
+.place-map-link { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+.inline-form > .field.zone-code { flex: 0 0 auto; }
