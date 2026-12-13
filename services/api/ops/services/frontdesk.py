@@ -79,16 +79,19 @@ def _form_when(data: dict) -> dict:
             "ends_next_day": end <= start}
 
 
-def record_booking(phone: str, language: str, data: dict, *, source: str = "whatsapp") -> BookingRequest | None:
-    """None when this number already sent BOOKINGS_PER_DAY new requests in the last day. `source` is where it was
-    filled in: the WhatsApp form or chat, or the customer page ("web", whose number nobody has confirmed)."""
+def record_booking(phone: str, language: str, data: dict, *,
+                   source: str = BookingRequest.Source.WHATSAPP) -> BookingRequest | None:
+    """None when this number already sent BOOKINGS_PER_DAY new requests in the last day from the same source. The
+    customer page's number is typed by whoever fills in the form (ADR-0029), so its requests never use up the
+    number's own WhatsApp allowance."""
     org = owner_org()
     recent = BookingRequest.objects.filter(phone_hash=keyed_hash(phone, "phone"), status=BookingRequest.Status.NEW,
+                                           source=source,
                                            created_at__gte=timezone.now() - timedelta(hours=24)).count()
     if recent >= BOOKINGS_PER_DAY:
         return None
     booking = BookingRequest.objects.create(
-        org=org, language=language, contact_name=data["name"][:120], event_type=data["type"],
+        org=org, source=source, language=language, contact_name=data["name"][:120], event_type=data["type"],
         place_text=data["place"][:160], date_text=data["date"][:60], start_text=data["start"][:60],
         end_text=data["end"][:60], cars_range=data["cars"], notes=(data.get("notes") or "")[:500],
         **_form_when(data), **_location_fields(data.get("loc"), data.get("loc_text") or ""), **_phone_fields(phone))
@@ -101,6 +104,7 @@ def add_booking_location(phone: str, booking_id, location: dict | None) -> bool:
     """A pin sent right after a one-message booking: added to that booking if it is this number's, still new and has no
     location yet."""
     booking = BookingRequest.objects.filter(pk=booking_id, phone_hash=keyed_hash(phone, "phone"),
+                                            source=BookingRequest.Source.WHATSAPP,
                                             status=BookingRequest.Status.NEW, latitude__isnull=True).first()
     if booking is None or not location:
         return False

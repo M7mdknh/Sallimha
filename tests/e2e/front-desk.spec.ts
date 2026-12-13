@@ -40,14 +40,20 @@ test("a new customer asks for customer service on WhatsApp and the team answers 
   await page.goto("/operations");
   await mainNav(page).getByRole("link", { name: /^الطلبات/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("الطلبات");
-  const mine = page.locator(".row", { hasText: phone.slice(-3) }).first(); // numbers are masked: +966••••701
-  const row = mine;
+  // The tab says how many conversations wait for a reply, and the waiting one is marked, without opening each tab.
+  const convTab = page.getByTestId("requests-tab-conversations");
+  await expect(convTab.locator(".count-badge")).toBeVisible();
+  await convTab.click();
+  const row = page.locator(".row", { hasText: phone.slice(-3) }).first(); // numbers are masked: +966••••701
+  await expect(row).toContainText("بانتظار ردّك");
   await row.getByRole("button", { name: "فتح" }).click();
   const conversation = page.getByTestId("conversation");
   await expect(conversation.locator(".thread")).toContainText("هل تعملون في جدة؟");
   await conversation.getByLabel("ردّك").fill("نعم، نعمل في جدة كل يوم.");
   await conversation.getByRole("button", { name: "إرسال الرد" }).click();
   await expect(conversation.locator(".thread")).toContainText("نعم، نعمل في جدة كل يوم.");
+  await conversation.getByRole("button", { name: /خدمة العملاء/ }).click(); // back to the list: answered, no longer waiting
+  await expect(page.locator(".row", { hasText: phone.slice(-3) }).first()).not.toContainText("بانتظار ردّك");
 
   // The customer receives it on WhatsApp.
   await openNewCustomer(page, phone);
@@ -55,7 +61,7 @@ test("a new customer asks for customer service on WhatsApp and the team answers 
     { timeout: 30_000 });
 
   // The team closes the conversation; the number goes back to the menu.
-  await page.goto("/requests");
+  await page.goto("/requests#conversations");
   await page.locator(".row", { hasText: phone.slice(-3) }).first().getByRole("button", { name: "فتح" }).click();
   await page.getByTestId("conversation").getByRole("button", { name: "إنهاء المحادثة" }).click();
   await expect(page.getByTestId("conversation")).toContainText("منتهية");
@@ -67,7 +73,7 @@ test("a new customer asks for customer service on WhatsApp and the team answers 
   await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("كيف كانت خدمتنا", { timeout: 30_000 });
   await customerTaps(page, "ممتازة");
   await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("شكرًا على تقييمك", { timeout: 30_000 });
-  await page.goto("/requests");
+  await page.goto("/requests#conversations");
   await expect(page.locator(".row", { hasText: phone.slice(-3) }).first()).toContainText("تقييم العميل: ممتازة");
 });
 

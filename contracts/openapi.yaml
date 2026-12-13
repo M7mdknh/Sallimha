@@ -7003,6 +7003,14 @@ components:
           description: HH:MM, from the booking form
         ends_next_day:
           type: boolean
+        source:
+          allOf:
+          - $ref: '#/components/schemas/BookingRowSourceEnum'
+          description: |-
+            WEB: the customer page's form; its number is not confirmed (ADR-0029)
+
+            * `WHATSAPP` - WHATSAPP
+            * `WEB` - WEB
         location:
           allOf:
           - $ref: '#/components/schemas/SharedLocation'
@@ -7046,9 +7054,18 @@ components:
       - phone_masked
       - place_text
       - reference
+      - source
       - start_text
       - start_time
       - status
+    BookingRowSourceEnum:
+      enum:
+      - WHATSAPP
+      - WEB
+      type: string
+      description: |-
+        * `WHATSAPP` - WHATSAPP
+        * `WEB` - WEB
     BookingRowStatusEnum:
       enum:
       - NEW
@@ -7439,11 +7456,15 @@ components:
           - $ref: '#/components/schemas/NullEnum'
         rating_note:
           type: string
+        awaiting_reply:
+          type: boolean
+          description: Open, and the last message is the customer's
         messages:
           type: array
           items:
             $ref: '#/components/schemas/ConversationMessage'
       required:
+      - awaiting_reply
       - created_at
       - id
       - language
@@ -7522,7 +7543,11 @@ components:
           - $ref: '#/components/schemas/NullEnum'
         rating_note:
           type: string
+        awaiting_reply:
+          type: boolean
+          description: Open, and the last message is the customer's
       required:
+      - awaiting_reply
       - created_at
       - id
       - language
@@ -9621,10 +9646,14 @@ components:
           type: integer
         conversations_open:
           type: integer
+        conversations_waiting:
+          type: integer
+          description: Open ones whose last message is the customer's
       required:
       - bookings_new
       - car_help_new
       - conversations_open
+      - conversations_waiting
     ResolveRequestRequest:
       type: object
       properties:

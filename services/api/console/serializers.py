@@ -1294,6 +1294,8 @@ class BookingRow(serializers.Serializer):
     start_time = serializers.CharField(allow_null=True, help_text="HH:MM, from the booking form")
     end_time = serializers.CharField(allow_null=True, help_text="HH:MM, from the booking form")
     ends_next_day = serializers.BooleanField()
+    source = serializers.ChoiceField(choices=["WHATSAPP", "WEB"],
+                                     help_text="WEB: the customer page's form; its number is not confirmed (ADR-0029)")
     location = SharedLocation(allow_null=True)
     location_text = serializers.CharField(allow_blank=True, help_text="A place typed instead of a pin")
     cars_range = serializers.ChoiceField(choices=["lt50", "50_150", "150_300", "300"])
@@ -1362,6 +1364,7 @@ class ConversationRow(serializers.Serializer):
     rating = serializers.ChoiceField(choices=["EXCELLENT", "OKAY", "POOR"], allow_null=True,
                                      help_text="The customer's optional rating after the conversation ended")
     rating_note = serializers.CharField(allow_blank=True)
+    awaiting_reply = serializers.BooleanField(help_text="Open, and the last message is the customer's")
 
 
 class ConversationMessage(serializers.Serializer):
@@ -1384,6 +1387,7 @@ class RequestsSummary(serializers.Serializer):
     bookings_new = serializers.IntegerField()
     car_help_new = serializers.IntegerField()
     conversations_open = serializers.IntegerField()
+    conversations_waiting = serializers.IntegerField(help_text="Open ones whose last message is the customer's")
 
 
 class FrontDeskEntry(serializers.Serializer):

@@ -2319,6 +2319,13 @@ export interface components {
             /** @description HH:MM, from the booking form */
             end_time: string | null;
             ends_next_day: boolean;
+            /**
+             * @description WEB: the customer page's form; its number is not confirmed (ADR-0029)
+             *
+             *     * `WHATSAPP` - WHATSAPP
+             *     * `WEB` - WEB
+             */
+            source: components["schemas"]["BookingRowSourceEnum"];
             location: components["schemas"]["SharedLocation"] | null;
             /** @description A place typed instead of a pin */
             location_text: string;
@@ -2332,6 +2339,12 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /**
+         * @description * `WHATSAPP` - WHATSAPP
+         *     * `WEB` - WEB
+         * @enum {string}
+         */
+        BookingRowSourceEnum: "WHATSAPP" | "WEB";
         /**
          * @description * `NEW` - NEW
          *     * `CONTACTED` - CONTACTED
@@ -2529,6 +2542,8 @@ export interface components {
              */
             rating: (components["schemas"]["RatingEnum"] | components["schemas"]["NullEnum"]) | null;
             rating_note: string;
+            /** @description Open, and the last message is the customer's */
+            awaiting_reply: boolean;
             messages: components["schemas"]["ConversationMessage"][];
         };
         ConversationMessage: {
@@ -2567,6 +2582,8 @@ export interface components {
              */
             rating: (components["schemas"]["RatingEnum"] | components["schemas"]["NullEnum"]) | null;
             rating_note: string;
+            /** @description Open, and the last message is the customer's */
+            awaiting_reply: boolean;
         };
         ConvertBookingRequestRequest: {
             name: string;
@@ -3482,6 +3499,8 @@ export interface components {
             bookings_new: number;
             car_help_new: number;
             conversations_open: number;
+            /** @description Open ones whose last message is the customer's */
+            conversations_waiting: number;
         };
         ResolveRequestRequest: {
             outcome: string;

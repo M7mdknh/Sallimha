@@ -79,4 +79,6 @@ test("a visitor books from the page without WhatsApp, and the booking reaches th
   await expect(booking).toContainText("Synthetic Web Hall");
   await expect(booking).toContainText("20:00");
   await expect(booking).toContainText(reference);
+  await expect(booking).toContainText("من الموقع · الرقم غير مؤكَّد"); // the team knows nobody confirmed the number
+  await expect(booking.getByRole("button", { name: "اعتذار عن الحجز" })).toHaveClass(/btn-danger/);
 });

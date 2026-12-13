@@ -43,6 +43,8 @@ p { margin: 0; }
 .btn-secondary:hover:not(:disabled) { border-color: var(--sl-purple); color: var(--sl-purple); }
 .btn-danger { background: var(--sl-danger); color: var(--sl-surface); }
 .btn-danger:hover:not(:disabled) { background: #951c29; }
+.btn-danger-outline { background: var(--sl-surface); color: var(--sl-danger); border: 2px solid var(--sl-danger); }
+.btn-danger-outline:hover:not(:disabled) { background: #FCEBEC; }
 .btn-quiet { color: var(--sl-plum); font-weight: 400; }
 .btn-quiet:hover:not(:disabled) { background: var(--sl-tint-neutral); }
 .btn-quiet.on-dark { color: var(--sl-surface); }
@@ -383,6 +385,12 @@ h3 { font-size: 16px; line-height: 1.5; color: var(--sl-plum); margin: 4px 0 0; 
   color: var(--sl-plum); text-decoration: none; }
 .subtabs a:hover { background: var(--sl-tint-neutral); }
 .subtabs a[aria-current="page"] { background: var(--sl-plum); color: var(--sl-surface); }
+/* A tab's count of what waits for the team (Requests): red so it is seen without opening the tab. */
+.count-badge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+  background: var(--sl-danger); color: var(--sl-surface); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.subtabs a[aria-current="page"] .count-badge { background: var(--sl-surface); color: var(--sl-danger); }
+/* A conversation waiting for the team's reply. */
+.row.is-waiting { border-inline-start: 4px solid var(--sl-warning); background: var(--sl-tint-warning); }
 .subtabs-sep { width: 1px; height: 24px; background: var(--sl-border); margin-inline: 4px; }
 .subtabs-label { font-size: 13px; color: var(--sl-muted); padding-inline: 4px; }
 .car-lists { display: grid; gap: var(--sl-gap); grid-template-columns: minmax(0, 1fr); }

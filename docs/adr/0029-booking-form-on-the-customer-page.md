@@ -21,19 +21,25 @@
 
 **On the server: `POST /api/public/booking`**
 - No sign-in. The answers are checked as the WhatsApp form's are, then recorded as the same booking request
-  (`frontdesk.record_booking`). It shows in Requests → Booking requests and is converted to a project the same way.
-- The audit entry `frontdesk.booking` carries `source: "web"` (WhatsApp ones carry `"whatsapp"`).
+  (`frontdesk.record_booking`), with `source = WEB` (WhatsApp ones are `WHATSAPP`; migration 0022). It shows in
+  Requests → Booking requests with «من الموقع · الرقم غير مؤكَّد» / "From the website · number not confirmed", and is
+  converted to a project the same way.
 - **Nothing is sent to WhatsApp.** Nobody has confirmed that the number belongs to the person who typed it, and a
-  first message outside the 24-hour window would need an approved template. The team contacts the number.
+  first message outside the 24-hour window would need an approved template. The team contacts the number. Changing
+  the booking's status or converting it sends nothing either.
 
 **Against misuse**
-- Each number keeps the WhatsApp limit of 3 new requests a day (`booking_limit`, 409).
+- Each number may have 3 new page requests a day (`booking_limit`, 409). They are counted apart from the number's
+  WhatsApp requests: someone typing another person's number never uses up that person's WhatsApp allowance.
+- A shared WhatsApp pin is only ever added to a WhatsApp booking.
 - Each address (IPv6 per /64) may send 5 in 15 minutes (`too_many_requests`, 429). The counter is the sign-in
-  limiter's PostgreSQL table, under its own key.
+  limiter's PostgreSQL table, under its own key. Every submission counts, so the deployed server must have the right
+  `TRUSTED_PROXY_COUNT`; otherwise every visitor shares the proxy's address and the whole site gets 5 per 15 minutes.
+  BLOCKED until checked on the deployed server.
 - A hidden field that people leave empty is refused when filled.
+- The 409 tells a visitor that a number already sent 3 page requests today. That reveals only page activity.
 
 ## Not done
-- No mark on the booking row in Requests showing it came from the page: that needs a migration, left until asked.
 - No confirmation message to the customer on WhatsApp (above).
 
 ## Verification

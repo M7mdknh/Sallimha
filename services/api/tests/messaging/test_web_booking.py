@@ -36,10 +36,11 @@ def test_a_booking_from_the_page_is_recorded_like_the_whatsapp_form_and_sends_no
     assert (booking.start_time, booking.end_time, booking.ends_next_day) == (time(20), time(1), True)
     assert booking.language == "en" and booking.notes == "Main gate"
     assert booking.status == BookingRequest.Status.NEW and booking.org_id == world.org.id
+    assert booking.source == BookingRequest.Source.WEB
     from core.crypto import decrypt_text
 
     assert decrypt_text(booking.phone_enc) == "+966551112299"  # read as a Saudi number without a country code
-    assert AuditEvent.objects.get(action="frontdesk.booking").summary["source"] == "web"
+    assert AuditEvent.objects.get(action="frontdesk.booking").summary["source"] == "WEB"
     assert not MessageOutbox.objects.exists()  # the number is unconfirmed: the team contacts it, nothing is sent
 
 
@@ -90,4 +91,34 @@ def test_the_booking_shows_to_admins_with_its_reference(world):
     rows = admin.get("/api/requests/bookings").json()
     assert [r["reference"] for r in rows] == [reference]
     assert rows[0]["start_time"] == "20:00" and rows[0]["ends_next_day"] is True
+    assert rows[0]["source"] == "WEB"  # shown to the team as an unconfirmed number
     assert date.fromisoformat(rows[0]["event_date"]) == _today() + timedelta(days=10)
+
+
+def test_page_bookings_never_use_up_the_numbers_own_whatsapp_allowance(world, settings):
+    """Anyone can type someone else's number on the page: that must not block that person's WhatsApp booking."""
+    settings.WHATSAPP_BOOKING_FLOW_ID = "1234567890"  # the WhatsApp booking form
+    from ops.services.frontdesk import BOOKINGS_PER_DAY
+    from tests.wa import say, submit_form, tap
+
+    victim = "+966551112299"  # the number _form() types
+    for i in range(BOOKINGS_PER_DAY):
+        assert _post(_form(), ip=f"192.0.2.{i}").status_code == 200
+    say(victim, "مرحبًا سلّمهم")
+    tap(victim, "desk:lang:ar")
+    tap(victim, "desk:menu:book")
+    day = (_today() + timedelta(days=5)).isoformat()
+    submit_form(victim, {"name": "Synthetic", "place": "Synthetic Hall", "type": "party", "cars": "lt50",
+                         "date": day, "start": "18:00", "end": "22:00"})
+    own = BookingRequest.objects.filter(source=BookingRequest.Source.WHATSAPP)
+    assert own.count() == 1 and own.get().contact_name == "Synthetic"
+
+
+def test_a_pin_never_attaches_to_a_page_booking(world):
+    from ops.services.frontdesk import add_booking_location
+
+    _post(_form())
+    booking = BookingRequest.objects.get()
+    assert not add_booking_location("+966551112299", booking.id, {"latitude": 24.7, "longitude": 46.6})
+    booking.refresh_from_db()
+    assert booking.latitude is None

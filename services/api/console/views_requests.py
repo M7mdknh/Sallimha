@@ -81,10 +81,12 @@ class Summary(Command):
         actor = _supervisor(request)
         bookings = (BookingRequest.objects.filter(org_id=actor.org_id, status="NEW").count()
                     if has_role(actor, Role.ADMIN) else 0)
+        open_threads = _with_last(SupportThread.objects.filter(org_id=actor.org_id, status="OPEN"))
         return out(s.RequestsSummary, {
             "bookings_new": bookings,
             "car_help_new": _car_help_scope(actor).filter(status="NEW").count(),
-            "conversations_open": SupportThread.objects.filter(org_id=actor.org_id, status="OPEN").count()})
+            "conversations_open": open_threads.count(),
+            "conversations_waiting": open_threads.filter(last_source=SupportMessage.Source.CUSTOMER).count()})
 
 
 def front_desk_entry() -> dict:
@@ -158,7 +160,8 @@ class PublicBooking(APIView):
         answers, complete = clean_form(raw, today=_today())
         if not complete:  # a past or too-distant date, or a name or place that was only spaces
             raise InvalidInput({k: ["invalid"] for k in ("name", "place", "date") if not answers.get(k)})
-        booking = frontdesk.record_booking(phone, data["language"], {**answers, "loc_text": ""}, source="web")
+        booking = frontdesk.record_booking(phone, data["language"], {**answers, "loc_text": ""},
+                                           source=BookingRequest.Source.WEB)
         if booking is None:
             raise DomainError("booking_limit")
         return out(s.PublicBookingReceived, {"reference": booking.reference})
@@ -184,7 +187,8 @@ def _booking(b) -> dict:
             "event_date": b.event_date, "start_time": _hhmm(b.start_time), "end_time": _hhmm(b.end_time),
             "ends_next_day": b.ends_next_day, "location": _location(b),
             "location_text": b.location_name if b.latitude is None else "",
-            "notes": b.notes, "status": b.status, "phone_masked": _masked(b.phone_enc), "language": b.language,
+            "notes": b.notes, "status": b.status, "source": b.source, "phone_masked": _masked(b.phone_enc),
+            "language": b.language,
             "event_id": b.event_id, "created_at": b.created_at}
 
 
@@ -274,15 +278,25 @@ class CarHelpReject(Command):
 
 # --- conversations ---------------------------------------------------------------------------------------------------
 
+def _with_last(threads):
+    """Each conversation with its last message's text, time and sender, in the same query."""
+    last = SupportMessage.objects.filter(thread=OuterRef("pk")).order_by("-id")
+    return threads.annotate(last_text=Subquery(last.values("text")[:1]),
+                            last_at=Subquery(last.values("created_at")[:1]),
+                            last_source=Subquery(last.values("source")[:1]))
+
+
 def _conversation(t, messages=None) -> dict:
     if messages is not None:
-        last_text, last_at = (messages[-1].text, messages[-1].created_at) if messages else ("", None)
+        last_text, last_at, last_source = ((messages[-1].text, messages[-1].created_at, messages[-1].source)
+                                           if messages else ("", None, None))
     else:  # list rows carry the last message as annotations (one query for the whole list)
-        last_text, last_at = t.last_text or "", t.last_at
+        last_text, last_at, last_source = t.last_text or "", t.last_at, t.last_source
     row = {"id": t.id, "phone_masked": _masked(t.phone_enc), "language": t.language, "status": t.status,
            "window_open": frontdesk.window_open(t), "last_text": last_text[:140],
            "last_at": last_at or t.last_inbound_at, "created_at": t.created_at,
-           "rating": t.rating or None, "rating_note": t.rating_note}
+           "rating": t.rating or None, "rating_note": t.rating_note,
+           "awaiting_reply": t.status == "OPEN" and last_source == SupportMessage.Source.CUSTOMER}
     if messages is not None:
         row["messages"] = [{"id": m.id, "source": m.source, "text": m.text, "created_at": m.created_at,
                             "staff_name": m.staff.full_name if m.staff_id else None} for m in messages]
@@ -294,11 +308,11 @@ class Conversations(Command):
     @domain_response
     def get(self, request):
         actor = _supervisor(request)
-        last = SupportMessage.objects.filter(thread=OuterRef("pk")).order_by("-id")
-        rows = (SupportThread.objects.filter(org_id=actor.org_id)
-                .annotate(last_text=Subquery(last.values("text")[:1]), last_at=Subquery(last.values("created_at")[:1]),
-                          open_first=Case(When(status="OPEN", then=0), default=1))
-                .order_by("open_first", F("last_at").desc(nulls_last=True), "-id")[:200])
+        # Waiting for the team's reply first, then the other open ones, then the ended ones; newest first in each.
+        rows = (_with_last(SupportThread.objects.filter(org_id=actor.org_id))
+                .annotate(order=Case(When(status="OPEN", last_source=SupportMessage.Source.CUSTOMER, then=0),
+                                     When(status="OPEN", then=1), default=2))
+                .order_by("order", F("last_at").desc(nulls_last=True), "-id")[:200])
         return out(s.ConversationRow, [_conversation(t) for t in rows])
 
 

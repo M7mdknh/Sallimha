@@ -289,7 +289,8 @@ def test_the_requests_api_scopes_by_role(ops):
     _choose_arabic("+966551112266")
     tap("+966551112266", "desk:menu:support")
     admin, sup = login_as(ops.admin), login_as(ops.supervisor)
-    assert admin.get("/api/requests/summary").json() == {"bookings_new": 1, "car_help_new": 1, "conversations_open": 1}
+    assert admin.get("/api/requests/summary").json() == {"bookings_new": 1, "car_help_new": 1, "conversations_open": 1,
+                                                         "conversations_waiting": 0}  # nothing written yet
     assert sup.get("/api/requests/summary").json()["bookings_new"] == 0  # bookings are for admins
     assert sup.get("/api/requests/bookings").status_code == 403
     help_rows = sup.get("/api/requests/car-help").json()
@@ -312,8 +313,13 @@ def test_a_conversation_is_answered_and_closed_through_the_api(ops):
     tap(STRANGER, "desk:menu:support")
     say(STRANGER, "Do you work in Jeddah?")
     sup = login_as(ops.supervisor)
-    thread_id = sup.get("/api/requests/conversations").json()[0]["id"]
+    row = sup.get("/api/requests/conversations").json()[0]
+    thread_id = row["id"]
+    assert row["awaiting_reply"] is True  # the customer wrote last: shown as waiting, and counted on the tab
+    assert sup.get("/api/requests/summary").json()["conversations_waiting"] == 1
     assert _post(sup, f"/api/requests/conversations/{thread_id}/reply", {"text": "Yes, every day."}).status_code == 200
+    assert sup.get("/api/requests/conversations").json()[0]["awaiting_reply"] is False
+    assert sup.get("/api/requests/summary").json()["conversations_waiting"] == 0
     detail = sup.get(f"/api/requests/conversations/{thread_id}").json()
     assert [(m["source"], m["text"]) for m in detail["messages"]] == [
         ("CUSTOMER", "Do you work in Jeddah?"), ("APP", "Yes, every day.")]

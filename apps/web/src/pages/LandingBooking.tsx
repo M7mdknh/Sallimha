@@ -147,7 +147,7 @@ export default function LandingBooking({ lang, onOpenChange }: { lang: Lang; onO
           }
         });
         setErrors(found);
-        setProblem(c.errSome);
+        setProblem(Object.keys(found).length ? c.errSome : c.errOffline); // nothing visible to mark: say it plainly
       } else if (err instanceof ApiError && err.code === "booking_limit") {
         setProblem(c.errLimit);
       } else if (err instanceof ApiError && err.status === 429) {

@@ -2,13 +2,32 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-14 — Requests page: counts on each tab, waiting conversations marked, red refusals
+
+- Each tab shows how many wait for the team:
+  - Customer service: the conversations whose last message is the customer's;
+  - Car help and Booking requests: the new ones.
+- The page opens on the first tab with something waiting. `#bookings` / `#carHelp` / `#conversations` open a tab
+  directly.
+- Waiting conversations come first, marked «بانتظار ردّك», with Open as the main button.
+- The menu's count is the same sum, and updates as soon as something is answered.
+- Reject request and «اعتذار عن الحجز» (was «اعتذار») are red. End conversation is outlined in red.
+- New API fields: `conversations_waiting` and `awaiting_reply`. Backend tests and the front-desk, customer-page and
+  roles browser tests (desktop and phone): PASS.
+
 ## 2026-12-14 — Booking form on the customer page, beside WhatsApp (ADR-0029)
 
 - Under the page's WhatsApp booking button: «أو» and **Fill in the booking request here**, which opens a short form
   with the WhatsApp form's questions plus a mobile number. The customer gets a request number (B-…) on the page.
-- It is recorded as the same booking request and shows in Requests → Booking requests. Nothing is sent to WhatsApp;
-  the team contacts the number. Limits: 3 a day per number, 5 per 15 minutes per address, a hidden spam field.
+- It is recorded as the same booking request, marked «من الموقع · الرقم غير مؤكَّد» in Requests → Booking requests
+  (migration 0022). Nothing is sent to WhatsApp; the team contacts the number.
+- Limits:
+  - 3 a day per number, counted apart from WhatsApp, so a typed number never blocks its owner's WhatsApp booking;
+  - 5 per 15 minutes per address;
+  - a hidden spam field.
 - The WhatsApp booking is unchanged. Backend tests and the customer-page browser test (desktop and phone): PASS.
+- The per-address limit is BLOCKED until `TRUSTED_PROXY_COUNT` is checked on the deployed server. With a wrong value,
+  every visitor counts as one address.
 
 ## 2026-12-13 — Closing message and optional rating after customer service (ADR-0020 amendment)
 
