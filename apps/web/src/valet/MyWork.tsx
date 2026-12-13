@@ -125,7 +125,9 @@ export function MyWork({ work, refresh, serverNow }: { work: ValetWork; refresh:
         <section className="card task-card is-idle" data-testid="task-card" data-step="none">
           <h2>{t("noTask")}</h2>
           <p className="muted">{t("noTaskHint")}</p>
-          <button type="button" className="btn btn-primary btn-big" onClick={() => navigate("/register")}
+          {/* A customer already waiting is the one obvious next action; registering stays available but secondary. */}
+          <button type="button" className={`btn btn-big ${waiting && work.can_take ? "btn-secondary" : "btn-primary"}`}
+            onClick={() => navigate("/register")}
             disabled={work.shift?.availability !== "available"}>
             <Icon name="car" /> {t("registerCar")}
           </button>
