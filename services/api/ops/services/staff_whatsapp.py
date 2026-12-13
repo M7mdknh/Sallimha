@@ -41,7 +41,10 @@ def refuse_staff_number(event, e164: str) -> None:
 
 def alert_valets(req, now) -> int:
     """Queues the alert for a request that has just joined the open list. Call inside the request's transaction.
-    Returns how many valets were alerted. Dropped at send time if the request was taken meanwhile."""
+    Returns how many valets were alerted. Dropped at send time if the request was taken meanwhile. Nothing is queued
+    until VALET_WHATSAPP_ALERTS is on (after the template's approval)."""
+    if not settings.VALET_WHATSAPP_ALERTS:
+        return 0
     ticket = req.ticket
     shifts = (Shift.objects.filter(event_id=req.event_id, ended_at__isnull=True, staff__role=Role.VALET,
                                    staff__enabled=True, availability=Shift.Availability.AVAILABLE,

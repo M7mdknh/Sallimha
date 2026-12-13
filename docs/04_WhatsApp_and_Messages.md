@@ -63,6 +63,8 @@ Arabic is default. Preserve the guest's selected language; English is supported.
 | Duplicate request | طلبك مسجل بالفعل. الحالة الحالية: {status}. | Your request is already recorded. Current status: {status}. |
 | Stale staff action | هذه المهمة لم تعد مسندة إليك. راجع مهمتك الحالية قبل تحريك المركبة. | This task is no longer assigned to you. Check your current task before moving the vehicle. |
 | Ticket cancelled (intake abandoned) | تم إلغاء تذكرة {ticket}. إن كان لديك استفسار فتواصل مع فريق الخدمة. | Ticket {ticket} has been cancelled. Please contact the service team if you have any questions. |
+| Valet: new request alert (ADR-0028; button: Open the app, a link) | طلب سيارة جديد: التذكرة {ticket} في {venue}. افتح التطبيق وخذ الطلب من القائمة إن كنت متاحًا. | New car request: ticket {ticket} at {venue}. Open the app and take it from the list if you are free. |
+| Valet writing during their project (ADR-0028; button: Open the app) | أنت ضمن فريق مشروع مفتوح، لذا تصلك هنا تنبيهات العمل فقط. اعمل من التطبيق. بعد إغلاق المشروع تعود هذه المحادثة لخدمتك كعميل. | You are on the team of an open project, so this chat only brings you work alerts. Work in the app. Once the project closes, this chat serves you as a customer again. |
 | Request withdrawn by supervisor | أُلغي طلب إحضار مركبتك لتذكرة {ticket}، ومركبتك ما زالت مركونة بأمان. يمكنك طلبها مجددًا متى شئت. | Your retrieval request for ticket {ticket} was withdrawn. Your car is still safely parked; you can request it again any time. |
 
 ## Guest receipt and ownership

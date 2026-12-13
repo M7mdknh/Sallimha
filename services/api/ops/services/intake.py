@@ -125,7 +125,11 @@ def set_guest_phone(valet, ticket, raw: str) -> ParsedPhone:
 
 
 def _create_binding(ticket, e164: str, language: str, actor, revision: int, now) -> GuestBinding:
+    """Every customer number bound to a ticket passes here: a valet of this project is not its customer (ADR-0028)."""
+    from ops.services.staff_whatsapp import refuse_staff_number
+
     parsed = parse_phone(e164)
+    refuse_staff_number(ticket.event, parsed.e164)
     return GuestBinding.objects.create(
         ticket=ticket, revision=revision, phone_enc=encrypt_text(parsed.e164),
         phone_hash=keyed_hash(parsed.e164, "phone"), phone_masked=parsed.masked, language=language,
@@ -275,9 +279,6 @@ def register_with_guest(valet, guest_phone: str, entry: VehicleEntry, language: 
     parsed = guest_number(guest_phone, region)
     with transaction.atomic():
         ticket = register_vehicle(valet, now=now, card_number=card_number)
-        from ops.services.staff_whatsapp import refuse_staff_number
-
-        refuse_staff_number(ticket.event, parsed.e164)  # ADR-0028: a valet of this project is not its customer
         twin = possible_duplicate(ticket, entry.key)
         if twin is not None and not confirm_duplicate:
             raise _duplicate(twin, valet)

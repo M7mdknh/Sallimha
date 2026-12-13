@@ -9,7 +9,7 @@ from core.errors import DomainError
 from messaging import hooks, outbox
 from messaging.models import MessageOutbox
 from messaging.transport import build_cloud_request
-from ops.models import RetrievalRequest, Shift
+from ops.models import RetrievalRequest
 from ops.services import dispatch, events, intake, retrieval, shifts
 from tests.factories import make_event, make_staff, open_shift
 from tests.ops.intake_helpers import park
@@ -19,10 +19,20 @@ GUEST = "+966501234567"
 
 
 @pytest.fixture
-def ops(world):
+def ops(world, settings):
+    settings.VALET_WHATSAPP_ALERTS = True  # on after the template's approval
     for v in world.valets:
         open_shift(world.event, v, world.supervisor)
     return world
+
+
+def test_no_alert_is_queued_until_the_setting_is_on(world, settings):
+    settings.VALET_WHATSAPP_ALERTS = False
+    for v in world.valets:
+        open_shift(world.event, v, world.supervisor)
+    ticket = park(world.valets[0], world.event, GUEST)
+    retrieval.request_retrieval(ticket.bindings.get(), ticket)
+    assert not _alerts().exists()
 
 
 def _alerts(ticket=None):
@@ -119,11 +129,22 @@ def test_a_valets_number_cannot_be_a_customer_of_their_project(ops):
         retrieval.correct_guest_phone(ops.supervisor, ticket, ops.valets[2].phone_e164, "typo")
 
 
-def test_a_valet_of_another_project_can_still_be_a_customer_here(ops):
-    elsewhere = make_event(name="Another place")
-    stranger_valet = make_staff(elsewhere.org, name="Valet elsewhere")
+def test_a_valet_of_another_project_can_still_be_a_customer_here_and_request_their_car(ops):
+    """Their own car, registered here while they work another open project: its ticket keeps working."""
+    from ops.models import EventAssignment
+    from tests.wa import button, last, tap
+
+    elsewhere = make_event(venue=ops.event.venue, name="Another project here")
+    their_valet = make_staff(ops.org, name="Valet with a car here")
+    EventAssignment.objects.create(event=elsewhere, staff=their_valet)  # on duty elsewhere
     entry = intake.vehicle_entry("SAUDI", letters="ابح", digits="1234", description="سيارة")
-    ticket = intake.register_with_guest(ops.valets[1], stranger_valet.phone_e164, entry)
-    assert ticket.bindings.exists()
-    assert Shift.objects.filter(staff=ops.valets[1], ended_at__isnull=True).exists()
-    assert RetrievalRequest.objects.count() == 0
+    ticket = intake.register_with_guest(ops.valets[1], their_valet.phone_e164, entry)
+    binding = ticket.bindings.get()
+    intake.except_intake_requirement(ops.supervisor, ticket, "photos", "test")
+    intake.start_parking(ops.valets[1], ticket)
+    intake.record_location(ops.valets[1], ticket, "A", "1")
+    intake.complete_parking(ops.valets[1], ticket, ticket.display_number)
+    tap(their_valet.phone_e164, button(last(binding=binding, kind="guest.ticket"), "request_car"))
+    assert RetrievalRequest.objects.get(ticket=ticket).state == "QUEUED"
+    say(their_valet.phone_e164, "مرحبًا")
+    assert not MessageOutbox.objects.filter(kind="valet.on_duty", staff=their_valet).exists()

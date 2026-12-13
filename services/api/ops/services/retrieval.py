@@ -166,7 +166,7 @@ def _reissue(actor, ticket, parsed, language, reason: str, now, *, by_valet: boo
             raise DomainError("ticket_closed")
         from ops.services.staff_whatsapp import refuse_staff_number
 
-        refuse_staff_number(ticket.event, parsed.e164)  # ADR-0028
+        refuse_staff_number(ticket.event, parsed.e164)  # ADR-0028: checked before the old number is revoked
         old = ticket.bindings.select_for_update(no_key=True).filter(revoked_at__isnull=True).first()
         revision = (ticket.bindings.order_by("-revision").values_list("revision", flat=True).first() or 0) + 1
         if old is not None:

@@ -7,7 +7,9 @@ Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT 
   alert with an **Open the app** link. They still take requests in the app.
 - During an open project, a valet who writes to our WhatsApp gets a staff reply instead of the customer menu, and
   their number can't be a customer's at their project.
-- Owner action: create the `valet_request_alert` Utility template. BLOCKED until observed on real phones.
+- A valet whose own car we hold elsewhere keeps their ticket working.
+- Alerts stay off until `VALET_WHATSAPP_ALERTS=true`. Owner action: create the `valet_request_alert` Utility
+  template, and set the variable after approval. BLOCKED until observed on real phones.
 
 ## 2026-12-13 — Free place search on the map (ADR-0027)
 - **Suggestions while typing:** from Photon (free, OpenStreetMap data), inside Saudi Arabia, near the map's view.

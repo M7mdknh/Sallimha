@@ -11,7 +11,9 @@ def route(inb: Inbound) -> None:
         from ops.services.staff_whatsapp import on_duty_valet, reply_on_duty
 
         valet_on_duty = on_duty_valet(inb.from_phone)
-        if valet_on_duty is not None:  # ADR-0028: a customer only while none of their projects is open
+        # ADR-0028: a customer only while none of their projects is open, except a car of theirs we already hold
+        # (registered at another project): its ticket keeps working, Request my car included.
+        if valet_on_duty is not None and not _holds_a_ticket(inb):
             return reply_on_duty(valet_on_duty, inb)
         return guest.handle(inb)  # ADR-0011: WhatsApp is the customers' channel; staff work in the app
     staff = valet.find_staff(inb)
@@ -19,3 +21,9 @@ def route(inb: Inbound) -> None:
         valet.handle(staff, inb)
     else:
         guest.handle(inb)
+
+
+def _holds_a_ticket(inb: Inbound) -> bool:
+    from ops.services import guest_identity
+
+    return any(guest_identity.authorize(b, inb) for b in guest_identity.bindings_for_sender(inb))

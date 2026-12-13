@@ -345,6 +345,9 @@ if WHATSAPP_BOOKING_FLOW_ID and not WHATSAPP_BOOKING_FLOW_ID.isdigit():
 # The site's public address: the valets' WhatsApp alerts link to its /work page (ADR-0028). Must match the URL in the
 # approved `valet_request_alert` template's button.
 PUBLIC_APP_URL = os.environ.get("PUBLIC_APP_URL", "https://www.sallimhom.app").strip()
+# ADR-0028: the valets' new-request alerts start only when this is on, after Meta has approved the
+# valet_request_alert template (before that, each alert outside a valet's 24-hour window would fail at Meta).
+VALET_WHATSAPP_ALERTS = os.environ.get("VALET_WHATSAPP_ALERTS", "").strip().lower() in {"1", "true", "on", "yes"}
 STAFF_CHANNEL = _env("STAFF_CHANNEL", "app")
 if STAFF_CHANNEL not in {"app", "whatsapp"}:
     raise ImproperlyConfigured("STAFF_CHANNEL must be app or whatsapp")
