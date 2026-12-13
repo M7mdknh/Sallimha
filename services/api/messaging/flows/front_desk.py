@@ -42,6 +42,8 @@ TIME_SLOT = re.compile(r"^([01]\d|2[0-3]):(00|30)$")  # the form's 30-minute slo
 TYPE_LABELS = {"wedding": "type_wedding", "conference": "type_conference", "party": "type_party",
                "hospitality": "type_hospitality", "other": "type_other"}
 CAR_LABELS = {"lt50": "cars_lt50", "50_150": "cars_50_150", "150_300": "cars_150_300", "300": "cars_300"}
+RATING_FORM_PREFIX = "sallimhum-rating-"  # + the conversation's id: the rating form's flow_token (not a secret)
+RATING_BUTTONS = (("EXCELLENT", "rate_excellent"), ("OKAY", "rate_okay"), ("POOR", "rate_poor"))
 MIN_DETAILS = 15  # characters: shorter, with no label answered, is not a booking (a greeting, "ok")
 
 
@@ -189,6 +191,8 @@ def handle_flow(inb: Inbound) -> None:
     conv = _arrive(inb)
     if conv is None:
         return None
+    if (inb.flow_data or {}).get("form") == "rating":  # the rating form, whatever the customer is doing now
+        return _rated(inb, conv)
     if conv.step not in (*FORM_BOOKING, *IDLE_STEPS):
         return _prompt(inb, conv)
     answers, complete = clean_form(inb.flow_data or {}, today=_today())
@@ -207,10 +211,19 @@ def handle_button(inb: Inbound) -> None:
     _, action, *rest = (inb.button_payload or "").split(":", 2) + [""]
     value = rest[0]
     step = conv.step
-    if action == "end":  # the customer ends their customer-service conversation
-        frontdesk.end_thread_by_customer(inb.from_phone)
+    if action == "end":  # the customer ends their customer-service conversation: thanks, Rate and Start over
+        thread = frontdesk.end_thread_by_customer(inb.from_phone)
         _reset(conv)
-        return _done(inb, conv, "frontdesk.support_ended")
+        if thread is None:
+            return _done(inb, conv, "frontdesk.support_ended")
+        return _send(inb, conv, "frontdesk.support_ended", buttons=frontdesk.closing_buttons(thread))
+    if action == "rate":  # Rate our service, after a conversation ended
+        return _offer_rating(inb, conv, value)
+    if action == "stars":  # a rating button (no form): desk:stars:<conversation>:<rating>
+        thread_id, _, rating = value.partition(":")
+        frontdesk.record_rating(inb.from_phone, thread_id, rating)
+        _reset(conv)
+        return _done(inb, conv, "frontdesk.rate_thanks")
     if action == "restart":  # Start over, after a finished request: the language question again
         return _start(inb, conv)
     if action == "lang" and value in ("ar", "en"):
@@ -423,6 +436,37 @@ def _understood(d: dict, lang: str) -> str:
     return "\n".join(f"{label}: {value}" for label, value in lines)
 
 
+def _offer_rating(inb: Inbound, conv: Conversation, thread_id: str) -> None:
+    """The rating form (infra/whatsapp/rating-flow.json) when WHATSAPP_RATING_FLOW_ID is set, else three buttons. The
+    conversation's id travels in the form's token or the buttons, so the rating lands on the right conversation even
+    if the customer does something else first. Rated already, or not theirs: just thanks."""
+    from ops.services import frontdesk
+
+    if frontdesk.rateable_thread(inb.from_phone, thread_id) is None:
+        return _done(inb, conv, "frontdesk.rate_thanks")
+    _save(conv, conv.step, rate_thread=thread_id)  # in case the form's answer comes back without its token
+    if settings.WHATSAPP_RATING_FLOW_ID:
+        return _send(inb, conv, "frontdesk.rate_form", ui={
+            "kind": "flow", "flow_id": settings.WHATSAPP_RATING_FLOW_ID, "token": f"{RATING_FORM_PREFIX}{thread_id}",
+            "cta_key": "rate_cta", "screen": "RATING"})
+    return _send(inb, conv, "frontdesk.rate_choose", buttons=[
+        (f"desk:stars:{thread_id}:{value}", key) for value, key in RATING_BUTTONS])
+
+
+def _rated(inb: Inbound, conv: Conversation) -> None:
+    from ops.services import frontdesk
+
+    answers = inb.flow_data or {}
+    token = str(answers.get("flow_token") or "")
+    thread_id = token.removeprefix(RATING_FORM_PREFIX) if token.startswith(RATING_FORM_PREFIX) \
+        else conv.data.get("rate_thread", "")
+    frontdesk.record_rating(inb.from_phone, thread_id, str(answers.get("rating") or ""),
+                            str(answers.get("notes") or ""))
+    _reset(conv)
+    conv.data.pop("rate_thread", None)
+    return _done(inb, conv, "frontdesk.rate_thanks")
+
+
 def _pin_booking(inb: Inbound, conv: Conversation) -> None:
     from ops.services import frontdesk
 
@@ -444,9 +488,10 @@ def _finish_car_help(inb: Inbound, conv: Conversation, plate: str) -> None:
 
 
 def _reset(conv: Conversation) -> None:
-    """Back to idle; only the language, the reply counter and the last-message time are kept."""
+    """Back to idle; only the language, the reply counter and the last-message time are kept (and a rating not sent
+    yet, so the rating form still lands if the customer started something else first)."""
     conv.step = "idle"
-    conv.data = {k: v for k, v in conv.data.items() if k in ("lang", "_n", "_at")}
+    conv.data = {k: v for k, v in conv.data.items() if k in ("lang", "_n", "_at", "rate_thread")}
     conv.save(update_fields=["step", "data", "updated_at"])
 
 

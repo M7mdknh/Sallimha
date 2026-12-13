@@ -119,8 +119,22 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": 'Your message has reached us. Our team will reply soon.',
     },
     "frontdesk.support_ended": {
-        "ar": 'تم إنهاء المحادثة، شكرًا لتواصلك معنا.',
-        "en": 'The conversation has ended, thank you for contacting us.',
+        "ar": 'شكرًا لتواصلك معنا، تم إنهاء المحادثة. يسعدنا أن تقيّم خدمتنا إن رغبت، أو ابدأ من جديد متى احتجت.',
+        "en": 'Thank you for contacting us, the conversation has ended. You are welcome to rate our service, or '
+              'start over whenever you need us.',
+    },
+    # The optional rating after a conversation ends (2026-12-13): a short form, or three buttons without the form.
+    "frontdesk.rate_form": {
+        "ar": 'قيّم خدمتنا في أقل من دقيقة، والملاحظات اختيارية.',
+        "en": 'Rate our service in under a minute. Notes are optional.',
+    },
+    "frontdesk.rate_choose": {
+        "ar": 'كيف كانت خدمتنا؟',
+        "en": 'How was our service?',
+    },
+    "frontdesk.rate_thanks": {
+        "ar": 'شكرًا على تقييمك، يصل إلى فريقنا ويساعدنا على التحسن.',
+        "en": 'Thank you for your rating. It reaches our team and helps us improve.',
     },
     "frontdesk.choose": {
         "ar": 'اختر من الخيارات أعلاه، أو اكتب «القائمة» للبدء من جديد.',
@@ -449,6 +463,8 @@ BUTTONS: dict[str, dict[str, str]] = {
     "start_over": {"ar": "ابدأ من جديد", "en": "Start over"},
     "back": {"ar": "رجوع", "en": "Back"},
     "end_chat": {"ar": "إنهاء المحادثة", "en": "End chat"},
+    "rate_service": {"ar": "قيّم الخدمة", "en": "Rate our service"},
+    "rate_cta": {"ar": "فتح التقييم", "en": "Open rating"},
     "flow_cta": {"ar": "تعبئة الحجز", "en": "Fill in booking"},
     "location_cta": {"ar": "إرسال الموقع", "en": "Send location"},
     "type_wedding": {"ar": "زواج", "en": "Wedding"},

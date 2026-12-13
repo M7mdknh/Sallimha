@@ -257,9 +257,110 @@ def test_the_customer_can_end_the_conversation_and_start_over(db, world):
     tap(STRANGER, "desk:end")
     thread = SupportThread.objects.get()
     assert thread.status == "CLOSED" and thread.closed_by is None
-    assert _last().template == "frontdesk.support_ended" and _payloads(_last()) == ["desk:restart"]
+    assert _last().template == "frontdesk.support_ended"
+    assert _payloads(_last()) == [f"desk:rate:{thread.id}", "desk:restart"]  # thanks, then Rate or Start over
     tap(STRANGER, "desk:restart")
     assert _last().template == "frontdesk.welcome"
+
+
+def _closed_by_the_team(world):
+    from ops.services import frontdesk
+
+    _arabic()
+    tap(STRANGER, "desk:menu:support")
+    say(STRANGER, "Where do I park?")
+    thread = SupportThread.objects.get()
+    frontdesk.close_thread(world.admin, thread)
+    return thread
+
+
+def test_when_the_team_closes_the_conversation_the_customer_is_thanked_with_rate_and_start_over(db, world):
+    thread = _closed_by_the_team(world)
+    ended = _last()
+    assert ended.template == "frontdesk.support_ended" and ended.language == "ar"
+    assert _payloads(ended) == [f"desk:rate:{thread.id}", "desk:restart"]
+    from ops.services import frontdesk
+
+    frontdesk.close_thread(world.admin, thread)  # closing again sends nothing more
+    assert _out().filter(template="frontdesk.support_ended").count() == 1
+
+
+def test_no_closing_message_outside_the_24_hour_window(db, world):
+    from datetime import timedelta as td
+
+    from django.utils import timezone
+
+    from ops.services import frontdesk
+
+    _arabic()
+    tap(STRANGER, "desk:menu:support")
+    thread = SupportThread.objects.get()
+    SupportThread.objects.filter(pk=thread.pk).update(last_inbound_at=timezone.now() - td(hours=25))
+    thread.refresh_from_db()
+    frontdesk.close_thread(world.admin, thread)
+    assert not _out().filter(template="frontdesk.support_ended").exists()
+
+
+def test_rating_without_the_form_is_three_buttons_and_lands_once(db, world, settings):
+    settings.WHATSAPP_RATING_FLOW_ID = ""
+    thread = _closed_by_the_team(world)
+    tap(STRANGER, f"desk:rate:{thread.id}")
+    choose = _last()
+    assert choose.template == "frontdesk.rate_choose"
+    assert _payloads(choose) == [f"desk:stars:{thread.id}:{r}" for r in ("EXCELLENT", "OKAY", "POOR")]
+    tap(STRANGER, f"desk:stars:{thread.id}:POOR")
+    thread.refresh_from_db()
+    assert (thread.rating, thread.rating_note) == ("POOR", "")
+    assert _last().template == "frontdesk.rate_thanks" and _payloads(_last()) == ["desk:restart"]
+    tap(STRANGER, f"desk:stars:{thread.id}:EXCELLENT")  # an old button again: the first rating stays
+    thread.refresh_from_db()
+    assert thread.rating == "POOR"
+
+
+def test_rating_with_the_form_records_the_rating_and_the_note(db, world, settings):
+    settings.WHATSAPP_RATING_FLOW_ID = "9876543210"
+    thread = _closed_by_the_team(world)
+    tap(STRANGER, f"desk:rate:{thread.id}")
+    form = _last()
+    assert form.template == "frontdesk.rate_form" and form.buttons == []
+    ui = form.params["__ui"]
+    assert (ui["kind"], ui["flow_id"], ui["screen"], ui["token"]) == (
+        "flow", "9876543210", "RATING", f"sallimhum-rating-{thread.id}")
+    say(STRANGER, "مرحبًا")  # the customer starts something else first: the form still lands on its conversation
+    submit_form(STRANGER, {"form": "rating", "rating": "EXCELLENT", "notes": "  Quick reply  ",
+                           "flow_token": f"sallimhum-rating-{thread.id}"})
+    thread.refresh_from_db()
+    assert (thread.rating, thread.rating_note) == ("EXCELLENT", "Quick reply")
+    assert _last().template == "frontdesk.rate_thanks"
+    assert not BookingRequest.objects.exists()  # never mistaken for the booking form
+
+
+def test_another_number_cannot_rate_someone_elses_conversation(db, world):
+    thread = _closed_by_the_team(world)
+    other = "+966551119999"
+    say(other, "مرحبًا")
+    tap(other, f"desk:stars:{thread.id}:POOR")
+    submit_form(other, {"form": "rating", "rating": "POOR", "notes": "x",
+                        "flow_token": f"sallimhum-rating-{thread.id}"})
+    thread.refresh_from_db()
+    assert thread.rating == ""
+
+
+def test_the_rating_form_json_sends_what_the_front_desk_reads():
+    import json
+    from pathlib import Path
+
+    from django.conf import settings as dj
+
+    flow = json.loads((Path(dj.BASE_DIR).parents[1] / "infra/whatsapp/rating-flow.json").read_text())
+    (screen,) = flow["screens"]
+    assert screen["id"] == "RATING" and screen["terminal"] is True
+    children = screen["layout"]["children"]
+    rating = next(c for c in children if c.get("name") == "rating")
+    assert [o["id"] for o in rating["data-source"]] == ["EXCELLENT", "OKAY", "POOR"] and rating["required"] is True
+    assert next(c for c in children if c.get("name") == "notes")["required"] is False
+    footer = children[-1]["on-click-action"]
+    assert footer["name"] == "complete" and footer["payload"]["form"] == "rating"
 
 
 def test_a_location_shared_in_a_conversation_reaches_the_team_as_a_maps_link(db, world):

@@ -340,6 +340,11 @@ WHATSAPP_VERIFY_TOKEN = os.environ.get("WHATSAPP_VERIFY_TOKEN", "")
 WHATSAPP_BOOKING_FLOW_ID = os.environ.get("WHATSAPP_BOOKING_FLOW_ID", "").strip()
 if WHATSAPP_BOOKING_FLOW_ID and not WHATSAPP_BOOKING_FLOW_ID.isdigit():
     raise ImproperlyConfigured("WHATSAPP_BOOKING_FLOW_ID must be the numeric Flow ID shown in WhatsApp Manager")
+# The optional rating form after a customer-service conversation ends (infra/whatsapp/rating-flow.json). Without it the
+# customer rates with three buttons and no note.
+WHATSAPP_RATING_FLOW_ID = os.environ.get("WHATSAPP_RATING_FLOW_ID", "").strip()
+if WHATSAPP_RATING_FLOW_ID and not WHATSAPP_RATING_FLOW_ID.isdigit():
+    raise ImproperlyConfigured("WHATSAPP_RATING_FLOW_ID must be the numeric Flow ID shown in WhatsApp Manager")
 # Staff work in the web app; customers use WhatsApp (ADR-0011). "whatsapp" keeps the retired valet conversation for
 # its tests only (decision V1): never in staging or production.
 # The site's public address: the valets' WhatsApp alerts link to its /work page (ADR-0028). Must match the URL in the

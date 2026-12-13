@@ -1,0 +1,59 @@
+{
+  "version": "7.3",
+  "screens": [
+    {
+      "id": "RATING",
+      "title": "التقييم / Rating",
+      "terminal": true,
+      "success": true,
+      "data": {},
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextBody",
+            "text": "كيف كانت خدمتنا؟ / How was our service?"
+          },
+          {
+            "type": "RadioButtonsGroup",
+            "name": "rating",
+            "label": "تقييمك / Your rating",
+            "required": true,
+            "data-source": [
+              {
+                "id": "EXCELLENT",
+                "title": "ممتازة / Excellent"
+              },
+              {
+                "id": "OKAY",
+                "title": "عادية / Okay"
+              },
+              {
+                "id": "POOR",
+                "title": "سيئة / Poor"
+              }
+            ]
+          },
+          {
+            "type": "TextArea",
+            "name": "notes",
+            "label": "ملاحظات (اختياري) / Notes (optional)",
+            "required": false
+          },
+          {
+            "type": "Footer",
+            "label": "إرسال / Send",
+            "on-click-action": {
+              "name": "complete",
+              "payload": {
+                "form": "rating",
+                "rating": "${form.rating}",
+                "notes": "${form.notes}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

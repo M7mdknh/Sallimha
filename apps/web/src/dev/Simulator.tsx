@@ -127,7 +127,7 @@ export default function Simulator({ me }: { me: Me }) {
                     {m.buttons.map(([payload, title]) => (
                       <button key={payload} type="button" className="btn btn-secondary"
                         onClick={() => send(payload === "__location__" ? { phone, location: true }
-                          : payload === "__flow__" ? { phone, sample_form: true }
+                          : payload.startsWith("__flow__") ? { phone, sample_form: true, form_token: payload.slice("__flow__:".length) }
                           : { phone, button_payload: payload, button_title: title, context_id: m.provider_message_id || undefined })}>
                         {title}
                       </button>

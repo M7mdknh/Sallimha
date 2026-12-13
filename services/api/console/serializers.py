@@ -427,6 +427,8 @@ class SimSendRequest(serializers.Serializer):
     photo = serializers.BooleanField(required=False)
     location = serializers.BooleanField(required=False, help_text="Share a synthetic location pin")
     sample_form = serializers.BooleanField(required=False, help_text="Submit the booking form with synthetic answers")
+    form_token = serializers.CharField(required=False, allow_blank=True, max_length=80,
+                                       help_text="The form's flow_token: the rating form gets a synthetic rating")
 
 
 class SimSendResponse(serializers.Serializer):
@@ -1357,6 +1359,9 @@ class ConversationRow(serializers.Serializer):
     last_text = serializers.CharField(allow_blank=True)
     last_at = serializers.DateTimeField(allow_null=True)
     created_at = serializers.DateTimeField()
+    rating = serializers.ChoiceField(choices=["EXCELLENT", "OKAY", "POOR"], allow_null=True,
+                                     help_text="The customer's optional rating after the conversation ended")
+    rating_note = serializers.CharField(allow_blank=True)
 
 
 class ConversationMessage(serializers.Serializer):

@@ -59,6 +59,16 @@ test("a new customer asks for customer service on WhatsApp and the team answers 
   await page.locator(".row", { hasText: phone.slice(-3) }).first().getByRole("button", { name: "فتح" }).click();
   await page.getByTestId("conversation").getByRole("button", { name: "إنهاء المحادثة" }).click();
   await expect(page.getByTestId("conversation")).toContainText("منتهية");
+
+  // The customer is thanked, with Rate and Start over; the rating shows on the conversation.
+  await openNewCustomer(page, phone);
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("شكرًا لتواصلك معنا", { timeout: 30_000 });
+  await customerTaps(page, "قيّم الخدمة");
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("كيف كانت خدمتنا", { timeout: 30_000 });
+  await customerTaps(page, "ممتازة");
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("شكرًا على تقييمك", { timeout: 30_000 });
+  await page.goto("/requests");
+  await expect(page.locator(".row", { hasText: phone.slice(-3) }).first()).toContainText("تقييم العميل: ممتازة");
 });
 
 test("a booking request filled in on the WhatsApp form, with its location, is turned into a project", async ({ page }, info) => {

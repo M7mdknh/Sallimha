@@ -97,7 +97,11 @@ def send(request):
         media_id = f"SIMMEDIA.{uuid.uuid4().hex}"
         SimulatedMedia.objects.create(media_id=media_id, content=_SYNTHETIC_JPEG, content_type="image/jpeg")
     location = SIM_PIN if data.get("location") else None
-    form = sample_booking_form() if data.get("sample_form") else None
+    token = data.get("form_token") or ""
+    form = None
+    if data.get("sample_form"):
+        form = {"form": "rating", "rating": "EXCELLENT", "notes": "Synthetic note", "flow_token": token} \
+            if token.startswith("sallimhum-rating-") else sample_booking_form()
     payload = build_message_payload(from_phone=phone, text=data.get("text"), button_payload=data.get("button_payload"),
                                     image_id=media_id, context_id=data.get("context_id"), location=location,
                                     flow_response=form)

@@ -2499,6 +2499,15 @@ export interface components {
             last_at: string | null;
             /** Format: date-time */
             created_at: string;
+            /**
+             * @description The customer's optional rating after the conversation ended
+             *
+             *     * `EXCELLENT` - EXCELLENT
+             *     * `OKAY` - OKAY
+             *     * `POOR` - POOR
+             */
+            rating: (components["schemas"]["RatingEnum"] | components["schemas"]["NullEnum"]) | null;
+            rating_note: string;
             messages: components["schemas"]["ConversationMessage"][];
         };
         ConversationMessage: {
@@ -2528,6 +2537,15 @@ export interface components {
             last_at: string | null;
             /** Format: date-time */
             created_at: string;
+            /**
+             * @description The customer's optional rating after the conversation ended
+             *
+             *     * `EXCELLENT` - EXCELLENT
+             *     * `OKAY` - OKAY
+             *     * `POOR` - POOR
+             */
+            rating: (components["schemas"]["RatingEnum"] | components["schemas"]["NullEnum"]) | null;
+            rating_note: string;
         };
         ConvertBookingRequestRequest: {
             name: string;
@@ -3286,6 +3304,13 @@ export interface components {
             custodian: string;
             plan: string;
         };
+        /**
+         * @description * `EXCELLENT` - EXCELLENT
+         *     * `OKAY` - OKAY
+         *     * `POOR` - POOR
+         * @enum {string}
+         */
+        RatingEnum: "EXCELLENT" | "OKAY" | "POOR";
         ReasonRequestRequest: {
             reason: string;
         };
@@ -3531,6 +3556,8 @@ export interface components {
             location?: boolean;
             /** @description Submit the booking form with synthetic answers */
             sample_form?: boolean;
+            /** @description The form's flow_token: the rating form gets a synthetic rating */
+            form_token?: string;
         };
         SimSendResponse: {
             ok: boolean;

@@ -97,6 +97,11 @@ class SupportThread(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     closed_at = models.DateTimeField(null=True, blank=True)
     closed_by = models.ForeignKey("ops.Staff", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    # The customer's optional rating after the conversation ends (2026-12-13): once per conversation.
+    rating = models.CharField(max_length=10, blank=True, default="",
+                              choices=[("EXCELLENT", "Excellent"), ("OKAY", "Okay"), ("POOR", "Poor")])
+    rating_note = models.TextField(max_length=1000, blank=True, default="")
+    rated_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["phone_hash"], condition=models.Q(status="OPEN"),
