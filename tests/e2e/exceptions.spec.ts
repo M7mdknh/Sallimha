@@ -122,7 +122,7 @@ test("an incident is resolved only by an admin; the report and its ticket export
   }, "incident");
 
   await admin.goto(`/events/${eventId}/report`);
-  await expect(admin.getByRole("heading", { level: 1, name: "تقرير المناسبة" })).toBeVisible();
+  await expect(admin.getByRole("heading", { level: 1, name: "تقرير المشروع" })).toBeVisible();
   const exportLink = admin.getByRole("link", { name: "تصدير التذاكر (CSV)" });
   const csv = await admin.request.get((await exportLink.getAttribute("href"))!);
   expect(csv.status()).toBe(200);
