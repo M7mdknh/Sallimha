@@ -275,6 +275,9 @@ def register_with_guest(valet, guest_phone: str, entry: VehicleEntry, language: 
     parsed = guest_number(guest_phone, region)
     with transaction.atomic():
         ticket = register_vehicle(valet, now=now, card_number=card_number)
+        from ops.services.staff_whatsapp import refuse_staff_number
+
+        refuse_staff_number(ticket.event, parsed.e164)  # ADR-0028: a valet of this project is not its customer
         twin = possible_duplicate(ticket, entry.key)
         if twin is not None and not confirm_duplicate:
             raise _duplicate(twin, valet)
@@ -451,8 +454,14 @@ def complete_parking(valet, ticket, hook_number: int, key_station=None, now=None
             task.completed_at = now
             task.save(update_fields=["status", "completed_at"])
             shifts.on_task_released(valet, now)
-            RetrievalRequest.objects.filter(ticket=ticket, state=RetrievalRequest.State.WAITING_FOR_PARKING).update(
+            waiting = list(RetrievalRequest.objects.filter(ticket=ticket,
+                                                           state=RetrievalRequest.State.WAITING_FOR_PARKING))
+            RetrievalRequest.objects.filter(pk__in=[r.pk for r in waiting]).update(
                 state=RetrievalRequest.State.QUEUED, eligible_at=now)
+            from ops.services.staff_whatsapp import alert_valets
+
+            for req in waiting:  # the early request joins the open list now: the valets on shift are told (ADR-0028)
+                alert_valets(req, now)
             binding = ticket.bindings.filter(revoked_at__isnull=True).first()
             if binding is not None:
                 send_parked(ticket, binding, now)

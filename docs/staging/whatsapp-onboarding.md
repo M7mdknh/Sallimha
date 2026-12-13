@@ -34,10 +34,10 @@ Limits that apply while testing: a new, unverified portfolio may start **250** b
 | B5 | Quality rating and messaging-limit monitoring (Meta Business Manager) | Add to the on-call checklist |
 | B6 | Privacy policy URL and business profile (Arabic/English), opt-in recorded at intake (already implemented) | Messaging policy |
 
-## C. Template inventory (customers only; sent when the customer has not written in the last 24 hours)
+## C. Template inventory (sent when the recipient has not written in the last 24 hours)
 The app sends a free-form message when the 24-hour window is open and otherwise the approved template of the same
 name (dots become underscores: `guest.ticket` → `guest_ticket`). Each needs Arabic **and** English versions. Staff
-work in the web app (ADR-0011), so no staff templates are needed. A customer's free-text message is answered with
+work in the web app (ADR-0011); their one template is the new-request alert (ADR-0028). A customer's free-text message is answered with
 `guest.help_received` inside the 24-hour window that their message opened (no template needed).
 
 | Template | Recipient | Variables | Buttons |
@@ -51,6 +51,7 @@ work in the web app (ADR-0011), so no staff templates are needed. A customer's f
 | `guest_delivered` | Guest | — | Excellent / Okay / Poor |
 | `guest_withdrawn` | Guest | ticket | — |
 | `guest_cancelled` | Guest | ticket | — |
+| `valet_request_alert` | Valets on shift in that project, not on a break (ADR-0028). Category **Utility**. Body: «طلب سيارة جديد: التذكرة {{1}} في {{2}}. افتح التطبيق وخذ الطلب من القائمة إن كنت متاحًا.» | ticket, venue | **Visit website** button, static URL `https://www.sallimhom.app/work`, text «افتح التطبيق» / "Open the app" (must match `PUBLIC_APP_URL`) |
 
 Staging checks for templates: variable order or names must match what the app sends (the request builder sends
 body parameters in the order listed, which is the order the variables appear in the copy); a button tap on a template must open the 24-hour window (docs/11 item 5).

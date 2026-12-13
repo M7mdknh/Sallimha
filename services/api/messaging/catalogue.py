@@ -301,6 +301,17 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ar": "تم الركن — تذكرة {ticket}، {location}، المفتاح {hook}. شكرًا.",
         "en": "Parked — ticket {ticket}, {location}, key {hook}. Thank you.",
     },
+    # ADR-0028: notices to valets; the work itself is in the app.
+    "valet.request_alert": {
+        "ar": "طلب سيارة جديد: التذكرة {ticket} في {venue}. افتح التطبيق وخذ الطلب من القائمة إن كنت متاحًا.",
+        "en": "New car request: ticket {ticket} at {venue}. Open the app and take it from the list if you are free.",
+    },
+    "valet.on_duty": {
+        "ar": "أنت ضمن فريق مشروع مفتوح، لذا تصلك هنا تنبيهات العمل فقط. اعمل من التطبيق. بعد إغلاق المشروع تعود هذه "
+              "المحادثة لخدمتك كعميل.",
+        "en": "You are on the team of an open project, so this chat only brings you work alerts. Work in the app. "
+              "Once the project closes, this chat serves you as a customer again.",
+    },
     "valet.offer": {
         "ar": "مهمة إحضار — تذكرة {ticket}. {vehicle}. الموقع {location}، المفتاح {hook}. ينتهي العرض {expires}.",
         "en": "Retrieval task — ticket {ticket}. {vehicle}. Location {location}, key {hook}. Offer expires {expires}.",
@@ -400,6 +411,7 @@ MESSAGES: dict[str, dict[str, str]] = {
 # does not keep key order, so the Cloud request is built from this list, never from the stored order (B05-03).
 TEMPLATE_PARAMS: dict[str, tuple[str, ...]] = {
     "guest.ticket": ("ticket", "venue"),
+    "valet.request_alert": ("ticket", "venue"),
     "guest.parked": ("ticket",),
     "guest.parked_photo": ("ticket",),
     "guest.car_ready": ("pickup_point", "ticket"),
@@ -437,6 +449,7 @@ BUTTONS: dict[str, dict[str, str]] = {
     "place_choice": {"ar": "{place}", "en": "{place}"},
     "place_other": {"ar": "مكان آخر", "en": "Another place"},
     "request_car": {"ar": "اطلب سيارتي", "en": "Request my car"},
+    "open_app": {"ar": "افتح التطبيق", "en": "Open the app"},
     "rate_excellent": {"ar": "ممتازة", "en": "Excellent"},
     "rate_okay": {"ar": "عادية", "en": "Okay"},
     "rate_poor": {"ar": "سيئة", "en": "Poor"},

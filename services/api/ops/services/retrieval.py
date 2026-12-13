@@ -64,6 +64,10 @@ def request_retrieval(binding, ticket, *, via: str = "guest_whatsapp", actor=Non
                     assisted_by=actor)
         except IntegrityError:
             return open_request(ticket), False
+        if state == RetrievalRequest.State.QUEUED:
+            from ops.services.staff_whatsapp import alert_valets
+
+            alert_valets(req, now)  # ADR-0028: a WhatsApp notice to the valets on shift; taking it stays in the app
         if binding is not None:
             template = "guest.queued" if state == RetrievalRequest.State.QUEUED else "guest.early_request"
             outbox.enqueue(template, binding=binding, ticket=ticket, template=template,
@@ -160,6 +164,9 @@ def _reissue(actor, ticket, parsed, language, reason: str, now, *, by_valet: boo
         if ticket.state not in (Ticket.State.RECEIVED, Ticket.State.PARKED, Ticket.State.RETRIEVING,
                                 Ticket.State.READY):
             raise DomainError("ticket_closed")
+        from ops.services.staff_whatsapp import refuse_staff_number
+
+        refuse_staff_number(ticket.event, parsed.e164)  # ADR-0028
         old = ticket.bindings.select_for_update(no_key=True).filter(revoked_at__isnull=True).first()
         revision = (ticket.bindings.order_by("-revision").values_list("revision", flat=True).first() or 0) + 1
         if old is not None:

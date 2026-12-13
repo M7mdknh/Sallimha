@@ -342,6 +342,9 @@ if WHATSAPP_BOOKING_FLOW_ID and not WHATSAPP_BOOKING_FLOW_ID.isdigit():
     raise ImproperlyConfigured("WHATSAPP_BOOKING_FLOW_ID must be the numeric Flow ID shown in WhatsApp Manager")
 # Staff work in the web app; customers use WhatsApp (ADR-0011). "whatsapp" keeps the retired valet conversation for
 # its tests only (decision V1): never in staging or production.
+# The site's public address: the valets' WhatsApp alerts link to its /work page (ADR-0028). Must match the URL in the
+# approved `valet_request_alert` template's button.
+PUBLIC_APP_URL = os.environ.get("PUBLIC_APP_URL", "https://www.sallimhom.app").strip()
 STAFF_CHANNEL = _env("STAFF_CHANNEL", "app")
 if STAFF_CHANNEL not in {"app", "whatsapp"}:
     raise ImproperlyConfigured("STAFF_CHANNEL must be app or whatsapp")

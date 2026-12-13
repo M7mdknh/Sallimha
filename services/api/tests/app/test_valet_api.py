@@ -139,7 +139,9 @@ def test_full_journey_in_the_app_without_any_staff_whatsapp_message(ops):
     home = work(app)
     assert home["task"] is None and [r["type"] for r in home["recent"]] == ["RETRIEVAL", "INTAKE"]
 
-    assert not MessageOutbox.objects.filter(staff__isnull=False).exists()  # nothing was ever queued to staff
+    # Nothing of the work was ever queued to staff: only the new-request notice of ADR-0028.
+    assert set(MessageOutbox.objects.filter(staff__isnull=False).values_list("kind", flat=True)) <= {
+        "valet.request_alert"}
     assert not ActionToken.objects.filter(staff__isnull=False).exists()
     assert last(binding=binding, kind="guest.delivered") is not None
 

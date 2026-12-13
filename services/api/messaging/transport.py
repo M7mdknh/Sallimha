@@ -161,6 +161,13 @@ def build_cloud_request(payload: OutboundPayload, template_name: str | None = No
             "name": template_name or payload.template.replace(".", "_"),
             "language": {"code": payload.language}, "components": components}}
     kind = payload.ui.get("kind")
+    if kind == "url":
+        # A link button (ADR-0028), Meta's interactive call-to-action URL message. In a template the link is fixed in
+        # the approved template's URL button, so nothing is sent for it there.
+        return base | {"type": "interactive", "interactive": {
+            "type": "cta_url", "body": {"text": payload.text},
+            "action": {"name": "cta_url", "parameters": {"display_text": payload.ui["cta"][:20],
+                                                         "url": payload.ui["url"]}}}}
     if kind == "location":
         # Meta location request messages (read 2026-12-11): body text and the one "Send location" button.
         return base | {"type": "interactive", "interactive": {

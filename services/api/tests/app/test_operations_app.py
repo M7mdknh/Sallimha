@@ -234,12 +234,12 @@ def test_help_from_an_unknown_number_stores_nothing(ops):
     assert not GuestMessage.objects.exists() and not Alert.objects.filter(kind="guest_help").exists()
 
 
-def test_a_staff_members_own_phone_is_just_a_customer_phone_on_whatsapp(ops):
-    """Staff work in the app; a message from a valet's number gets the customer treatment, never the old flow."""
+def test_a_valet_writing_during_their_project_is_pointed_to_the_app_never_the_old_flow(ops):
+    """Staff work in the app; during their project a valet's message gets the staff reply (ADR-0028), never the old
+    WhatsApp flow and never the customer front desk."""
     say(ops.valets[0].phone_e164, "مركبة جديدة")
     assert not Ticket.objects.exists()
-    assert not MessageOutbox.objects.filter(staff__isnull=False).exists()
-    assert MessageOutbox.objects.get().kind == "frontdesk.welcome"  # the front desk (ADR-0020)
+    assert MessageOutbox.objects.get().kind == "valet.on_duty"
 
 
 def test_customer_request_word_still_requests_the_car(ops):

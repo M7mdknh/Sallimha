@@ -202,6 +202,9 @@ def record_intake(actor, event, *, valet, guest_phone: str, plate: str, descript
         parsed = parse_phone(guest_phone, region)
     except PhoneInvalid as exc:
         raise DomainError(exc.code) from exc
+    from ops.services.staff_whatsapp import refuse_staff_number
+
+    refuse_staff_number(event, parsed.e164)  # ADR-0028
     zone = places.zone_for(event, zone_code)
     if zone is None:
         raise DomainError("zone_invalid")
