@@ -81,11 +81,11 @@
 /* The video in a phone frame (ADR-0021 amendment 2026-12-14): it stands on the plum and reaches into the next section,
    where the ticket stub used to. */
 .lp-video { margin: 0 0 -72px; justify-self: center; display: grid; gap: 12px; justify-items: center; z-index: 1;
-  width: min(78vw, 320px); }
-.lp-device { position: relative; width: 100%; aspect-ratio: 9 / 16; border-radius: 34px; padding: 8px; background: #120D1B;
+  width: min(86vw, 350px); }
+.lp-device { position: relative; width: 100%; aspect-ratio: 9 / 19.5; border-radius: 44px; padding: 9px; background: #120D1B;
   box-shadow: 0 24px 48px -12px rgba(10, 6, 16, .55), 0 2px 6px rgba(10, 6, 16, .3); }
-.lp-device video { position: absolute; inset: 8px; display: block; width: calc(100% - 16px); height: calc(100% - 16px);
-  max-width: none; object-fit: cover; border-radius: 27px; background: var(--sl-plum); }
+.lp-device video { position: absolute; inset: 9px; display: block; width: calc(100% - 18px); height: calc(100% - 18px);
+  max-width: none; object-fit: cover; border-radius: 36px; background: var(--sl-plum); }
 .lp-video-controls { position: absolute; inset-block-end: 18px; inset-inline-end: 18px; display: flex; gap: 8px; }
 .lp-video-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
   background: rgba(37, 27, 53, .82); color: #fff; box-shadow: 0 4px 12px rgba(10, 6, 16, .35); }
@@ -165,7 +165,7 @@
     color: var(--lp-on-plum-soft); font-size: .875rem; max-width: 220px;
   }
   .lp-qr img { width: 96px; height: 96px; border-radius: 10px; background: #fff; padding: 4px; }
-  .lp-video { margin-top: 24px; margin-bottom: -96px; width: 340px; }
+  .lp-video { margin-top: 24px; margin-bottom: -96px; width: 390px; }
   .lp-works { padding-top: 152px; }
   .lp-reg-facts { grid-template-columns: max-content max-content max-content; column-gap: 48px; }
   .lp-reg-facts dd, .lp-reg-facts dt { white-space: nowrap; }
