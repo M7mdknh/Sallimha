@@ -13,9 +13,14 @@ test("a visitor sees the customer page with WhatsApp, the registration and the t
   await expect(book).toHaveAttribute("target", "_blank");
   await expect(page.getByText("+966 50 000 0999").first()).toBeVisible();
 
-  // What guests receive: the product's own messages, with the sample ticket labelled.
-  await expect(page.getByRole("heading", { name: "ما يصل ضيفك على واتساب" })).toBeVisible();
-  await expect(page.getByText(/مثال توضيحي/)).toBeVisible();
+  // The service on video, in the visitor's language: muted, with Pause and Sound offered, and the sample labelled.
+  const video = page.getByTestId("lp-video");
+  await expect(video).toHaveAttribute("src", "/video/sallimhum-ar.mp4");
+  await expect(page.getByText("مثال توضيحي برقم تذكرة تجريبي.")).toBeVisible();
+  const sound = page.getByRole("button", { name: "تشغيل الصوت" });
+  await sound.click();
+  await expect(page.getByRole("button", { name: "كتم الصوت" })).toHaveAttribute("aria-pressed", "true");
+  expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(false);
 
   // The registration and its official verification link (no government emblem).
   await expect(page.getByText("مؤسسة فريق سلمهم لصف السيارات")).toBeVisible();
@@ -27,6 +32,7 @@ test("a visitor sees the customer page with WhatsApp, the registration and the t
   // English, then the team's way in.
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Arrive. We’ll take it from here.");
+  await expect(page.getByTestId("lp-video")).toHaveAttribute("src", "/video/sallimhum-en.mp4");
   await page.getByRole("link", { name: "Team sign-in" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.getByRole("button", { name: "العربية" }).click();

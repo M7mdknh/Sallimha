@@ -6,12 +6,12 @@ import { api, type Schemas } from "../api/client";
 import { setLang, useLang } from "../i18n";
 import { navigate } from "../router";
 import LandingBooking from "./LandingBooking";
+import LandingVideo from "./LandingVideo";
 
 /** The establishment's registration (Commercial Registration certificate supplied by the owner, 11 Dec 2026). The
  *  link is the one its QR code carries: the official Saudi Business Center record. */
 const CR_NUMBER = "7055500784";
 const CR_VERIFY_URL = "https://qr.saudibusiness.gov.sa/viewcr?nCrNumber=DWb3tKy9hrRdSTmrjR6Jyg==";
-const SAMPLE_TICKET = "027";
 
 /** "+966551989418" → "+966 55 198 9418", as Saudi mobile numbers are read aloud; any other number as given. */
 const spaced = (n: string) => (/^\+9665\d{8}$/.test(n) ? `${n.slice(0, 4)} ${n.slice(4, 6)} ${n.slice(6, 9)} ${n.slice(9)}` : n);
@@ -26,19 +26,6 @@ const COPY = {
     ctaShort: "واتساب",
     ctaFailed: "تعذّر تحميل رابط واتساب. اضغط لإعادة المحاولة.",
     qr: "امسح الرمز لتفتح المحادثة من جوالك",
-    ticketTitle: "ما يصل ضيفك على واتساب",
-    ticketLabel: "تذكرة",
-    sample: "مثال توضيحي: مقتطفات من رسائل خدمتنا، برقم تذكرة تجريبي.",
-    stages: [
-      { title: "يسلّم سيارته عند الباب",
-        message: `استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم ${SAMPLE_TICKET}. سنرسل لك بطاقة سيارتك عند اكتمال الركن.` },
-      { title: "يطلبها حين يستعد للمغادرة",
-        message: `تم ركن مركبتك، وهذه بطاقتها. تذكرتك ${SAMPLE_TICKET}. أظهر البطاقة للفاليه عند استلام سيارتك.`,
-        button: "اطلب سيارتي" },
-      { title: "يستلمها من الفاليه",
-        message: `مركبتك جاهزة عند المدخل الرئيسي. أظهر رسالة التذكرة ${SAMPLE_TICKET} للموظف عند الاستلام.`,
-        note: "يطابق الفاليه رقم التذكرة واللوحة مع بطاقة السيارة قبل التسليم." },
-    ],
     bookTitle: "احجز سلّمهم لمناسبتك",
     bookBody: "أرسل لنا تاريخ المناسبة ووقتها ومكانها وعدد السيارات المتوقّع، عبر واتساب أو من النموذج هنا، ويتواصل معك فريقنا بالسعر والتفاصيل.",
     bookTypes: ["الزواجات", "المؤتمرات", "الحفلات الخاصة", "الفنادق والمطاعم"],
@@ -66,19 +53,6 @@ const COPY = {
     ctaShort: "WhatsApp",
     ctaFailed: "Couldn’t load the WhatsApp link. Tap to try again.",
     qr: "Scan to open the chat on your phone",
-    ticketTitle: "What your guest receives on WhatsApp",
-    ticketLabel: "Ticket",
-    sample: "Sample: excerpts from our messages, with a made-up ticket number.",
-    stages: [
-      { title: "Hands over the car at the door",
-        message: `We have received your car and are parking it now. Your ticket is ${SAMPLE_TICKET}. We will send you your car card when it is parked.` },
-      { title: "Requests it when ready to leave",
-        message: `Your car is parked; here is its card. Ticket ${SAMPLE_TICKET}. Show the card to the valet when you collect your car.`,
-        button: "Request my car" },
-      { title: "Collects it from the valet",
-        message: `Your car is ready at the main entrance. Show ticket ${SAMPLE_TICKET} to the attendant at pickup.`,
-        note: "The valet checks the ticket number and the plate against the car card before handing over." },
-    ],
     bookTitle: "Book Sallimhum for your event",
     bookBody: "Send us the date, time and place of your event and the number of cars you expect, on WhatsApp or with the form here, and our team will contact you with a price and details.",
     bookTypes: ["Weddings", "Conferences", "Private parties", "Hotels and restaurants"],
@@ -107,14 +81,6 @@ function WhatsAppGlyph({ size = 24 }: { size?: number }) {
       <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
       <path transform="translate(7.1 7.1) scale(0.42)" fill="currentColor"
         d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-    </svg>
-  );
-}
-
-function Check() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M4.5 12.5 9.5 17.5 19.5 6.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -158,25 +124,13 @@ export default function Landing() {
   const { contact, failed, retry } = useContact();
   const link = contact?.link ?? "";
   const action = { link, failed, failedLabel: c.ctaFailed, onRetry: retry };
-  const ticket = useRef<HTMLDivElement>(null);
   const heroAction = useRef<HTMLDivElement>(null);
   const closeAction = useRef<HTMLDivElement>(null);
-  const [stamped, setStamped] = useState(false);
   const [floating, setFloating] = useState(false);
   const [formOpen, setFormOpen] = useState(false); // the floating button would cover the booking form's fields
 
   useEffect(() => { document.title = lang === "ar" ? "سلّمهم | صف السيارات في المدينة المنورة"
     : "Sallimhum | Valet parking in Madinah"; }, [lang]);
-
-  // The one authored moment: the ticket's stages are stamped in turn when it comes into view.
-  useEffect(() => {
-    const el = ticket.current;
-    if (!el || typeof IntersectionObserver === "undefined") { setStamped(true); return; }
-    const seen = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { setStamped(true); seen.disconnect(); } },
-      { threshold: 0.35 });
-    seen.observe(el);
-    return () => seen.disconnect();
-  }, []);
 
   // The floating WhatsApp button shows only while neither of the page's own WhatsApp actions is on screen.
   useEffect(() => {
@@ -219,29 +173,7 @@ export default function Landing() {
             ) : null}
           </div>
 
-          <div className={`lp-ticket ${stamped ? "is-stamped" : ""}`} ref={ticket} aria-labelledby="lp-ticket-h">
-            <div className="lp-ticket-head">
-              <h2 id="lp-ticket-h">{c.ticketTitle}</h2>
-              <p className="lp-ticket-number"><span>{c.ticketLabel}</span> <bdi dir="ltr">{SAMPLE_TICKET}</bdi></p>
-            </div>
-            <div className="lp-tear" aria-hidden="true" />
-            <ol className="lp-stages">
-              {c.stages.map((s, i) => (
-                <li key={s.title} style={{ ["--i" as string]: i }}>
-                  <span className="lp-stamp"><Check /></span>
-                  <div>
-                    <h3>{s.title}</h3>
-                    <blockquote className="lp-msg">
-                      <p>{s.message}</p>
-                      {"button" in s ? <span className="lp-msg-button">{s.button}</span> : null}
-                    </blockquote>
-                    {"note" in s ? <p className="lp-stage-note">{s.note}</p> : null}
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <p className="lp-sample">{c.sample}</p>
-          </div>
+          <LandingVideo lang={lang} />
         </section>
 
         <section className="lp-book" aria-labelledby="lp-book-h">
