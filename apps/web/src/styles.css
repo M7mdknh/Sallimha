@@ -807,7 +807,8 @@ html[lang="ar"] .plate-input:lang(ar) { letter-spacing: normal; }
 .place-page { display: grid; gap: var(--sl-gap); }
 .place-page .back-link, .place-page .page-subtitle, .place-page .place-facts { margin: 0; }
 .pc-controls { display: grid; gap: var(--sl-gap); }
-.pc-controls .form-grid { grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 220px)); }
+/* The From / To fields are sized for three digits; the status line and steps keep the full width. */
+.pc-controls .form-grid > .field { max-width: 220px; }
 .pc-controls .form-grid > .span-all { max-width: 70ch; }
 /* A date-time field is as wide as the other fields in its form. */
 .field input[type="datetime-local"] { max-width: none; }
