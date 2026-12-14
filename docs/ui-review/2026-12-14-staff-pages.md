@@ -21,12 +21,14 @@ API calls and the backend are unchanged.
   submitted a destructive step.
 - **Impeccable.** Context was loaded with `impeccable context`, and the polish, audit, craft-floor and operate
   references were applied within DESIGN.md. The Operate mode and the surface brief for `App.tsx` were used. The
-  detector (`impeccable detect`) found one issue, a `border-left` on the drawn Saudi plate
+  detector (`impeccable detect`) ran on the source files only, in regex mode, so its rendered rules (contrast, tiny
+  text and the other element rules) did not run. It found one issue, a `border-left` on the drawn Saudi plate
   (`styles.css` around line 490). That is a false positive: it is the plate's divider, not a card accent. The
   skill's interview step did not run because this review was done by a subagent with no way to ask questions; the
   direction comes from DESIGN.md, PRODUCT.md and the surface brief.
 - **web-design-guidelines.** The Vercel Web Interface Guidelines (fetched fresh) were checked against the
-  staff-app code. The findings that applied are folded into the page sections below:
+  staff-app code with targeted greps for each rule, together with the rendered audit. It was not a line-by-line
+  review of every file. The findings that applied are folded into the page sections below:
   - no `touch-action` or tap highlight on any control;
   - an icon-only button with no name on phones;
   - default browser link colours;
@@ -38,8 +40,25 @@ API calls and the backend are unchanged.
   - focus is visible on every Tab stop that was measured;
   - images have dimensions, apart from the thumbnails of photos taken in the app;
   - form controls have labels (the audit found no unlabeled control).
-- **What did not run.** The Playwright e2e suite, because it uses the other engineer's ports and database.
-  `tsc --noEmit` and `vite build` passed before each commit.
+- **Contrast of the new colour pairs,** calculated from the token values (WCAG formula):
+
+  | Pair | Contrast |
+  |---|---|
+  | danger `#B42332` on white | 6.51 : 1 |
+  | danger on the danger tint (hover, open state) | 5.56 : 1 |
+  | danger on paper | 5.93 : 1 |
+  | purple `#62429B` on white | 7.58 : 1 |
+  | purple on paper | 6.90 : 1 |
+  | purple on the info tint | 6.59 : 1 |
+
+  All pass AA for normal text.
+- **Extra overflow pass.** Every page was also captured at 640 and 1024 px, in both languages, to mirror the
+  widths in `layout.spec.ts` and `zoom.spec.ts`.
+- **What did not run.**
+  - The Playwright e2e suite, because it uses the other engineer's ports and database.
+  - The first five commits (`a6fa340` to `084a8d1`) were typechecked and built together as a batch, not commit by
+    commit; all of their CSS landed in `a6fa340`. Every later commit was built on its own. `tsc --noEmit` and
+    `vite build` pass at HEAD.
 
 ### Evidence
 
@@ -71,7 +90,7 @@ Caveats on comparing the two sets:
 | Form controls with no label | 0 | 0 |
 | Tab stops with an empty accessible name (the sign-out button on phones) | 34 | 0 |
 | Targets under 44 px | 574 | 406 |
-| Tab stops with no detectable focus ring | 12 | 14 |
+| Tab stops with no detectable focus ring | 12 | 10 |
 
 What remains under 44 px:
 - the brand logo link in the top bar (32 px tall);
@@ -81,10 +100,17 @@ What remains under 44 px:
 - the opening-check summary line;
 - Leaflet's own map controls and attribution.
 
-The focus-ring count rose only because the chart had one more hour of data. The script reads `outline` and
-`box-shadow`, so it does not see the chart points' own focus style (an SVG fill and stroke). The date-time fields
-were a real gap and are fixed in the last commit, so they are not counted in this run. That fix was checked only
-by reading the computed outline after a scripted focus, not by tabbing with the keyboard.
+The 10 that remain are all dashboard chart points. The script reads `outline` and `box-shadow`, so it does not
+see the chart points' own focus style (an SVG fill and stroke); those are false positives. The two date-time
+fields (Project settings, Outages) were a real gap. They were fixed in `4fa8b7f`, and re-measured by keyboard
+Tab at HEAD.
+
+The changed pages were re-shot at HEAD:
+- admin: Live, ticket, Project settings, Outages, place pages, Team, Key tags and Dashboard;
+- supervisor: Live, ticket, Outages, Team and Operations.
+
+That covers every width and both languages. The extra pass at 640 and 1024 px found no overflow on any page for
+any role.
 
 ## Findings and changes, page by page
 
@@ -123,7 +149,10 @@ by reading the computed outline after a scripted focus, not by tabbing with the 
 - *Problem.* Search used the key icon and Print used the paper-plane (send) icon.
 - *Change.* Added `search` (magnifier) and `print` (printer) to the one icon set, with the same stroke and grid.
 
-**Status tags (valet open list, Operations queue, all sizes).**
+**Status tags (valet open list, Operations queue, all sizes).** At 14 px the late badge first wrapped to two
+lines in the queue's wait column. That column is now 84 to 88 px, measured to keep "Very late" and "متأخر جدًا"
+on one line at 360 px (`e8f7a2e`).
+
 - *Problem.* "متأخر جدًا / Very late" and "أنت ركنتها / You parked it" were 12 px. DESIGN.md says operational copy
   is never below 14 px.
 - *Change.* They are now 14 px and bold.
@@ -364,6 +393,21 @@ None of them has been checked with real rows.
     - `.btn` now has a pressed state;
     - an open `.btn-secondary[aria-expanded="true"]` is tinted.
 
+## Note for the integrator: shared rules that are not scoped
+
+Most of the new CSS is scoped to the staff app, but these rules are not. After the merge they can also reach the
+other engineer's pages, including the booking form:
+
+- the `.btn` transition and its `:active` pressed state;
+- `.btn-secondary[aria-expanded="true"]`;
+- `.inline-form > .field { flex: 1 1 220px }`;
+- the `.field input[type="datetime-local"]:focus-within` ring;
+- `.tag` and `.q-late` at 14 px;
+- `.filter` at 44 px;
+- `details.card:not([open]) { gap: 0 }`.
+
+Today Landing and LandingBooking use none of these classes, but check again after the merge.
+
 ## Left undone, and why
 
 - **Not rendered at all:**
@@ -383,3 +427,4 @@ None of them has been checked with real rows.
   - showing the project name on the Report and Incidents titles, which needs an extra data read.
 - **Native date fields.** `mm/dd/yyyy` in Arabic is browser UI.
 - **200 % zoom and screen readers** were not re-tested; only visible focus and accessible names were checked.
+- **The sign-in page** (`/login`) was not captured or reviewed: it comes before any role's pages.
