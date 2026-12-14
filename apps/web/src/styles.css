@@ -740,9 +740,11 @@ html[lang="ar"] .plate-input:lang(ar) { letter-spacing: normal; }
    =================================================================================================================== */
 
 /* --- primitives --- */
-h1, h2 { text-wrap: balance; }
+/* Scoped to the staff app (.app, .valet-app): the customer page keeps its own type and touch behaviour. */
+:where(.app, .valet-app) :is(h1, h2) { text-wrap: balance; }
 /* Taps act at once (no double-tap zoom wait) and show the app's own pressed state, not the browser's grey flash. */
-a, button, summary, label, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:where(.app, .valet-app) :is(a, button, summary, label, select) { touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent; }
 .btn { transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, transform 120ms ease-out; }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 /* The trigger of a destructive flow (deactivate, close a project, remove, apply deletion, start over): quiet weight in
