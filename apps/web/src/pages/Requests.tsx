@@ -64,6 +64,15 @@ function ShowNumber({ kind, id }: { kind: Kind; id: number }) {
 
 // --- customer service ------------------------------------------------------------------------------------------------
 
+const RATING_TONE = { EXCELLENT: "success", OKAY: "warning", POOR: "danger" } as const;
+
+/** The customer's optional rating after the conversation ended, when they gave one. */
+function RatingPill({ rating }: { rating: Schemas["ConversationRow"]["rating"] }) {
+  const { t } = useT();
+  if (!rating) return null;
+  return <StatusPill tone={RATING_TONE[rating]} icon="check" label={`${t("ratingLabel")}: ${t(`rating${rating}`)}`} />;
+}
+
 function ConversationView({ id, onBack }: { id: number; onBack: () => void }) {
   const { t, lang } = useT();
   const poll = usePoll(() => api.conversation(id), 10_000, [id]);
@@ -89,7 +98,9 @@ function ConversationView({ id, onBack }: { id: number; onBack: () => void }) {
               <StatusPill tone={c.status === "OPEN" ? "success" : "neutral"} icon={c.status === "OPEN" ? "message" : "check"}
                 label={c.status === "OPEN" ? t("conversationOpen") : t("conversationClosed")} />
               <ShowNumber kind="conversations" id={c.id} />
+              <RatingPill rating={c.rating} />
             </p>
+            {c.rating_note ? <p><span className="who">{t("ratingNote")}:</span> <bdi>{c.rating_note}</bdi></p> : null}
             {c.messages.length === 0 ? <Empty text={t("noConversations")} /> : null}
             <ol className="thread">
               {c.messages.map((m) => (
@@ -152,6 +163,7 @@ function ConversationList({ onOpen }: { onOpen: (id: number) => void }) {
                   <span className="row-title"><Id>{c.phone_masked}</Id></span>
                   <StatusPill tone={c.status === "OPEN" ? "success" : "neutral"} icon={c.status === "OPEN" ? "message" : "check"}
                     label={c.status === "OPEN" ? t("conversationOpen") : t("conversationClosed")} />
+                  <RatingPill rating={c.rating} />
                   <span className="row-meta"><bdi>{c.last_text}</bdi></span>
                   <span className="row-meta">{when(c.last_at, lang)}</span>
                   <span className="row-actions">

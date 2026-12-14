@@ -78,7 +78,7 @@ class FakeTransport:
             SimulatedMedia.objects.create(media_id=media_id, content=payload.image, content_type=payload.image_type)
         kind, buttons = payload.ui.get("kind"), [list(b) for b in payload.buttons]
         if kind == "flow":  # the simulator shows the form's button; tapping it sends a sample completed form
-            buttons = [["__flow__", payload.ui["cta"]]]
+            buttons = [[f"__flow__:{payload.ui['token']}", payload.ui["cta"]]]
         elif kind == "location":
             buttons = [["__location__", payload.ui.get("cta", "")]]
         SimulatedMessage.objects.create(

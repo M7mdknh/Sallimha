@@ -257,3 +257,23 @@ cancellation in the middle of the process".
   - Typing «القائمة» or a greeting still starts again.
   - A Cancel button tapped on an older message starts again at the language question.
 - Retired: `frontdesk.cancelled`, `frontdesk.book_form_alt`, the `cancel` button, the `menu_lang_*` rows.
+
+## Amendment 2026-12-13: closing message and optional rating
+
+Owner: when the team ends a conversation the customer got no thanks and no Start over; after it, offer a rating and
+notes, optional, "the form flow is good idea … two button one for the review and the other one is start from the
+beginning".
+
+- **Closing message** (`support_ended`): a thank-you with two buttons, **Rate our service** and **Start over**. Sent
+  when the customer taps End chat, and when the team closes the conversation in the app, inside WhatsApp's 24-hour
+  window only (it is a session message; there is no template for it). A conversation closed later, or closed for
+  being idle for 24 hours, says nothing.
+- **Rating**: once per conversation, by its own number only; optional.
+  - With `WHATSAPP_RATING_FLOW_ID`, a one-screen WhatsApp Flow (`infra/whatsapp/rating-flow.json`): three choices
+    (Excellent / Okay / Poor, the same scale as the car-delivery rating) and an optional note.
+  - Without it, three buttons and no note.
+  - The conversation's id travels in the form's `flow_token` (`sallimhum-rating-<id>`) and in the buttons, and is
+    also kept on the customer's chat state. That Meta returns `flow_token` inside `response_json` is **unverified**;
+    the kept id covers it either way.
+- **Where it shows**: the rating as a pill on the conversation (list and page) and the note on the conversation page,
+  in Requests → Conversations.

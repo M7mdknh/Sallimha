@@ -227,7 +227,8 @@ def _conversation(t, messages=None) -> dict:
         last_text, last_at = t.last_text or "", t.last_at
     row = {"id": t.id, "phone_masked": _masked(t.phone_enc), "language": t.language, "status": t.status,
            "window_open": frontdesk.window_open(t), "last_text": last_text[:140],
-           "last_at": last_at or t.last_inbound_at, "created_at": t.created_at}
+           "last_at": last_at or t.last_inbound_at, "created_at": t.created_at,
+           "rating": t.rating or None, "rating_note": t.rating_note}
     if messages is not None:
         row["messages"] = [{"id": m.id, "source": m.source, "text": m.text, "created_at": m.created_at,
                             "staff_name": m.staff.full_name if m.staff_id else None} for m in messages]

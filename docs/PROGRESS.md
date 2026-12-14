@@ -2,6 +2,15 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-13 — Closing message and optional rating after customer service (ADR-0020 amendment)
+
+- The customer now gets a thank-you with **Rate our service** and **Start over** when the team closes the
+  conversation in the app (inside the 24-hour window), as well as when they tap End chat.
+- Rate opens a one-screen form (`infra/whatsapp/rating-flow.json`, needs `WHATSAPP_RATING_FLOW_ID`): Excellent / Okay
+  / Poor and an optional note. Without the ID: three buttons. Once per conversation, by its own number.
+- The rating and note show on the conversation in Requests → Conversations. Migration 0021.
+- BLOCKED until observed on a real phone (including whether Meta returns `flow_token` in the form's answer).
+
 ## 2026-12-13 — WhatsApp alerts to valets for new requests (ADR-0028)
 - When a request joins the open list, the valets on shift in that project (available, not on a break) get a WhatsApp
   alert with an **Open the app** link. They still take requests in the app.

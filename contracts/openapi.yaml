@@ -7388,6 +7388,19 @@ components:
         created_at:
           type: string
           format: date-time
+        rating:
+          nullable: true
+          description: |-
+            The customer's optional rating after the conversation ended
+
+            * `EXCELLENT` - EXCELLENT
+            * `OKAY` - OKAY
+            * `POOR` - POOR
+          oneOf:
+          - $ref: '#/components/schemas/RatingEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        rating_note:
+          type: string
         messages:
           type: array
           items:
@@ -7400,6 +7413,8 @@ components:
       - last_text
       - messages
       - phone_masked
+      - rating
+      - rating_note
       - status
       - window_open
     ConversationMessage:
@@ -7456,6 +7471,19 @@ components:
         created_at:
           type: string
           format: date-time
+        rating:
+          nullable: true
+          description: |-
+            The customer's optional rating after the conversation ended
+
+            * `EXCELLENT` - EXCELLENT
+            * `OKAY` - OKAY
+            * `POOR` - POOR
+          oneOf:
+          - $ref: '#/components/schemas/RatingEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        rating_note:
+          type: string
       required:
       - created_at
       - id
@@ -7463,6 +7491,8 @@ components:
       - last_at
       - last_text
       - phone_masked
+      - rating
+      - rating_note
       - status
       - window_open
     ConvertBookingRequestRequest:
@@ -9190,6 +9220,16 @@ components:
       required:
       - custodian
       - plan
+    RatingEnum:
+      enum:
+      - EXCELLENT
+      - OKAY
+      - POOR
+      type: string
+      description: |-
+        * `EXCELLENT` - EXCELLENT
+        * `OKAY` - OKAY
+        * `POOR` - POOR
     ReasonRequestRequest:
       type: object
       properties:
@@ -9755,6 +9795,10 @@ components:
         sample_form:
           type: boolean
           description: Submit the booking form with synthetic answers
+        form_token:
+          type: string
+          description: 'The form''s flow_token: the rating form gets a synthetic rating'
+          maxLength: 80
       required:
       - phone
     SimSendResponse:

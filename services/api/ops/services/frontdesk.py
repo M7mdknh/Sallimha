@@ -236,12 +236,56 @@ def reply(actor, thread, text: str, now=None) -> SupportMessage:
     return message
 
 
-def end_thread_by_customer(phone: str) -> None:
-    """The customer tapped End chat: the conversation closes and the number returns to the bot."""
+def end_thread_by_customer(phone: str):
+    """The customer tapped End chat: the conversation closes and the number returns to the bot. Returns the
+    conversation it closed, if any (the front desk then thanks them and offers the rating)."""
     thread = open_thread_for(phone)
     if thread is not None and SupportThread.objects.filter(pk=thread.pk, status=SupportThread.Status.OPEN).update(
             status=SupportThread.Status.CLOSED, closed_at=timezone.now()):
         _audit("frontdesk.support_ended_by_customer", None, "support", thread.id)
+        return thread
+    return None
+
+
+RATINGS = ("EXCELLENT", "OKAY", "POOR")
+
+
+def closing_buttons(thread) -> list:
+    """The two choices after a conversation ends: rate it (optional) or start over."""
+    return [(f"desk:rate:{thread.id}", "rate_service"), ("desk:restart", "start_over")]
+
+
+def send_closing(thread, now=None) -> None:
+    """The team closed the conversation: thank the customer, with Rate and Start over. Inside the 24-hour window only
+    (it is a plain session message, there is no template for it): a conversation closed later says nothing."""
+    from messaging import outbox
+
+    if not window_open(thread, now):
+        return
+    outbox.enqueue("frontdesk.support_ended", to_phone=decrypt_text(thread.phone_enc),
+                   template="frontdesk.support_ended", params={"progress": ""}, buttons=closing_buttons(thread),
+                   language=thread.language, dedupe_key=f"frontdesk.support_ended:{thread.id}", now=now)
+
+
+def rateable_thread(phone: str, thread_id):
+    """The sender's own closed conversation, not rated yet; None otherwise (another number's, open, or rated)."""
+    if not str(thread_id).isdigit():
+        return None
+    return SupportThread.objects.filter(pk=int(thread_id), phone_hash=keyed_hash(phone, "phone"),
+                                        status=SupportThread.Status.CLOSED, rating="").first()
+
+
+def record_rating(phone: str, thread_id, rating: str, note: str = "") -> bool:
+    """Once per conversation, by its own number. False when nothing was recorded (already rated, not theirs, or not
+    one of the three ratings)."""
+    thread = rateable_thread(phone, thread_id)
+    if thread is None or rating not in RATINGS:
+        return False
+    if not SupportThread.objects.filter(pk=thread.pk, rating="").update(
+            rating=rating, rating_note=(note or "").strip()[:1000], rated_at=timezone.now()):
+        return False
+    _audit("frontdesk.support_rated", None, "support", thread.id)
+    return True
 
 
 def close_thread(actor, thread) -> SupportThread:
@@ -250,6 +294,7 @@ def close_thread(actor, thread) -> SupportThread:
     if SupportThread.objects.filter(pk=thread.pk, status=SupportThread.Status.OPEN).update(
             status=SupportThread.Status.CLOSED, closed_at=timezone.now(), closed_by=actor):
         _audit("frontdesk.support_closed", actor, "support", thread.id)
+        send_closing(thread)
     thread.refresh_from_db()
     return thread
 
