@@ -319,6 +319,8 @@ SPECTACULAR_SETTINGS = {
         "LanguageEnum": "console.serializers.LANGUAGES",
         "HandoverMethodEnum": "console.serializers.HANDOVER_METHODS",
         "ReleaseMethodEnum": "console.serializers.RELEASE_METHODS",
+        "EventTypeEnum": "console.serializers.EVENT_TYPES",
+        "CarsRangeEnum": "console.serializers.CAR_RANGES",
     },
 }
 

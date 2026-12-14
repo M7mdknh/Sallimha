@@ -186,3 +186,57 @@
   .lp-stamp, .lp-action, .lp-float { transition: none; }
   .lp-ticket.is-stamped .lp-stamp { transform: none; }
 }
+
+/* The booking form beside WhatsApp (ADR-0029): a second, quieter way in that opens in place. */
+.lp-webbook { display: grid; gap: 12px; width: 100%; max-width: 720px; justify-items: start; }
+.lp-or {
+  display: flex; align-items: center; gap: 12px; margin: 4px 0 0; width: 100%; max-width: 320px;
+  color: var(--sl-muted); font-size: .9375rem;
+}
+.lp-or::before, .lp-or::after { content: ""; flex: 1; height: 1px; background: var(--sl-border); }
+.lp-action-plum {
+  font: inherit; font-weight: 700; font-size: 1.0625rem; background: var(--sl-surface); color: var(--sl-plum);
+  border: 2px solid var(--sl-plum);
+}
+.lp-action-plum:hover { background: #F6F3F9; }
+.lp-action-plum[aria-expanded="true"] { background: var(--sl-plum); color: #FFFFFF; }
+.lp-webbook [hidden] { display: none; }
+.lp-form, .lp-received {
+  display: grid; gap: 16px; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 20px;
+  background: var(--sl-surface); border: 1px solid var(--sl-border); border-radius: 16px;
+  box-shadow: 0 12px 28px -14px rgba(37, 27, 53, .35);
+}
+.lp-form-intro { margin: 0; color: var(--sl-ink); line-height: 1.7; }
+.lp-field { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.lp-field label { font-weight: 700; color: var(--sl-plum); }
+.lp-optional { font-weight: 400; color: var(--sl-muted); }
+.lp-field input, .lp-field select, .lp-field textarea {
+  box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 12px; font: inherit; font-size: 1rem;
+  color: var(--sl-ink); background: var(--sl-surface); border: 1px solid var(--sl-control-border);
+  border-radius: var(--sl-radius-input);
+}
+.lp-field textarea { resize: vertical; }
+.lp-field input[dir="ltr"] { text-align: start; }
+[dir="rtl"] .lp-field input[dir="ltr"] { text-align: right; }
+.lp-field [aria-invalid="true"] { border-color: var(--sl-danger, #B42318); border-width: 2px; }
+.lp-field-hint { margin: 0; color: var(--sl-muted); font-size: .875rem; line-height: 1.6; }
+.lp-field-err { margin: 0; color: var(--sl-danger, #B42318); font-size: .875rem; font-weight: 700; }
+.lp-field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.lp-form-problem {
+  margin: 0; padding: 12px 14px; border-radius: 10px; background: #FDECEA; color: var(--sl-danger, #B42318);
+  font-weight: 700; line-height: 1.6;
+}
+.lp-form-submit { width: 100%; border: 0; font: inherit; font-weight: 700; font-size: 1.125rem; }
+.lp-form-submit:disabled { opacity: .7; cursor: progress; transform: none; }
+.lp-trap { position: absolute; inset-inline-start: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.lp-received h3 { margin: 0; font-size: 1.25rem; color: var(--sl-plum); }
+.lp-received p { margin: 0; line-height: 1.7; }
+.lp-link-button {
+  justify-self: start; padding: 8px 0; background: none; border: 0; font: inherit; font-weight: 700;
+  color: var(--sl-purple); text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
+}
+@media (min-width: 700px) {
+  .lp-form { grid-template-columns: 1fr 1fr; gap: 18px 20px; padding: 28px; }
+  .lp-form-intro, .lp-field-wide, .lp-form-problem, .lp-form-submit { grid-column: 1 / -1; }
+  .lp-form-submit { justify-self: start; width: auto; min-width: 260px; }
+}

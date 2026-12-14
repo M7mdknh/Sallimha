@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { noHorizontalOverflow } from "./helpers";
+import { loginAs, noHorizontalOverflow } from "./helpers";
 
 // The customer page at the site root (ADR-0021). The WhatsApp number here is synthetic (playwright.config.ts).
 
@@ -40,4 +40,45 @@ test("on a phone the WhatsApp button follows the visitor once the page's own but
   await page.getByRole("heading", { name: "احجز سلّمهم لمناسبتك" }).scrollIntoViewIfNeeded();
   await expect(float).toHaveClass(/is-shown/);
   await expect(float).toHaveAttribute("href", /^https:\/\/wa\.me\/966500000999/);
+});
+
+test("a visitor books from the page without WhatsApp, and the booking reaches the admin's booking requests", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const phone = info.project.name === "desktop" ? "0550007741" : "0550007742";
+  const name = `منظّم تجريبي ${info.project.name}`;
+  await page.goto("/");
+  await expect(page.locator("#lp-book")).toHaveAttribute("href", /^https:\/\/wa\.me\//); // WhatsApp is unchanged
+  await page.getByRole("button", { name: "عبّئ طلب الحجز هنا" }).click();
+
+  // Nothing filled in: each required question says so, and the first one takes the focus.
+  await page.getByRole("button", { name: "إرسال طلب الحجز" }).click();
+  await expect(page.getByRole("alert")).toHaveText("راجع الحقول المعلّمة.");
+  await expect(page.getByLabel("اسمك")).toBeFocused();
+  await expect(page.getByLabel("اسمك")).toHaveAttribute("aria-invalid", "true");
+
+  const day = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+  await page.getByLabel("اسمك").fill(name);
+  await page.getByLabel("رقم الجوال").fill(phone);
+  await page.getByLabel("نوع المناسبة").selectOption("wedding");
+  await page.getByLabel("عدد السيارات المتوقّع").selectOption("50_150");
+  await page.getByLabel("مكان المناسبة").fill("Synthetic Web Hall");
+  await page.getByLabel("تاريخ المناسبة").fill(day);
+  await page.getByLabel("من الساعة").selectOption("20:00");
+  await page.getByLabel("إلى الساعة").selectOption("01:00");
+  await noHorizontalOverflow(page, "customer page booking form");
+  await page.getByRole("button", { name: "إرسال طلب الحجز" }).click();
+  const received = page.getByTestId("web-booking-received");
+  await expect(received.getByRole("heading")).toHaveText(/^وصلنا طلبك رقم B-\d+$/);
+  const reference = (await received.getByRole("heading").textContent())!.match(/B-\d+/)![0];
+
+  // The team sees it with the WhatsApp bookings (SIMULATED: nothing is sent to the number).
+  await loginAs(page, "admin");
+  await page.goto("/requests");
+  await page.getByRole("link", { name: "طلبات الحجز" }).click();
+  const booking = page.locator(".row", { hasText: name }).first();
+  await expect(booking).toContainText("Synthetic Web Hall");
+  await expect(booking).toContainText("20:00");
+  await expect(booking).toContainText(reference);
+  await expect(booking).toContainText("من الموقع · الرقم غير مؤكَّد"); // the team knows nobody confirmed the number
+  await expect(booking.getByRole("button", { name: "اعتذار عن الحجز" })).toHaveClass(/btn-danger/);
 });

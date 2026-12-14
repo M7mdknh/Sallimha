@@ -1,9 +1,10 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 
 import { api, isAdmin, type Me, type Schemas } from "../api/client";
 import { Icon } from "../components/Icon";
 import { MapPicker, type Pin } from "../components/MapPicker";
 import { Empty, Id, PageData, StaleBanner, StatusPill } from "../components/States";
+import { REQUESTS_CHANGED, requestsChanged } from "../requestsChanged";
 import { navigate } from "../router";
 import { useT, type StringKey } from "../strings";
 import { useCommand } from "../useCommand";
@@ -11,6 +12,8 @@ import { usePoll } from "../usePoll";
 import { venueTime } from "../venueTime";
 
 type Tab = "conversations" | "carHelp" | "bookings";
+const TABS: Tab[] = ["conversations", "carHelp", "bookings"];
+const changed = requestsChanged;
 type Kind = "bookings" | "car-help" | "conversations";
 
 /** Venue time, Gregorian, like every other console page (venueTime). */
@@ -83,7 +86,7 @@ function ConversationView({ id, onBack }: { id: number; onBack: () => void }) {
     e.preventDefault();
     if (!text.trim() || reply.busy) return;
     // One idempotency key per intended reply: a double tap or a retry never sends the customer the text twice.
-    void reply.run((key) => api.replyConversation(id, text.trim(), key), () => { setText(""); void poll.refresh(); });
+    void reply.run((key) => api.replyConversation(id, text.trim(), key), () => { setText(""); changed(); void poll.refresh(); });
   }
   const source = (m: Schemas["ConversationMessage"]) => m.source === "CUSTOMER" ? t("fromCustomer")
     : m.source === "BUSINESS_APP" ? t("fromBusinessApp") : (m.staff_name ?? t("fromApp"));
@@ -126,8 +129,8 @@ function ConversationView({ id, onBack }: { id: number; onBack: () => void }) {
             ) : null}
             {c.status === "OPEN" ? (
               <p>
-                <button type="button" className="btn btn-quiet" data-mutation disabled={close.busy}
-                  onClick={() => close.run((key) => api.closeConversation(c.id, key), () => void poll.refresh())}>
+                <button type="button" className="btn btn-danger-outline" data-mutation disabled={close.busy}
+                  onClick={() => close.run((key) => api.closeConversation(c.id, key), () => { changed(); void poll.refresh(); })}>
                   {t("closeConversation")}
                 </button>
               </p>
@@ -159,15 +162,19 @@ function ConversationList({ onOpen }: { onOpen: (id: number) => void }) {
             {rows.length === 0 ? <Empty text={t("noConversations")} /> : null}
             <ul className="rows">
               {rows.map((c) => (
-                <li key={c.id} className={`row ${c.status === "OPEN" ? "" : "is-disabled"}`} data-testid={`conversation-${c.id}`}>
+                <li key={c.id} className={`row ${c.awaiting_reply ? "is-waiting" : c.status === "OPEN" ? "" : "is-disabled"}`}
+                  data-testid={`conversation-${c.id}`}>
                   <span className="row-title"><Id>{c.phone_masked}</Id></span>
-                  <StatusPill tone={c.status === "OPEN" ? "success" : "neutral"} icon={c.status === "OPEN" ? "message" : "check"}
-                    label={c.status === "OPEN" ? t("conversationOpen") : t("conversationClosed")} />
+                  {c.awaiting_reply ? <StatusPill tone="warning" icon="alert" label={t("waitingReply")} /> : (
+                    <StatusPill tone={c.status === "OPEN" ? "success" : "neutral"} icon={c.status === "OPEN" ? "message" : "check"}
+                      label={c.status === "OPEN" ? t("conversationOpen") : t("conversationClosed")} />
+                  )}
                   <RatingPill rating={c.rating} />
                   <span className="row-meta"><bdi>{c.last_text}</bdi></span>
                   <span className="row-meta">{when(c.last_at, lang)}</span>
                   <span className="row-actions">
-                    <button type="button" className="btn btn-secondary" onClick={() => onOpen(c.id)}>{t("open")}</button>
+                    <button type="button" className={`btn ${c.awaiting_reply ? "btn-primary" : "btn-secondary"}`}
+                      onClick={() => onOpen(c.id)}>{t("open")}</button>
                   </span>
                 </li>
               ))}
@@ -188,7 +195,7 @@ function CarHelpRow({ r, onChanged }: { r: Schemas["CarHelpRow"]; onChanged: () 
   // One command for the row: Move and Reject never run together, and stay disabled until the list has refreshed.
   const action = useCommand();
   const [settling, setSettling] = useState(false);
-  const after = async () => { setSettling(true); try { await onChanged(); } finally { setSettling(false); } };
+  const after = async () => { setSettling(true); changed(); try { await onChanged(); } finally { setSettling(false); } };
   const busy = action.busy || settling;
   const statusLabel: Record<string, StringKey> = { NEW: "carHelpNew", MOVED: "carHelpMoved", REJECTED: "carHelpRejected" };
   const go = (href: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(href); };
@@ -228,7 +235,7 @@ function CarHelpRow({ r, onChanged }: { r: Schemas["CarHelpRow"]; onChanged: () 
                 {t("moveTicket")}
               </button>
             ) : null}
-            <button type="button" className="btn btn-quiet" data-mutation disabled={busy || !reason.trim()}
+            <button type="button" className="btn btn-danger" data-mutation disabled={busy || !reason.trim()}
               onClick={() => action.run((key) => api.rejectCarHelp(r.id, reason.trim(), key), after)}>
               {t("rejectRequest")}
             </button>
@@ -316,7 +323,7 @@ function BookingRow({ b, places, onChanged }: { b: Schemas["BookingRow"]; places
   const [converting, setConverting] = useState(false);
   const status = useCommand();
   const [settling, setSettling] = useState(false);
-  const after = async () => { setSettling(true); try { await onChanged(); } finally { setSettling(false); } };
+  const after = async () => { setSettling(true); changed(); try { await onChanged(); } finally { setSettling(false); } };
   const labels: Record<string, StringKey> = { NEW: "bookingNew", CONTACTED: "bookingContacted",
     CONVERTED: "bookingConverted", DECLINED: "bookingDeclined" };
   const go = (href: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(href); };
@@ -325,6 +332,7 @@ function BookingRow({ b, places, onChanged }: { b: Schemas["BookingRow"]; places
       <span className="row-title"><Id>{b.reference}</Id> · <bdi>{b.contact_name}</bdi> · {t(`eventType_${b.event_type}` as StringKey)}</span>
       <StatusPill tone={b.status === "NEW" ? "warning" : b.status === "CONVERTED" ? "success" : "neutral"}
         icon={b.status === "NEW" ? "alert" : "check"} label={t(labels[b.status])} />
+      {b.source === "WEB" ? <StatusPill tone="neutral" icon="edit" label={t("fromWebsite")} /> : null}
       <dl className="request-facts span-all">
         <dt>{t("placeLabel")}</dt><dd><bdi>{b.place_text}</bdi></dd>
         {b.location || b.location_text ? (
@@ -354,7 +362,7 @@ function BookingRow({ b, places, onChanged }: { b: Schemas["BookingRow"]; places
               {t("createProject")}
             </button>
             {b.status !== "DECLINED" ? (
-              <button type="button" className="btn btn-quiet" data-mutation disabled={status.busy || settling}
+              <button type="button" className="btn btn-danger" data-mutation disabled={status.busy || settling}
                 onClick={() => status.run((key) => api.bookingStatus(b.id, "DECLINED", key), after)}>{t("declineBooking")}</button>
             ) : null}
           </>
@@ -362,7 +370,9 @@ function BookingRow({ b, places, onChanged }: { b: Schemas["BookingRow"]; places
         <ShowNumber kind="bookings" id={b.id} />
       </div>
       {status.problem ? <p className="form-error span-all" role="alert">{status.problem}</p> : null}
-      {converting && b.status !== "CONVERTED" ? <Convert b={b} places={places} onDone={() => { setConverting(false); onChanged(); }} /> : null}
+      {converting && b.status !== "CONVERTED" ? (
+        <Convert b={b} places={places} onDone={() => { setConverting(false); changed(); onChanged(); }} />
+      ) : null}
     </li>
   );
 }
@@ -389,22 +399,55 @@ function Bookings() {
   );
 }
 
-/** Requests from the WhatsApp front desk (ADR-0020). */
+/** The tab named in the address (#bookings), if any: links from elsewhere open the right list. */
+function tabFromHash(): Tab | null {
+  const named = window.location.hash.slice(1);
+  return (TABS as string[]).includes(named) ? (named as Tab) : null;
+}
+
+/** Requests from the WhatsApp front desk and the customer page (ADR-0020, ADR-0029). Each tab shows how many wait
+ *  for the team, and the page opens on the first one that has any, so nobody has to open every tab to find them. */
 export function Requests({ me }: { me: Me }) {
   const { t } = useT();
-  const [tab, setTab] = useState<Tab>("conversations");
+  const summary = usePoll(api.requestsSummary, 15_000, []);
+  useEffect(() => {
+    const again = () => void summary.refresh();
+    window.addEventListener(REQUESTS_CHANGED, again);
+    return () => window.removeEventListener(REQUESTS_CHANGED, again);
+  }, [summary.refresh]);
   const tabs: [Tab, StringKey][] = [["conversations", "conversationsTab"], ["carHelp", "carHelpTab"]];
   if (isAdmin(me)) tabs.push(["bookings", "bookingsTab"]);
+  const counts: Record<Tab, number> = {
+    conversations: summary.data?.conversations_waiting ?? 0,
+    carHelp: summary.data?.car_help_new ?? 0,
+    bookings: summary.data?.bookings_new ?? 0,
+  };
+  const [chosen, setChosen] = useState<Tab | null>(() => tabFromHash());
+  // Until someone picks a tab: the first with something waiting, once the counts are known.
+  const tab: Tab | null = chosen && tabs.some(([k]) => k === chosen) ? chosen
+    : summary.data ? (tabs.find(([k]) => counts[k] > 0)?.[0] ?? "conversations")
+    : summary.error ? "conversations" : null;
+  const pick = (key: Tab) => {
+    setChosen(key);
+    window.history.replaceState(window.history.state, "", `#${key}`);
+  };
   return (
     <main className="page">
       <h1>{t("requestsTitle")}</h1>
       <nav className="subtabs" aria-label={t("requestsTitle")}>
         {tabs.map(([key, label]) => (
-          <a key={key} href={`#${key}`} aria-current={tab === key ? "page" : undefined}
-            onClick={(e) => { e.preventDefault(); setTab(key); }}>{t(label)}</a>
+          <a key={key} href={`#${key}`} aria-current={tab === key ? "page" : undefined} data-testid={`requests-tab-${key}`}
+            onClick={(e) => { e.preventDefault(); pick(key); }}>
+            {t(label)}
+            {counts[key] > 0 ? (
+              <span className="count-badge">{counts[key]}<span className="visually-hidden"> {t(key === "conversations"
+                ? "waitingReply" : "pendingRequests")}</span></span>
+            ) : null}
+          </a>
         ))}
       </nav>
-      {tab === "conversations" ? <Conversations /> : tab === "carHelp" ? <CarHelp /> : <Bookings />}
+      {tab === "conversations" ? <Conversations /> : tab === "carHelp" ? <CarHelp /> : tab === "bookings" ? <Bookings />
+        : null}
     </main>
   );
 }
