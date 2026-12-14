@@ -842,3 +842,5 @@ details.card:not([open]) { gap: 0; }
 .project-cards > li > .project-card { justify-self: stretch; }
 /* Native date-time fields focus an inner segment, so :focus-visible never matches the field itself: ring it here. */
 .field input[type="datetime-local"]:focus-within { outline: 2px solid var(--sl-purple); outline-offset: 1px; }
+/* The late badge may wrap to two lines in the narrow wait column on phones: a rounded box, not a stretched pill. */
+.q-late { border-radius: 8px; }
