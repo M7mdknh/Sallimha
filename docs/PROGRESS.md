@@ -2,6 +2,20 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-14 — Booking decisions reach the customer on WhatsApp (ADR-0020 amendment)
+
+- **Confirmation:** turning a booking into a project sends the customer «تم تأكيد حجزك رقم B-…» with the project's
+  date, time and place.
+- **Apology:** declining sends an apology with the reference.
+- **Delivery:** once each, in the request's language, for WhatsApp and website bookings. Inside the 24-hour window it
+  is a plain message; after it, a Utility template.
+- **In the app:** declining now asks for confirmation, and the project form says the customer will be told.
+- **Checks:** backend tests and the front-desk and customer-page browser tests (desktop and phone): PASS. The tests
+  show the confirmation arriving in the simulator (SIMULATED).
+- **Owner action:** create four Utility templates (`booking_confirmed`, `booking_confirmed_ar`, `booking_declined`,
+  `booking_declined_ar`). The exact text is in the onboarding guide, section C.
+- BLOCKED until they are approved and observed on a real phone.
+
 ## 2026-12-14 — Customer page: "How it works" in words; dark empty box fixed
 
 - **The dark box:** the video frame's class (`.lp-phone`) had the same name as the «جوالك خارج الخدمة؟» section,

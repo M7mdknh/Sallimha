@@ -373,6 +373,27 @@ def reject_car_help(actor, req, note: str) -> CarHelpRequest:
     return req
 
 
+def _tell_customer(booking, kind: str, *, once_per: str = "", **params) -> None:
+    """The team's decision, to the number that asked, in its language (ADR-0020 amendment 2026-12-14): once per
+    booking and decision, or per `once_per` (a confirmation per project, should a deleted project be replaced). Queued
+    in the same transaction as the decision; a template when the window has closed."""
+    from messaging import outbox
+
+    outbox.enqueue(kind, to_phone=decrypt_text(booking.phone_enc), template=kind,
+                   params={"ref": booking.reference, **params}, language=booking.language,
+                   dedupe_key=f"{kind}:{booking.id}{':' + once_per if once_per else ''}")
+
+
+def _when(event, language: str) -> str:
+    """The project's start at its place, as the customer reads it: «الخميس 14 يناير 2027، 8:00 م»."""
+    from messaging.flows.front_desk import show_date, show_time
+    from ops.services.localtime import venue_zone
+
+    local = event.starts_at.astimezone(venue_zone(event))
+    comma = "،" if language == "ar" else ","
+    return f"{show_date(local.date().isoformat(), language)}{comma} {show_time(local.strftime('%H:%M'), language)}"
+
+
 def set_booking_status(actor, booking, status: str) -> BookingRequest:
     _same_org(actor, booking.org_id, Role.ADMIN)
     if status not in (BookingRequest.Status.NEW, BookingRequest.Status.CONTACTED, BookingRequest.Status.DECLINED):
@@ -381,9 +402,12 @@ def set_booking_status(actor, booking, status: str) -> BookingRequest:
         booking = BookingRequest.objects.select_for_update().get(pk=booking.pk)
         if booking.status == BookingRequest.Status.CONVERTED:
             raise DomainError("invalid_state")  # a project exists for it
+        declined = status == BookingRequest.Status.DECLINED and booking.status != BookingRequest.Status.DECLINED
         BookingRequest.objects.filter(pk=booking.pk).update(status=status, handled_by=actor,
                                                             updated_at=timezone.now())
         _audit("frontdesk.booking_status", actor, "booking", booking.id, status=status)
+        if declined:
+            _tell_customer(booking, "booking.declined")
     booking.refresh_from_db()
     return booking
 
@@ -414,6 +438,8 @@ def convert_booking(actor, booking, *, name: str, starts_at, venue=None, new_pla
         BookingRequest.objects.filter(pk=booking.pk).update(status=BookingRequest.Status.CONVERTED, event=event,
                                                             handled_by=actor, updated_at=timezone.now())
         _audit("frontdesk.booking_converted", actor, "booking", booking.id, event_id=event.id)
+        _tell_customer(booking, "booking.confirmed", once_per=str(event.id), date=_when(event, booking.language),
+                       place=venue.name)
     return event
 
 

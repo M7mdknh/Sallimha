@@ -204,6 +204,19 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "We are sorry the experience fell short. The supervisor has been notified to follow up.",
     },
     "guest.thanks": {"ar": "شكرًا لتقييمك.", "en": "Thank you for your feedback."},
+    # The team's decision on a booking request (ADR-0020 amendment 2026-12-14): sent once, usually as a template, since
+    # the decision often comes after the 24-hour window.
+    "booking.confirmed": {
+        "ar": "*تم تأكيد حجزك* رقم {ref}\n\nالموعد: *{date}*\nالمكان: *{place}*\n\n"
+        "سيتواصل معك فريقنا قبل المناسبة لترتيب التفاصيل.",
+        "en": "*Your booking {ref} is confirmed*\n\nDate: *{date}*\nPlace: *{place}*\n\n"
+        "Our team will contact you before the event to arrange the details.",
+    },
+    "booking.declined": {
+        "ar": "نعتذر، لم نتمكن من قبول طلب الحجز رقم {ref}. إن رغبت بموعد آخر فردّ على هذه الرسالة، ويسعدنا خدمتك.",
+        "en": "We are sorry: we could not accept booking request {ref}. If you would like another date, reply to this "
+        "message and we will be glad to help.",
+    },
     "guest.duplicate": {
         "ar": "طلبك مسجل بالفعل. الحالة الحالية: {status}.",
         "en": "Your request is already recorded. Current status: {status}.",
@@ -436,6 +449,8 @@ TEMPLATE_PARAMS: dict[str, tuple[str, ...]] = {
     "guest.delivered": (),
     "guest.withdrawn": ("ticket",),
     "guest.cancelled": ("ticket",),
+    "booking.confirmed": ("ref", "date", "place"),
+    "booking.declined": ("ref",),
 }
 
 # Templates approved under another name in one language. Meta moved the Arabic `valet_request_alert` to Marketing,
@@ -443,6 +458,10 @@ TEMPLATE_PARAMS: dict[str, tuple[str, ...]] = {
 # template. Any other template and language: the kind's name with "_" for ".".
 TEMPLATE_NAMES: dict[tuple[str, str], str] = {
     ("valet.request_alert", "ar"): "valet_request_alert_ar",
+    # New templates are submitted as one template per language from the start, so a recategorised language never
+    # blocks the other.
+    ("booking.confirmed", "ar"): "booking_confirmed_ar",
+    ("booking.declined", "ar"): "booking_declined_ar",
 }
 
 

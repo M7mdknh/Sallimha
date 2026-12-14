@@ -277,3 +277,33 @@ beginning".
     the kept id covers it either way.
 - **Where it shows**: the rating as a pill on the conversation (list and page) and the note on the conversation page,
   in Requests → Conversations.
+
+## Amendment 2026-12-14: the customer hears the decision on a booking
+
+- The owner's words: "Customers must have confirmation or decline messages (in WhatsApp) for their reservation
+  requests".
+- **Confirmation (`booking.confirmed`):** sent when an admin turns a booking into a project. It gives:
+  - the reference (B-…);
+  - the project's start at its place («الخميس 14 يناير 2027، 8:00 م»);
+  - the place's name;
+  - that the team will contact the customer before the event.
+- **Apology (`booking.declined`):** sent when an admin declines a booking. It gives the reference, and invites the
+  customer to reply for another date. The reply reaches the front desk as usual.
+- **Delivery:**
+  - The message goes to the number that sent the request, in the request's language.
+  - It is queued in the same transaction as the decision (dedupe key).
+  - The apology is sent once per booking. Declining again after reopening sends nothing more.
+  - The confirmation is sent once per project. A booking whose project was deleted and that is converted again
+    confirms the new project's date and place.
+  - Deleting a project does not message the customer.
+  - Inside the 24-hour window it is a plain message; after it, the approved Utility template. In Arabic that is
+    `booking_confirmed_ar` / `booking_declined_ar`; in English `booking_confirmed` / `booking_declined`. New templates
+    get one template per language from the start, so a language Meta recategorises never blocks the other.
+- **Only decisions send:** "Contacted" sends nothing. Supervisors cannot decide (403).
+- **Customer-page bookings** (ADR-0029) are told too. The decision is the team's, taken after they have contacted the
+  number.
+- **In the app:**
+  - «اعتذار عن الحجز» now asks once more, because it messages the customer.
+  - The project form says that creating the project sends the confirmation.
+- **BLOCKED:** until the four templates are approved and the messages are observed on a real phone. Before approval, a
+  decision outside the window fails to send and shows in the messages needing attention.

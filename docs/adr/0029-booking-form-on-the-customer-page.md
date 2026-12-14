@@ -24,7 +24,7 @@
   (`frontdesk.record_booking`), with `source = WEB` (WhatsApp ones are `WHATSAPP`; migration 0022). It shows in
   Requests → Booking requests with «من الموقع · الرقم غير مؤكَّد» / "From the website · number not confirmed", and is
   converted to a project the same way.
-- **Nothing is sent to WhatsApp.** Nobody has confirmed that the number belongs to the person who typed it, and a
+- **Nothing is sent to WhatsApp when the form is sent** (since 2026-12-14 the team's decision is: ADR-0020 amendment). Nobody has confirmed that the number belongs to the person who typed it, and a
   first message outside the 24-hour window would need an approved template. The team contacts the number. Changing
   the booking's status or converting it sends nothing either.
 

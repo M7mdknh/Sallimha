@@ -70,7 +70,7 @@ def _documented_variables() -> dict[str, tuple[str, ...]]:
     rows = {}
     for line in DOC.read_text(encoding="utf-8").splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) == 4 and cells[0].startswith(("`guest_", "`valet_")):
+        if len(cells) == 4 and cells[0].startswith(("`guest_", "`valet_", "`booking_")):
             names = cells[2]
             rows[cells[0].strip("`").replace("_", ".", 1)] = () if names == "—" else tuple(
                 n.strip() for n in names.split(","))

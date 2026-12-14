@@ -96,4 +96,10 @@ test("a visitor books from the page without WhatsApp, and the booking reaches th
   await expect(booking).toContainText(reference);
   await expect(booking).toContainText("من الموقع · الرقم غير مؤكَّد"); // the team knows nobody confirmed the number
   await expect(booking.getByRole("button", { name: "اعتذار عن الحجز" })).toHaveClass(/btn-danger/);
+
+  // Declining asks once more, because it messages the customer (SIMULATED), then the booking shows as declined.
+  await booking.getByRole("button", { name: "اعتذار عن الحجز" }).click();
+  await expect(booking.getByTestId("decline-confirm")).toContainText("سيصل العميل اعتذار على واتساب");
+  await booking.getByRole("button", { name: "اعتذر وأرسل الرسالة" }).click();
+  await expect(page.locator(".row", { hasText: name }).first()).toContainText("معتذَر عنه");
 });
