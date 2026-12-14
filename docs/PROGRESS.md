@@ -2,6 +2,16 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-14 — Customer page: "How it works" in words; dark empty box fixed
+
+- **The dark box:** the video frame's class (`.lp-phone`) had the same name as the «جوالك خارج الخدمة؟» section,
+  which turned that section into a tall dark box. The frame is now `.lp-device`.
+- **New section:** "كيف تعمل الخدمة" follows the hero, with the four steps in words and what the organiser, the guests
+  and the valet team gain. The video illustrates it and is no longer the only explanation.
+- The hero line now speaks of speed.
+- Customer-page and layout browser tests (desktop and phone): PASS. The full suite on main before this change
+  (a4fe1db's code): 86 passed, 0 failed.
+
 ## 2026-12-14 — Video on the customer page (ADR-0021 amendment)
 
 - A 46-second, phone-shaped video in Arabic and English replaces the ticket stub in the hero. It sells speed, in four

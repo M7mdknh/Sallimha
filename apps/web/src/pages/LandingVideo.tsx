@@ -55,7 +55,7 @@ export default function LandingVideo({ lang }: { lang: Lang }) {
 
   return (
     <figure className="lp-video" aria-labelledby="lp-video-h">
-      <div className="lp-phone">
+      <div className="lp-device">
         <video key={lang} ref={video} src={`/video/sallimhum-${lang}.mp4`} poster={`/video/sallimhum-${lang}.jpg`}
           muted={muted} playsInline loop preload="metadata" aria-labelledby="lp-video-h" data-testid="lp-video"
           onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />

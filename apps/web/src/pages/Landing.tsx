@@ -21,11 +21,25 @@ const COPY = {
     switchTo: "English",
     headline: "وصلت، والباقي علينا.",
     what: "خدمة صف السيارات لمناسباتك في المدينة\u00A0المنورة.",
-    how: "نستلم سيارة ضيفك عند الباب، وتصله تذكرتها على واتساب، ويطلبها من هناك حين يستعد للمغادرة.",
+    how: "نستلم سيارة ضيفك عند الباب، ويطلبها من جواله قبل أن يقوم من مقعده، فتكون جاهزة حين يصل إلى الباب.",
     cta: "احجز عبر واتساب",
     ctaShort: "واتساب",
     ctaFailed: "تعذّر تحميل رابط واتساب. اضغط لإعادة المحاولة.",
     qr: "امسح الرمز لتفتح المحادثة من جوالك",
+    howTitle: "كيف تعمل الخدمة",
+    howLead: "من الحجز إلى تسليم السيارة لضيفك، في أربع خطوات.",
+    steps: [
+      ["احجز في دقيقة", "أرسل لنا موعد مناسبتك ومكانها وعدد السيارات المتوقّع، عبر واتساب أو من نموذج الحجز في هذه الصفحة، ويتواصل معك فريقنا بالسعر والتفاصيل."],
+      ["استلام فوري عند الباب", "يسلّم الضيف مفتاحه لفريقنا ويدخل مباشرة. تصله على واتساب رسالة برقم تذكرته، ثم بطاقة سيارته عند اكتمال الركن."],
+      ["يطلب سيارته وهو في مقعده", "حين يستعد للمغادرة يضغط «اطلب سيارتي» في الرسالة. يظهر الطلب فورًا في تطبيق الفاليه، فيأخذه أحدهم ويبدأ إحضار السيارة."],
+      ["جاهزة قبل أن يصل الباب", "تصله رسالة حين تصبح سيارته جاهزة عند نقطة التسليم. يطابق الفاليه رقم التذكرة واللوحة مع بطاقة السيارة قبل أن يسلّمه المفتاح."],
+    ],
+    gainsTitle: "ماذا يكسب كل طرف",
+    gains: [
+      ["لمنظّم المناسبة", "حجز سهل، وخدمة منظّمة يلمسها ضيوفك من لحظة الوصول حتى المغادرة، وفريق يتابع التفاصيل معك."],
+      ["لضيوفك", "لا تذاكر ورقية ولا طابور عند المغادرة: التذكرة في جوالهم، والسيارة تُطلب قبل الوصول إلى الباب."],
+      ["لفريق الفاليه", "كل طلب يظهر فورًا على شاشة واحدة، ويختار الفاليه السيارة التي يُحضرها، فيسير العمل بلا فوضى."],
+    ],
     bookTitle: "احجز سلّمهم لمناسبتك",
     bookBody: "أرسل لنا تاريخ المناسبة ووقتها ومكانها وعدد السيارات المتوقّع، عبر واتساب أو من النموذج هنا، ويتواصل معك فريقنا بالسعر والتفاصيل.",
     bookTypes: ["الزواجات", "المؤتمرات", "الحفلات الخاصة", "الفنادق والمطاعم"],
@@ -48,11 +62,25 @@ const COPY = {
     switchTo: "العربية",
     headline: "Arrive. We’ll take it from here.",
     what: "Valet parking for your events in Madinah.",
-    how: "We take your guest’s car at the door, their ticket arrives on WhatsApp, and they request the car from there when they are ready to leave.",
+    how: "We take your guest’s car at the door; they request it from their phone before they stand up, and it is ready when they reach the door.",
     cta: "Book on WhatsApp",
     ctaShort: "WhatsApp",
     ctaFailed: "Couldn’t load the WhatsApp link. Tap to try again.",
     qr: "Scan to open the chat on your phone",
+    howTitle: "How it works",
+    howLead: "From booking to handing the car back to your guest, in four steps.",
+    steps: [
+      ["Book in a minute", "Send us the date, place and expected number of cars, on WhatsApp or with the booking form on this page, and our team contacts you with a price and details."],
+      ["Instant drop-off at the door", "Guests hand their key to our team and walk straight in. A WhatsApp message gives them their ticket number, then their car card once the car is parked."],
+      ["Request it from their seat", "When they are ready to leave, they tap “Request my car” in the message. The request shows at once in the valets’ app, and one of them takes it and fetches the car."],
+      ["Ready before they reach the door", "A message tells them when the car is ready at the pickup point. The valet matches the ticket number and plate with the car card before handing over the key."],
+    ],
+    gainsTitle: "What each side gains",
+    gains: [
+      ["For event organisers", "Easy booking, and an organised service your guests notice from arrival to departure, with a team that follows the details with you."],
+      ["For your guests", "No paper tickets and no queue on the way out: the ticket is on their phone, and the car is requested before they reach the door."],
+      ["For the valet team", "Every request appears at once on one screen, and each valet chooses the car to bring, so the work runs without confusion."],
+    ],
     bookTitle: "Book Sallimhum for your event",
     bookBody: "Send us the date, time and place of your event and the number of cars you expect, on WhatsApp or with the form here, and our team will contact you with a price and details.",
     bookTypes: ["Weddings", "Conferences", "Private parties", "Hotels and restaurants"],
@@ -174,6 +202,25 @@ export default function Landing() {
           </div>
 
           <LandingVideo lang={lang} />
+        </section>
+
+        <section className="lp-works" aria-labelledby="lp-works-h">
+          <div className="lp-wrap">
+            <h2 id="lp-works-h">{c.howTitle}</h2>
+            <p className="lp-lead">{c.howLead}</p>
+            <ol className="lp-steps">
+              {c.steps.map(([title, body], i) => (
+                <li key={title}>
+                  <span className="n" aria-hidden="true">{i + 1}</span>
+                  <div><h3>{title}</h3><p>{body}</p></div>
+                </li>
+              ))}
+            </ol>
+            <h2 className="lp-gains-title" id="lp-gains-h">{c.gainsTitle}</h2>
+            <ul className="lp-gains" aria-labelledby="lp-gains-h">
+              {c.gains.map(([who, body]) => <li key={who}><h3>{who}</h3><p>{body}</p></li>)}
+            </ul>
+          </div>
         </section>
 
         <section className="lp-book" aria-labelledby="lp-book-h">

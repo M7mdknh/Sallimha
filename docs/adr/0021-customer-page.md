@@ -68,3 +68,10 @@
   - Pause and Sound buttons are always there.
   - With reduced motion preferred, it does not start by itself.
 - **Source:** `marketing/video` (README). Change the words there and render both languages again.
+- **2026-12-14, later:** the page explains the service in its own words, with the video as an illustration. The owner's
+  words: "the video not suppose to be the main source of information the website is".
+  - A "كيف تعمل الخدمة / How it works" section follows the hero, with the same four steps in words and what each side
+    gains (organiser, guests, valet team).
+  - The hero line now speaks of speed instead of WhatsApp.
+  - The video's frame is `.lp-device`. Its first name, `.lp-phone`, was already the phone-off section's class, which
+    turned that section into a tall dark box.
