@@ -384,6 +384,12 @@ def _tell_customer(booking, kind: str, *, once_per: str = "", **params) -> None:
                    dedupe_key=f"{kind}:{booking.id}{':' + once_per if once_per else ''}")
 
 
+def _may_tell(booking) -> bool:
+    """A WhatsApp booking's number wrote to us. A customer-page number was typed by whoever filled in the form
+    (ADR-0029), so it hears a decision only after the team marked it contacted: someone spoke with that number."""
+    return booking.source == BookingRequest.Source.WHATSAPP or booking.status == BookingRequest.Status.CONTACTED
+
+
 def _when(event, language: str) -> str:
     """The project's start at its place, as the customer reads it: «الخميس 14 يناير 2027، 8:00 م»."""
     from messaging.flows.front_desk import show_date, show_time
@@ -402,7 +408,8 @@ def set_booking_status(actor, booking, status: str) -> BookingRequest:
         booking = BookingRequest.objects.select_for_update().get(pk=booking.pk)
         if booking.status == BookingRequest.Status.CONVERTED:
             raise DomainError("invalid_state")  # a project exists for it
-        declined = status == BookingRequest.Status.DECLINED and booking.status != BookingRequest.Status.DECLINED
+        declined = (status == BookingRequest.Status.DECLINED and booking.status != BookingRequest.Status.DECLINED
+                    and _may_tell(booking))
         BookingRequest.objects.filter(pk=booking.pk).update(status=status, handled_by=actor,
                                                             updated_at=timezone.now())
         _audit("frontdesk.booking_status", actor, "booking", booking.id, status=status)
@@ -438,8 +445,9 @@ def convert_booking(actor, booking, *, name: str, starts_at, venue=None, new_pla
         BookingRequest.objects.filter(pk=booking.pk).update(status=BookingRequest.Status.CONVERTED, event=event,
                                                             handled_by=actor, updated_at=timezone.now())
         _audit("frontdesk.booking_converted", actor, "booking", booking.id, event_id=event.id)
-        _tell_customer(booking, "booking.confirmed", once_per=str(event.id), date=_when(event, booking.language),
-                       place=venue.name)
+        if _may_tell(booking):
+            _tell_customer(booking, "booking.confirmed", once_per=str(event.id), date=_when(event, booking.language),
+                           place=venue.name)
     return event
 
 

@@ -7,7 +7,8 @@ Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT 
 - **Confirmation:** turning a booking into a project sends the customer «تم تأكيد حجزك رقم B-…» with the project's
   date, time and place.
 - **Apology:** declining sends an apology with the reference.
-- **Delivery:** once each, in the request's language, for WhatsApp and website bookings. Inside the 24-hour window it
+- **Delivery:** once each, in the request's language. WhatsApp bookings are always told; website bookings only
+  after the team has marked them «تم التواصل» (their number was only typed). Inside the 24-hour window it
   is a plain message; after it, a Utility template.
 - **In the app:** declining now asks for confirmation, and the project form says the customer will be told.
 - **Checks:** backend tests and the front-desk and customer-page browser tests (desktop and phone): PASS. The tests

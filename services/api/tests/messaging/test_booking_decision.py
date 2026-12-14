@@ -93,3 +93,16 @@ def test_a_supervisor_cannot_decide_so_nothing_is_sent(world):
     supervisor = login_as(world.supervisor)
     assert _post(supervisor, f"/api/requests/bookings/{booking_id}/status", {"status": "DECLINED"}).status_code == 403
     assert not _sent(PAGE_PHONE).exists()
+
+
+def test_an_uncontacted_page_booking_is_never_messaged_its_number_was_only_typed(world):
+    """Someone may type another person's number on the page: declining or confirming that booking before the team has
+    spoken with the number (marked it contacted) sends nothing."""
+    booking_id = _page_booking()
+    admin = login_as(world.admin)
+    assert _post(admin, f"/api/requests/bookings/{booking_id}/status", {"status": "DECLINED"}).status_code == 200
+    assert _post(admin, f"/api/requests/bookings/{booking_id}/status", {"status": "NEW"}).status_code == 200
+    made = _post(admin, f"/api/requests/bookings/{booking_id}/convert",
+                 {"name": "Wedding", "starts_at_local": "2027-01-14T20:00", "venue_id": world.event.venue_id})
+    assert made.status_code == 200, made.json()
+    assert not _sent(PAGE_PHONE).exists()
