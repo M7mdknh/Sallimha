@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 
 import { api, isAdmin, type Me } from "../api/client";
 import { setLang } from "../i18n";
+import { REQUESTS_CHANGED } from "../requestsChanged";
 import { navigate, usePath } from "../router";
 import { usePoll } from "../usePoll";
 import { useT, type StringKey } from "../strings";
@@ -31,10 +32,16 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const path = usePath();
   const links = navLinks(me);
   const current = section(path, links);
-  // New front-desk requests (ADR-0020): bookings (admins), phone-died car help and open conversations.
+  // What waits for the team (ADR-0020): new bookings (admins), new phone-died car help, and conversations whose last
+  // message is the customer's. The Requests page shows the same counts on its tabs.
   const summary = usePoll(api.requestsSummary, 30_000, []);
+  useEffect(() => {
+    const again = () => void summary.refresh();
+    window.addEventListener(REQUESTS_CHANGED, again);
+    return () => window.removeEventListener(REQUESTS_CHANGED, again);
+  }, [summary.refresh]);
   const pending = summary.data
-    ? summary.data.bookings_new + summary.data.car_help_new + summary.data.conversations_open : 0;
+    ? summary.data.bookings_new + summary.data.car_help_new + summary.data.conversations_waiting : 0;
   return (
     <div className="app">
       <header className="topbar">

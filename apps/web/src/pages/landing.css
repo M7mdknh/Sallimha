@@ -57,51 +57,23 @@
 .lp-action.is-failed { font: inherit; font-weight: 700; font-size: 1rem; border: 0; text-align: start; }
 .lp-hero-action .lp-action { width: 100%; }
 
-/* The ticket stub: white paper, a perforated tear, the big ticket number, the stages */
-.lp-ticket {
-  position: relative; background: var(--sl-surface); color: var(--sl-ink); border-radius: 18px;
-  box-shadow: 0 24px 48px -12px rgba(10, 6, 16, .45), 0 2px 6px rgba(10, 6, 16, .2);
-  padding: 24px 20px 20px; max-width: 560px; width: 100%; justify-self: center;
-  margin-bottom: -72px; z-index: 1; /* the stub stands on the plum and reaches into the next section */
-}
-.lp-ticket-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.lp-ticket-head h2 { margin: 0; font-size: 1.125rem; line-height: 1.5; color: var(--sl-plum); max-width: 14em; }
-.lp-ticket-number { margin: 0; display: grid; justify-items: end; color: var(--sl-muted); font-size: .875rem; font-weight: 700; }
-.lp-ticket-number bdi {
-  font-size: 3.5rem; line-height: 1; color: var(--sl-plum); font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
-}
-.lp-tear {
-  position: relative; height: 2px; margin: 20px -20px 4px;
-  background: repeating-linear-gradient(90deg, var(--sl-border) 0 8px, transparent 8px 14px);
-}
-.lp-tear::before, .lp-tear::after {
-  content: ""; position: absolute; top: 50%; width: 22px; height: 22px; border-radius: 50%; transform: translateY(-50%);
-  background: var(--sl-plum);
-}
-.lp-tear::before { inset-inline-start: -11px; }
-.lp-tear::after { inset-inline-end: -11px; }
-.lp-stages { list-style: none; margin: 0; padding: 0; display: grid; }
-.lp-stages li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; padding: 16px 0; }
-.lp-stages li + li { border-top: 1px solid #EEE9F2; }
-.lp-stages h3 { margin: 2px 0 8px; font-size: 1rem; color: var(--sl-plum); }
-.lp-stamp {
-  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--sl-tint-neutral, #F1EDF5); color: var(--sl-muted);
-  transition: background-color 280ms var(--lp-ease), color 280ms var(--lp-ease), transform 420ms var(--lp-ease);
-  transition-delay: calc(var(--i) * 420ms);
-}
-.lp-ticket.is-stamped .lp-stamp { background: var(--sl-gold); color: var(--sl-plum); transform: rotate(-8deg); }
-.lp-msg {
-  margin: 0; padding: 12px 14px; border-radius: 12px; background: #F6F3F9; color: var(--sl-ink);
-  font-size: .9375rem; line-height: 1.7;
-}
-.lp-msg p { margin: 0; }
-.lp-msg-button {
-  display: inline-block; margin-top: 10px; padding: 6px 14px; border-radius: 999px;
-  border: 1px solid var(--sl-control-border); color: var(--sl-purple); font-weight: 700; font-size: .875rem;
-}
-.lp-stage-note { margin: 8px 0 0; color: var(--sl-muted); font-size: .875rem; line-height: 1.6; }
-.lp-sample { margin: 8px 0 0; color: var(--sl-muted); font-size: .875rem; line-height: 1.6; }
+/* The video in a phone frame (ADR-0021 amendment 2026-12-14): it stands on the plum and reaches into the next section,
+   where the ticket stub used to. */
+.lp-video { margin: 0 0 -72px; justify-self: center; display: grid; gap: 12px; justify-items: center; z-index: 1;
+  width: min(78vw, 320px); }
+.lp-phone { position: relative; width: 100%; aspect-ratio: 9 / 16; border-radius: 34px; padding: 8px; background: #120D1B;
+  box-shadow: 0 24px 48px -12px rgba(10, 6, 16, .55), 0 2px 6px rgba(10, 6, 16, .3); }
+.lp-phone video { position: absolute; inset: 8px; display: block; width: calc(100% - 16px); height: calc(100% - 16px);
+  max-width: none; object-fit: cover; border-radius: 27px; background: var(--sl-plum); }
+.lp-video-controls { position: absolute; inset-block-end: 18px; inset-inline-end: 18px; display: flex; gap: 8px; }
+.lp-video-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(37, 27, 53, .82); color: #fff; box-shadow: 0 4px 12px rgba(10, 6, 16, .35); }
+.lp-video-btn:hover { background: var(--sl-plum); }
+.lp-video-btn[aria-pressed="true"] { background: var(--sl-gold); color: var(--sl-plum); }
+.lp-video figcaption { display: grid; gap: 2px; text-align: center; padding: 6px 12px; border-radius: 12px; background: var(--sl-surface);
+  box-shadow: 0 8px 20px -12px rgba(37, 27, 53, .4); }
+.lp-video-title { font-weight: 700; color: var(--sl-plum); font-size: .9375rem; }
+.lp-video-sample { color: var(--sl-muted); font-size: .8125rem; }
 
 /* Sections below */
 .lp-wrap { max-width: 1160px; margin: 0 auto; padding: 0 16px; display: grid; gap: 16px; justify-items: start; }
@@ -171,9 +143,8 @@
     color: var(--lp-on-plum-soft); font-size: .875rem; max-width: 220px;
   }
   .lp-qr img { width: 96px; height: 96px; border-radius: 10px; background: #fff; padding: 4px; }
-  .lp-ticket { margin-top: 24px; margin-bottom: -96px; padding: 28px 28px 24px; }
+  .lp-video { margin-top: 24px; margin-bottom: -96px; width: 340px; }
   .lp-book { padding-top: 152px; }
-  .lp-tear { margin-inline: -28px; }
   .lp-reg-facts { grid-template-columns: max-content max-content max-content; column-gap: 48px; }
   .lp-reg-facts dd, .lp-reg-facts dt { white-space: nowrap; }
   .lp-badge { grid-template-columns: auto 1fr; column-gap: 20px; padding: 28px 32px; }
@@ -183,6 +154,59 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp-stamp, .lp-action, .lp-float { transition: none; }
-  .lp-ticket.is-stamped .lp-stamp { transform: none; }
+  .lp-action, .lp-float { transition: none; }
+}
+
+/* The booking form beside WhatsApp (ADR-0029): a second, quieter way in that opens in place. */
+.lp-webbook { display: grid; gap: 12px; width: 100%; max-width: 720px; justify-items: start; }
+.lp-or {
+  display: flex; align-items: center; gap: 12px; margin: 4px 0 0; width: 100%; max-width: 320px;
+  color: var(--sl-muted); font-size: .9375rem;
+}
+.lp-or::before, .lp-or::after { content: ""; flex: 1; height: 1px; background: var(--sl-border); }
+.lp-action-plum {
+  font: inherit; font-weight: 700; font-size: 1.0625rem; background: var(--sl-surface); color: var(--sl-plum);
+  border: 2px solid var(--sl-plum);
+}
+.lp-action-plum:hover { background: #F6F3F9; }
+.lp-action-plum[aria-expanded="true"] { background: var(--sl-plum); color: #FFFFFF; }
+.lp-webbook [hidden] { display: none; }
+.lp-form, .lp-received {
+  display: grid; gap: 16px; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 20px;
+  background: var(--sl-surface); border: 1px solid var(--sl-border); border-radius: 16px;
+  box-shadow: 0 12px 28px -14px rgba(37, 27, 53, .35);
+}
+.lp-form-intro { margin: 0; color: var(--sl-ink); line-height: 1.7; }
+.lp-field { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.lp-field label { font-weight: 700; color: var(--sl-plum); }
+.lp-optional { font-weight: 400; color: var(--sl-muted); }
+.lp-field input, .lp-field select, .lp-field textarea {
+  box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 12px; font: inherit; font-size: 1rem;
+  color: var(--sl-ink); background: var(--sl-surface); border: 1px solid var(--sl-control-border);
+  border-radius: var(--sl-radius-input);
+}
+.lp-field textarea { resize: vertical; }
+.lp-field input[dir="ltr"] { text-align: start; }
+[dir="rtl"] .lp-field input[dir="ltr"] { text-align: right; }
+.lp-field [aria-invalid="true"] { border-color: var(--sl-danger, #B42318); border-width: 2px; }
+.lp-field-hint { margin: 0; color: var(--sl-muted); font-size: .875rem; line-height: 1.6; }
+.lp-field-err { margin: 0; color: var(--sl-danger, #B42318); font-size: .875rem; font-weight: 700; }
+.lp-field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.lp-form-problem {
+  margin: 0; padding: 12px 14px; border-radius: 10px; background: #FDECEA; color: var(--sl-danger, #B42318);
+  font-weight: 700; line-height: 1.6;
+}
+.lp-form-submit { width: 100%; border: 0; font: inherit; font-weight: 700; font-size: 1.125rem; }
+.lp-form-submit:disabled { opacity: .7; cursor: progress; transform: none; }
+.lp-trap { position: absolute; inset-inline-start: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.lp-received h3 { margin: 0; font-size: 1.25rem; color: var(--sl-plum); }
+.lp-received p { margin: 0; line-height: 1.7; }
+.lp-link-button {
+  justify-self: start; padding: 8px 0; background: none; border: 0; font: inherit; font-weight: 700;
+  color: var(--sl-purple); text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
+}
+@media (min-width: 700px) {
+  .lp-form { grid-template-columns: 1fr 1fr; gap: 18px 20px; padding: 28px; }
+  .lp-form-intro, .lp-field-wide, .lp-form-problem, .lp-form-submit { grid-column: 1 / -1; }
+  .lp-form-submit { justify-self: start; width: auto; min-width: 260px; }
 }

@@ -1,0 +1,606 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Sallimhum promo</title>
+<!-- The customer page's video, phone-shaped (1080 × 1920). Every frame is a pure function of time: render.cjs calls
+     seek(t) and screenshots, and mixes the sound cues in SOUNDS (audio.py). promo.html?lang=ar&play=1 plays it live.
+     Messages are the product's own (services/api/messaging/catalogue.py), the card is the real renderer's output
+     (messaging/card.py) and the valet screens follow the app (apps/web/src/valet). Ticket 027 is a sample. -->
+<style>
+@font-face { font-family: "Noto Sans Arabic"; src: url("../../apps/web/public/brand/fonts/NotoSansArabic-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Noto Sans Arabic"; src: url("../../apps/web/public/brand/fonts/NotoSansArabic-Bold.ttf"); font-weight: 700; }
+@font-face { font-family: "Noto Sans"; src: url("../../apps/web/public/brand/fonts/NotoSans-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Noto Sans"; src: url("../../apps/web/public/brand/fonts/NotoSans-Bold.ttf"); font-weight: 700; }
+:root {
+  --plum: #251B35; --purple: #62429B; --gold: #C6A15B; --gold-ink: #E4C68A; --paper: #F7F4EE; --ink: #25202D;
+  --muted: #655D70; --border: #DCD5E3; --success: #216E53; --on-plum: #F2EDF7; --on-plum-soft: #CFC4DD;
+  --wa-head: #008069; --wa-bg: #EFEAE2; --wa-out: #D9FDD3; --wa-meta: #667781; --wa-link: #027EB5; --wa-green: #00A884;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #000; }
+html[lang="ar"] body { font-family: "Noto Sans Arabic", "Noto Sans", sans-serif; }
+html[lang="en"] body { font-family: "Noto Sans", "Noto Sans Arabic", sans-serif; }
+#frame { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--paper); color: var(--ink); }
+.ltr { direction: ltr; unicode-bidi: isolate; }
+svg { display: block; }
+
+/* --- the top: progress, caption, whose screen ------------------------------------------------------------------ */
+#progress { position: absolute; top: 56px; left: 64px; right: 64px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.seg { display: grid; gap: 12px; }
+.seg .bar { height: 10px; border-radius: 5px; background: #E4DDEA; overflow: hidden; }
+.seg .bar i { display: block; height: 100%; width: 0; background: var(--purple); border-radius: 5px; }
+.seg span { font-size: 26px; font-weight: 700; color: #A79DB3; text-align: center; }
+.seg.on span { color: var(--plum); }
+.caption { position: absolute; top: 168px; left: 64px; right: 64px; display: grid; gap: 14px; justify-items: start; }
+.caption .num { font-size: 30px; font-weight: 700; color: var(--purple); }
+.caption h2 { margin: 0; font-size: 74px; line-height: 1.22; color: var(--plum); font-weight: 700; }
+html[lang="en"] .caption h2 { font-size: 64px; letter-spacing: -0.015em; line-height: 1.12; }
+.caption p { margin: 0; font-size: 36px; line-height: 1.5; color: var(--muted); }
+#who { position: absolute; top: 512px; left: 50%; display: flex; align-items: center; gap: 12px; padding: 10px 26px;
+  border-radius: 999px; background: var(--plum); color: var(--gold-ink); font-size: 28px; font-weight: 700; white-space: nowrap; }
+#who svg { width: 30px; height: 30px; }
+
+/* --- the app panel: phone screens drawn at 400 CSS px and scaled ×2.7 ---------------------------------------------- */
+#panel { position: absolute; left: 0; top: 600px; width: 1080px; height: 1320px; border-radius: 56px 56px 0 0; overflow: hidden;
+  box-shadow: 0 -18px 50px -20px rgba(37, 27, 53, .45); background: #fff; }
+#vp { position: absolute; left: 0; top: 0; width: 400px; height: 489px; transform: scale(2.7); transform-origin: 0 0; overflow: hidden; }
+.scr { position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; }
+.status { height: 24px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+  font-size: 11px; font-weight: 700; direction: ltr; }
+.status .icons { display: flex; gap: 4px; align-items: center; }
+
+/* website */
+#web { background: var(--paper); }
+#web .status { background: var(--plum); color: #fff; }
+.web-top { height: 46px; flex: none; background: var(--plum); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+.web-top img { width: 30px; }
+.web-top span { border: 1px solid rgba(228, 198, 138, .5); color: var(--gold-ink); border-radius: 6px; padding: 2px 10px; font-size: 11px; font-weight: 700; }
+.web-scroll { position: relative; flex: 1; overflow: hidden; }
+.web-page { position: absolute; left: 0; right: 0; top: 0; padding: 18px 16px; display: grid; gap: 10px; }
+.web-page h3 { margin: 0; font-size: 21px; color: var(--plum); line-height: 1.4; }
+.web-page .lead { margin: 0; font-size: 12.5px; line-height: 1.7; }
+.wbtn { height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13.5px; font-weight: 700; }
+.wbtn.gold { background: var(--gold); color: var(--plum); box-shadow: 0 4px 12px rgba(10, 6, 16, .22); }
+.wbtn.line { background: #fff; border: 2px solid var(--plum); color: var(--plum); }
+.wbtn.line.open { background: var(--plum); color: #fff; }
+.or { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.wform { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: grid; gap: 8px; overflow: hidden; }
+.wf { display: grid; gap: 3px; }
+.wf label { font-size: 10.5px; font-weight: 700; color: var(--plum); }
+.wf .in { height: 30px; border: 1px solid #B9AFC5; border-radius: 6px; padding: 0 8px; display: flex; align-items: center; font-size: 12px; white-space: nowrap; overflow: hidden; }
+.wf .in.on { border: 2px solid var(--purple); }
+.caret { display: inline-block; width: 1px; height: 15px; background: var(--purple); margin-inline-start: 1px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#received { position: absolute; left: 16px; right: 16px; top: 120px; background: #fff; border: 1px solid var(--border); border-radius: 14px;
+  padding: 18px; display: grid; gap: 8px; box-shadow: 0 16px 34px -14px rgba(37, 27, 53, .5); }
+#received .tick { width: 44px; height: 44px; border-radius: 50%; background: var(--success); display: grid; place-items: center; }
+#received h4 { margin: 0; font-size: 19px; color: var(--plum); }
+#received p { margin: 0; font-size: 12.5px; line-height: 1.6; }
+
+/* lock screen */
+#lock { background: linear-gradient(160deg, #3A2A55 0%, #251B35 55%, #120D1B 100%); color: #fff; }
+#lock .status { color: #fff; }
+.lock-time { text-align: center; margin-top: 34px; }
+.lock-time b { display: block; font-size: 64px; font-weight: 400; line-height: 1.1; direction: ltr; }
+.lock-time span { font-size: 14px; opacity: .85; }
+.lock-mark { position: absolute; bottom: 40px; left: 50%; width: 150px; margin-left: -75px; opacity: .12; }
+#notif { position: absolute; left: 12px; right: 12px; top: 176px; padding: 10px 12px; border-radius: 18px; background: rgba(245, 242, 248, .94);
+  color: #1d1a22; display: grid; gap: 3px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+#notif .app { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: #55505c; }
+#notif .app i { width: 18px; height: 18px; border-radius: 5px; background: #25D366; display: grid; place-items: center; }
+#notif .app em { margin-inline-start: auto; font-style: normal; }
+#notif b { font-size: 13px; }
+#notif p { margin: 0; font-size: 12px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* WhatsApp chat */
+#wa { background: var(--wa-bg); }
+#wa .status { background: var(--wa-head); color: #fff; }
+.wa-head { height: 52px; flex: none; background: var(--wa-head); color: #fff; display: flex; align-items: center; gap: 8px; padding: 0 8px; }
+.wa-head .av { width: 36px; height: 36px; border-radius: 50%; background: var(--plum); display: grid; place-items: center; overflow: hidden; }
+.wa-head .av img { width: 28px; }
+.wa-head .nm { flex: 1; display: grid; line-height: 1.25; }
+.wa-head .nm b { font-size: 15px; }
+.wa-head .nm small { font-size: 10.5px; opacity: .85; }
+.wa-head .ic { display: flex; gap: 16px; padding-inline-end: 6px; }
+.wa-body { position: relative; flex: 1; overflow: hidden; }
+.wa-wall { position: absolute; inset: 0; opacity: .07; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.4'%3E%3Ccircle cx='14' cy='14' r='6'/%3E%3Cpath d='M50 8l8 8-8 8-8-8z'/%3E%3Cpath d='M10 52q8-10 16 0t16 0'/%3E%3Crect x='52' y='48' width='14' height='10' rx='3'/%3E%3Cpath d='M36 30l4 8h-8z'/%3E%3C/g%3E%3C/svg%3E"); }
+.wa-stack { position: absolute; inset: 0 0 58px 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 10px 6px; }
+.day { align-self: center; margin: 6px 0 2px; padding: 3px 10px; border-radius: 7px; background: #fff; color: var(--wa-meta); font-size: 10.5px;
+  box-shadow: 0 1px .5px rgba(11, 20, 26, .13); flex: none; }
+.m { flex: none; overflow: hidden; padding: 0 8px; margin: 0 -8px; }
+.bub { position: relative; width: fit-content; max-width: 84%; margin-top: 6px; padding: 6px 8px 5px; border-radius: 8px; background: #fff;
+  font-size: 13.4px; line-height: 1.55; box-shadow: 0 1px .5px rgba(11, 20, 26, .13); }
+.in .bub { border-start-start-radius: 0; }
+.out .bub { margin-inline-start: auto; background: var(--wa-out); border-start-end-radius: 0; }
+.bub::before { content: ""; position: absolute; top: 0; width: 8px; height: 13px; }
+.in .bub::before { inset-inline-start: -7px; background: #fff; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.out .bub::before { inset-inline-end: -7px; background: var(--wa-out); clip-path: polygon(0 0, 100% 0, 0 100%); }
+html[dir="rtl"] .in .bub::before { clip-path: polygon(0 0, 100% 0, 0 100%); }
+html[dir="rtl"] .out .bub::before { clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.bub .meta { float: inline-end; margin-inline-start: 8px; margin-top: 6px; font-size: 9.5px; color: var(--wa-meta); display: inline-flex;
+  gap: 2px; align-items: center; direction: ltr; line-height: 1; }
+.bub img { display: block; width: 100%; border-radius: 6px; margin-bottom: 5px; }
+.bub.card { padding: 3px 3px 5px; max-width: 86%; }
+.bub.card p { padding: 0 5px; margin: 0; }
+.qr { display: grid; gap: 3px; margin-top: 3px; max-width: 86%; }
+.qr span { height: 36px; border-radius: 8px; background: #fff; color: var(--wa-link); display: flex; align-items: center; justify-content: center; gap: 5px;
+  font-size: 13.4px; font-weight: 700; box-shadow: 0 1px .5px rgba(11, 20, 26, .13); }
+.wa-input { position: absolute; left: 6px; right: 6px; bottom: 8px; height: 44px; display: flex; gap: 6px; align-items: center; }
+.wa-input .field { flex: 1; height: 44px; border-radius: 22px; background: #fff; display: flex; align-items: center; gap: 10px; padding: 0 12px;
+  color: #8696A0; font-size: 14px; box-shadow: 0 1px .5px rgba(11, 20, 26, .13); }
+.wa-input .field span { flex: 1; }
+.wa-input .mic { width: 44px; height: 44px; border-radius: 50%; background: var(--wa-green); display: grid; place-items: center; }
+
+/* valet app */
+#valet { background: var(--paper); }
+#valet .status { background: var(--plum); color: #fff; }
+.v-top { height: 48px; flex: none; background: var(--plum); color: #fff; display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.v-top img { width: 26px; }
+.v-top b { font-size: 15px; flex: 1; }
+.v-top .pill { display: flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .12);
+  font-size: 11.5px; }
+.v-top .pill i { width: 8px; height: 8px; border-radius: 50%; background: #5ED39A; }
+.v-proj { padding: 8px 14px 0; font-size: 11.5px; color: var(--muted); }
+.v-proj b { color: var(--ink); }
+.v-body { position: relative; flex: 1; padding: 8px 12px; display: grid; gap: 10px; align-content: start; }
+.vcard { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: grid; gap: 10px;
+  box-shadow: 0 6px 16px -12px rgba(37, 27, 53, .4); position: relative; }
+.vcard h4 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.vcard h4 .cnt { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #E6E0F0; color: var(--plum); font-size: 12px; }
+.vrow { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.vrow b { font-size: 14.5px; display: block; line-height: 1.45; }
+.vrow small { font-size: 11px; color: var(--muted); display: block; }
+.vbtn { height: 44px; border-radius: 10px; background: var(--purple); color: #fff; display: flex; align-items: center; justify-content: center;
+  gap: 6px; font-size: 14.5px; font-weight: 700; padding: 0 14px; }
+.vbtn.small { height: 40px; }
+.vbig { font-size: 26px; font-weight: 700; color: var(--plum); }
+.vgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #F3F0F6; border-radius: 10px; padding: 10px; }
+.vgrid small { display: block; font-size: 10.5px; color: var(--muted); }
+.vgrid b { font-size: 22px; color: var(--plum); }
+.match { border: 1px solid var(--border); border-radius: 10px; background: #F6F3F9; padding: 10px; display: grid; gap: 8px; }
+.match div { display: grid; grid-template-columns: 54px 1fr 22px; align-items: center; gap: 6px; }
+.match small { font-size: 10.5px; color: var(--muted); }
+.match b { font-size: 15px; }
+.match .ok { width: 22px; height: 22px; border-radius: 50%; background: var(--success); display: grid; place-items: center; }
+.vnote { font-size: 12px; font-weight: 700; line-height: 1.6; }
+.vnav { height: 52px; flex: none; margin-top: auto; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; }
+.vnav span { display: grid; place-items: center; font-size: 11px; color: var(--muted); align-content: center; gap: 2px; }
+.vnav span.on { color: var(--purple); font-weight: 700; box-shadow: inset 0 3px 0 var(--gold); }
+.plate-s { display: inline-grid; grid-template-columns: auto auto; border: 1.5px solid #111; border-radius: 4px; font-size: 11px; font-weight: 700;
+  direction: ltr; vertical-align: middle; margin-inline-end: 6px; line-height: 1.3; }
+.plate-s span { padding: 0 5px; text-align: center; }
+.plate-s span + span { border-left: 1.5px solid #111; }
+.plate-s .r2 { border-top: 1.5px solid #111; }
+.glow { position: absolute; inset: -1px; border-radius: 14px; box-shadow: 0 0 0 3px var(--gold); pointer-events: none; }
+
+/* the fingertip */
+#finger { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; z-index: 20; pointer-events: none; }
+#finger .dot { position: absolute; inset: 14px; border-radius: 50%; background: rgba(255, 255, 255, .55); border: 5px solid rgba(37, 27, 53, .75);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .35); }
+#finger .ring { position: absolute; inset: 0; border-radius: 50%; border: 5px solid rgba(98, 66, 155, .7); }
+
+/* plum scenes */
+.plum { position: absolute; inset: 0; background: var(--plum); color: var(--on-plum); z-index: 30; }
+.plum::after { content: ""; position: absolute; inset: auto 0 0 0; height: 14px; background: var(--gold); }
+#intro { display: grid; place-content: center; justify-items: center; gap: 40px; text-align: center; padding: 0 90px; }
+#intro img { width: 400px; }
+#intro h1 { margin: 0; font-size: 96px; line-height: 1.25; color: #fff; }
+html[lang="en"] #intro h1 { font-size: 92px; line-height: 1.1; letter-spacing: -0.02em; }
+#intro p { margin: 0; font-size: 44px; line-height: 1.5; color: var(--gold-ink); font-weight: 700; }
+#benefits { padding: 180px 80px; display: grid; gap: 56px; align-content: center; }
+#benefits h2 { margin: 0 0 10px; font-size: 78px; line-height: 1.25; color: #fff; }
+.ben { display: grid; grid-template-columns: 130px 1fr; gap: 34px; align-items: center; }
+.ben .ico { width: 130px; height: 130px; border-radius: 34px; background: rgba(198, 161, 91, .16); display: grid; place-items: center; color: var(--gold-ink); }
+.ben b { display: block; font-size: 44px; color: var(--gold-ink); }
+.ben span { display: block; font-size: 38px; line-height: 1.5; color: var(--on-plum); }
+#outro { display: grid; place-content: center; justify-items: center; gap: 44px; text-align: center; padding: 0 80px; }
+#outro img { width: 420px; }
+#outro h2 { margin: 0; font-size: 84px; line-height: 1.25; color: #fff; }
+html[lang="en"] #outro h2 { font-size: 80px; line-height: 1.12; letter-spacing: -0.02em; }
+#outro .ctas { display: grid; gap: 22px; width: 760px; }
+#outro .ctas span { padding: 28px; border-radius: 26px; font-size: 44px; font-weight: 700; }
+#outro .ctas .gold { background: var(--gold); color: var(--plum); }
+#outro .ctas .line { border: 4px solid var(--gold-ink); color: var(--gold-ink); }
+#outro small { font-size: 32px; color: var(--on-plum-soft); }
+.sample { position: absolute; top: 124px; left: 64px; right: 64px; text-align: end; font-size: 22px; color: #8B8296; z-index: 15; }
+</style>
+</head>
+<body>
+<div id="frame"></div>
+<script>
+const LANG = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "ar";
+const RTL = LANG === "ar";
+document.documentElement.lang = LANG;
+document.documentElement.dir = RTL ? "rtl" : "ltr";
+const EMBLEM = "../../apps/web/public/brand/assets/sallimhum-emblem.webp";
+
+const I = {
+  check: (s = 22, c = "#fff", w = 3) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M4.5 12.5 9.5 17.5 19.5 6.5" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  ticks: '<svg width="16" height="11" viewBox="0 0 16 11" fill="none"><path d="M1 6l3 3 6-7M6 9l1 1 7-8" stroke="#53BDEB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M19 12H5m6-6-6 6 6 6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  video: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="2.5" y="6" width="13" height="12" rx="2.5" stroke="#fff" stroke-width="1.8"/><path d="M15.5 10.5 21 7v10l-5.5-3.5" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  call: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.8.7a2 2 0 0 1 1.7 2z" stroke="#fff" stroke-width="1.8"/></svg>',
+  dots: '<svg width="6" height="20" viewBox="0 0 6 20"><circle cx="3" cy="3" r="2" fill="#fff"/><circle cx="3" cy="10" r="2" fill="#fff"/><circle cx="3" cy="17" r="2" fill="#fff"/></svg>',
+  emoji: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#8696A0" stroke-width="1.8"/><circle cx="9" cy="10" r="1.2" fill="#8696A0"/><circle cx="15" cy="10" r="1.2" fill="#8696A0"/><path d="M8 14.5a4.5 4.5 0 0 0 8 0" stroke="#8696A0" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  clip: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7" stroke="#8696A0" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  cam: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke="#8696A0" stroke-width="1.8"/><circle cx="12" cy="13" r="3.5" stroke="#8696A0" stroke-width="1.8"/></svg>',
+  mic: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+  reply: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 6 6v5" stroke="#027EB5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  bubble: (c = "#fff") => `<svg width="12" height="12" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" fill="${c}"/></svg>`,
+  car: (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M5 17h14M6 17v2M18 17v2M4 13l2-6h12l2 6v4H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8" cy="14" r="1" fill="currentColor"/><circle cx="16" cy="14" r="1" fill="currentColor"/></svg>`,
+  user: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M4 21a8 8 0 0 1 16 0" stroke="currentColor" stroke-width="1.8"/></svg>',
+  phone: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none"><rect x="6" y="2.5" width="12" height="19" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  globe: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z" stroke="currentColor" stroke-width="2"/></svg>',
+  signal: '<svg width="34" height="11" viewBox="0 0 34 11" fill="#fff"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="6" rx="1"/><rect x="10" y="2" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="11" rx="1"/><rect x="22" y="1" width="11" height="9" rx="2" fill="none" stroke="#fff"/><rect x="24" y="3" width="7" height="5" rx="1"/></svg>',
+  calendar: '<svg width="70" height="70" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  bolt: '<svg width="70" height="70" viewBox="0 0 24 24" fill="none"><path d="M13 2 4 14h7l-1 8 9-12h-7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  team: '<svg width="70" height="70" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.3A6.5 6.5 0 0 1 21.5 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+};
+
+// --- words -------------------------------------------------------------------------------------------------------------
+const C = {
+  ar: {
+    introTitle: "ضيوفك لا ينتظرون<br>سياراتهم.", introSub: "صفّ سيارات سريع ومنظّم لمناسبتك.",
+    steps: ["الحجز", "الاستلام", "الطلب", "التسليم"], stepWord: "الخطوة",
+    caps: [["احجز في دقيقة", "من موقعنا: موعد مناسبتك ومكانها، والباقي علينا."],
+      ["استلام فوري عند الباب", "يسلّم الضيف مفتاحه ويدخل مباشرة، وتصله تذكرته في جواله."],
+      ["يطلب سيارته وهو في مقعده", "ضغطة واحدة قبل أن يقوم، ويبدأ الفاليه فورًا."],
+      ["جاهزة قبل أن يصل الباب", "بلا طابور ولا انتظار، وتسليم آمن بمطابقة التذكرة واللوحة."]],
+    whoWeb: "موقع سلّمهم", whoGuest: "جوال الضيف", whoValet: "تطبيق الفاليه",
+    lang: "English", bookTitle: "احجز سلّمهم لمناسبتك",
+    bookLead: "أرسل لنا تاريخ المناسبة ووقتها ومكانها وعدد السيارات، ويتواصل معك فريقنا.",
+    wa: "أرسل تفاصيل مناسبتك", or: "أو", openForm: "عبّئ طلب الحجز هنا", hideForm: "إخفاء النموذج",
+    f: [["اسمك", "مؤسسة الفعاليات"], ["نوع المناسبة", "زواج"], ["مكان المناسبة", "قاعة الضيافة، المدينة المنورة"],
+      ["التاريخ", "14 يناير 2027"], ["الوقت", "8:00 م – 1:00 ص"], ["عدد السيارات", "150 – 300"]],
+    send: "إرسال طلب الحجز", okTitle: "وصلنا طلبك رقم B-24", okBody: "يتواصل معك فريقنا قريبًا على الرقم الذي كتبته.",
+    lockDate: "الخميس، 14 يناير", now: "الآن",
+    head: "سلّمهم", headSub: "حساب أعمال", today: "اليوم", typeHere: "مراسلة",
+    ticket: "استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم 027 لدى قاعة الضيافة. سنرسل لك بطاقة سيارتك عند اكتمال الركن.",
+    parked: "تم ركن مركبتك، وهذه بطاقتها. تذكرتك 027. عندما تستعد للمغادرة اضغط «اطلب سيارتي».",
+    request: "اطلب سيارتي",
+    queued: "استلمنا طلبك لتذكرة 027. طلبك في الانتظار، وسنخبرك عند بدء الإحضار.",
+    accepted: "جارٍ إحضار مركبتك. سنخبرك عند وصولها إلى نقطة التسليم.",
+    ready: "مركبتك جاهزة عند المدخل الرئيسي. أظهر رسالة التذكرة 027 للموظف عند الاستلام.",
+    delivered: "تم تسليم مركبتك. رافقتك السلامة. كيف كانت خدمتنا؟",
+    rates: ["ممتازة", "عادية", "سيئة"], pm: "م",
+    valetName: "ماجد", online: "متصل", proj: "<b>ليلة الضيافة</b> · قاعة الضيافة",
+    list: "سيارات بانتظار الإحضار", carName: "تويوتا Camry أبيض", carMeta: "#027 · A 5 · الميدالية 027", waited: "ينتظر منذ 0:12",
+    take: "سأحضرها", nothing: "لا توجد مهمة الآن", nothingHint: "خذ سيارة من قائمة الانتظار، أو سجّل سيارة جديدة.",
+    task: "مهمتك الحالية", loc: "الموقع", key: "المفتاح", bring: "أحضر السيارة إلى نقطة التسليم", carReady: "السيارة جاهزة",
+    tTicket: "التذكرة", tCar: "السيارة", compare: "طابق رقم التذكرة واللوحة مع بطاقة السيارة على جوال العميل، ثم سلّم المفتاح.",
+    delivered2: "تم التسليم", recent: "آخر ما أنجزت", recentRow: "#027 سلّمتها",
+    myWork: "مهامي", register: "تسجيل سيارة",
+    sample: "مثال توضيحي برقم تذكرة تجريبي.",
+    benTitle: "الكل يربح الوقت",
+    ben: [["لمنظّم المناسبة", "حجز في دقيقة، وخدمة تليق بضيوفك."],
+      ["لضيوفك", "لا طوابير ولا تذاكر ورقية: السيارة جاهزة عند خروجهم."],
+      ["لفريق الفاليه", "كل طلب يصلهم فورًا، والعمل منظّم على شاشة واحدة."]],
+    outro: "مناسبتك القادمة؟<br>وصلت، والباقي علينا.", ctaWa: "احجز عبر واتساب", ctaWeb: "أو من موقعنا", city: "المدينة المنورة",
+  },
+  en: {
+    introTitle: "Your guests never<br>wait for their cars.", introSub: "Fast, organised valet parking for your event.",
+    steps: ["Book", "Drop-off", "Request", "Pickup"], stepWord: "Step",
+    caps: [["Book in a minute", "On our website: the date and place of your event; we handle the rest."],
+      ["Instant drop-off at the door", "Guests hand over the key and walk in; the ticket arrives on their phone."],
+      ["Request it from their seat", "One tap before they stand up, and a valet starts at once."],
+      ["Ready before they reach the door", "No queue, and a safe handover: ticket and plate matched."]],
+    whoWeb: "Sallimhum website", whoGuest: "Guest’s phone", whoValet: "Valet app",
+    lang: "العربية", bookTitle: "Book Sallimhum for your event",
+    bookLead: "Send us the date, time and place of your event and the number of cars; our team contacts you.",
+    wa: "Send your event details", or: "or", openForm: "Fill in the booking request here", hideForm: "Hide the form",
+    f: [["Your name", "Events Co."], ["Type of event", "Wedding"], ["Place of the event", "Hospitality Hall, Madinah"],
+      ["Date", "14 January 2027"], ["Time", "8:00 pm – 1:00 am"], ["Number of cars", "150 – 300"]],
+    send: "Send booking request", okTitle: "We received your request B-24", okBody: "Our team will contact you soon on the number you gave.",
+    lockDate: "Thursday, 14 January", now: "now",
+    head: "Sallimhum", headSub: "Business account", today: "Today", typeHere: "Message",
+    ticket: "We have received your car and are parking it now. Your ticket is 027 at Hospitality Hall. We will send you your car card when it is parked.",
+    parked: "Your car is parked; here is its card. Ticket 027. When you are ready to leave, tap “Request my car”.",
+    request: "Request my car",
+    queued: "Request received for ticket 027. You are in the queue. We will notify you when retrieval starts.",
+    accepted: "Your car is being retrieved. We will notify you when it reaches the pickup point.",
+    ready: "Your car is ready at the main entrance. Show ticket 027 to the attendant at pickup.",
+    delivered: "Your vehicle has been handed over. Safe travels. How was our service?",
+    rates: ["Excellent", "Okay", "Poor"], pm: "PM",
+    valetName: "Majed", online: "Connected", proj: "<b>Hospitality Night</b> · Hospitality Hall",
+    list: "Cars waiting", carName: "Toyota Camry White", carMeta: "#027 · A 5 · Tag 027", waited: "Waiting 0:12",
+    take: "I’ll bring it", nothing: "No task right now", nothingHint: "Take a car from the waiting list, or register a new one.",
+    task: "Your current task", loc: "Location", key: "Key", bring: "Bring the car to the pickup point", carReady: "Car ready",
+    tTicket: "Ticket", tCar: "Car", compare: "Match the ticket number and plate with the car card on the customer’s phone, then hand over the key.",
+    delivered2: "Delivered", recent: "Recent work", recentRow: "#027 delivered",
+    myWork: "My work", register: "Register car",
+    sample: "Sample with a made-up ticket number.",
+    benTitle: "Everyone saves time",
+    ben: [["For event organisers", "Book in a minute, and a service worthy of your guests."],
+      ["For your guests", "No queues, no paper tickets: the car is ready as they walk out."],
+      ["For the valet team", "Every request reaches them at once, organised on one screen."]],
+    outro: "Your next event?<br>Arrive. We’ll take it from here.", ctaWa: "Book on WhatsApp", ctaWeb: "or on our website", city: "Madinah",
+  },
+}[LANG];
+
+const plateS = '<span class="plate-s"><span>١</span><span>س ل م</span><span class="r2">1</span><span class="r2">Z L S</span></span>';
+const time = (hm) => `${hm} ${C.pm}`;
+const status = (id) => `<div class="status"><span class="ltr" id="${id}">8:02</span><span class="icons">${I.signal}</span></div>`;
+
+// --- build ------------------------------------------------------------------------------------------------------------
+const frame = document.getElementById("frame");
+const msg = (cls, at, inner, extra = "") => `<div class="m ${cls}" data-at="${at}">${inner}${extra}</div>`;
+const bub = (text, hm, out = false) => `<div class="bub"><span class="meta">${time(hm)}${out ? I.ticks : ""}</span>${text}</div>`;
+frame.innerHTML = `
+  <div id="progress">${C.steps.map((s, i) => `<div class="seg" data-i="${i}"><div class="bar"><i></i></div><span>${s}</span></div>`).join("")}</div>
+  ${C.caps.map(([h, p], i) => `<div class="caption" data-i="${i}"><span class="num">${C.stepWord} ${i + 1}</span><h2>${h}</h2><p>${p}</p></div>`).join("")}
+  <div id="who"><span id="whoIcon"></span><span id="whoText"></span></div>
+  <div id="panel"><div id="vp">
+    <div class="scr" id="web">${status("tWeb")}
+      <div class="web-top"><img src="${EMBLEM}" alt=""><span>${C.lang}</span></div>
+      <div class="web-scroll"><div class="web-page" id="webPage">
+        <h3>${C.bookTitle}</h3><p class="lead">${C.bookLead}</p>
+        <div class="wbtn gold">${I.bubble("#251B35")} ${C.wa}</div>
+        <div class="or">${C.or}</div>
+        <div class="wbtn line" id="openForm">${C.openForm}</div>
+        <div class="wform" id="wform">
+          <div class="wf"><label>${C.f[0][0]}</label><div class="in" data-f="0"></div></div>
+          <div class="pair"><div class="wf"><label>${C.f[1][0]}</label><div class="in" data-f="1"></div></div>
+            <div class="wf"><label>${C.f[5][0]}</label><div class="in" data-f="5"></div></div></div>
+          <div class="wf"><label>${C.f[2][0]}</label><div class="in" data-f="2"></div></div>
+          <div class="pair"><div class="wf"><label>${C.f[3][0]}</label><div class="in" data-f="3"></div></div>
+            <div class="wf"><label>${C.f[4][0]}</label><div class="in" data-f="4"></div></div></div>
+          <div class="wbtn gold" id="send">${C.send}</div>
+        </div>
+      </div>
+      <div id="received"><div class="tick">${I.check(26)}</div><h4>${C.okTitle}</h4><p>${C.okBody}</p></div></div>
+    </div>
+    <div class="scr" id="lock"><div class="status"><span></span><span class="icons">${I.signal}</span></div>
+      <div class="lock-time"><b>8:02</b><span>${C.lockDate}</span></div>
+      <img class="lock-mark" src="${EMBLEM}" alt="">
+      <div id="notif"><div class="app"><i>${I.bubble()}</i>WhatsApp<em>${C.now}</em></div><b>${C.head}</b><p>${C.ticket}</p></div>
+    </div>
+    <div class="scr" id="wa">${status("tWa")}
+      <div class="wa-head">${RTL ? I.back.replace("<svg", '<svg style="transform:scaleX(-1)"') : I.back}
+        <span class="av"><img src="${EMBLEM}" alt=""></span>
+        <span class="nm"><b>${C.head}</b><small>${C.headSub}</small></span><span class="ic">${I.video}${I.call}${I.dots}</span></div>
+      <div class="wa-body"><div class="wa-wall"></div>
+        <div class="wa-stack" id="stack">
+          <span class="day">${C.today}</span>
+          ${msg("in", 12.4, bub(C.ticket, "8:02"))}
+          ${msg("in", 15.6, `<div class="bub card"><img src="assets/card-${LANG}.jpg" alt=""><p><span class="meta">${time("8:09")}</span>${C.parked}</p></div>`,
+            `<div class="qr"><span id="reqBtn">${I.reply}${C.request}</span></div>`)}
+          ${msg("out", 20.75, bub(C.request, "11:31", true))}
+          ${msg("in", 21.45, bub(C.queued, "11:31"))}
+          ${msg("in", 26.5, bub(C.accepted, "11:31"))}
+          ${msg("in", 31.15, bub(C.ready, "11:34"))}
+          ${msg("in", 36.2, bub(C.delivered, "11:35"), `<div class="qr">${C.rates.map((r) => `<span>${I.reply}${r}</span>`).join("")}</div>`)}
+        </div>
+        <div class="wa-input"><div class="field">${I.emoji}<span>${C.typeHere}</span>${I.clip}${I.cam}</div><div class="mic">${I.mic}</div></div>
+      </div>
+    </div>
+    <div class="scr" id="valet">${status("tValet")}
+      <div class="v-top"><img src="${EMBLEM}" alt=""><b>${C.valetName}</b><span class="pill"><i></i>${C.online}</span>${I.user}</div>
+      <div class="v-proj">${C.proj}</div>
+      <div class="v-body">
+        <div class="vcard" id="vList">
+          <h4><span>${C.list}</span><span class="cnt" id="vCount">1</span></h4>
+          <div class="vrow" id="vItem"><div><b>${plateS}${C.carName}</b><small>${C.carMeta}</small><small>${C.waited}</small></div>
+            <div class="vbtn small" id="takeBtn">${I.car()}${C.take}</div></div>
+          <div class="glow" id="vGlow"></div>
+        </div>
+        <div class="vcard" id="vTask">
+          <h4><span>${C.task}</span><span class="vbig ltr">#027</span></h4>
+          <b style="font-size:14.5px">${plateS}${C.carName}</b>
+          <div class="vgrid"><div><small>${C.loc}</small><b class="ltr">A · 5</b></div><div><small>${C.key}</small><b class="ltr">027</b></div></div>
+          <div class="vnote">${C.bring}</div>
+          <div class="vbtn" id="readyBtn">${I.check(18)}${C.carReady}</div>
+        </div>
+        <div class="vcard" id="vHand">
+          <h4><span>${C.task}</span><span class="vbig ltr">#027</span></h4>
+          <div class="match"><div><small>${C.tTicket}</small><b class="ltr">#027</b><span class="ok" id="ok1">${I.check(14)}</span></div>
+            <div><small>${C.tCar}</small><b>${plateS}${C.carName}</b><span class="ok" id="ok2">${I.check(14)}</span></div></div>
+          <div class="vnote">${C.compare}</div>
+          <div class="vbtn" id="doneBtn">${I.check(18)}${C.delivered2}</div>
+        </div>
+        <div class="vcard" id="vIdle"><h4><span>${C.nothing}</span></h4><small style="font-size:11.5px;color:#655D70">${C.nothingHint}</small></div>
+        <div class="vcard" id="vRecent"><h4><span>${C.recent}</span></h4>
+          <div class="vrow"><b style="font-size:13px;font-weight:400">${C.recentRow}</b><small class="ltr">23:35</small></div></div>
+      </div>
+      <div class="vnav"><span class="on">${I.check(18, "#62429B", 2.2)}${C.myWork}</span><span>${I.car()}${C.register}</span></div>
+    </div>
+  </div></div>
+  <div class="sample" id="sample">${C.sample}</div>
+  <div id="finger"><span class="ring"></span><span class="dot"></span></div>
+  <div class="plum" id="intro"><img src="${EMBLEM}" alt=""><h1>${C.introTitle}</h1><p>${C.introSub}</p></div>
+  <div class="plum" id="benefits"><h2>${C.benTitle}</h2>
+    ${C.ben.map(([b, s], i) => `<div class="ben"><span class="ico">${[I.calendar, I.bolt, I.team][i]}</span><div><b>${b}</b><span>${s}</span></div></div>`).join("")}</div>
+  <div class="plum" id="outro"><img src="${EMBLEM}" alt=""><h2>${C.outro}</h2>
+    <div class="ctas"><span class="gold">${C.ctaWa}</span><span class="line">${C.ctaWeb}</span></div><small>${C.city}</small></div>
+`;
+
+// --- timeline -----------------------------------------------------------------------------------------------------------
+const DURATION = 46;
+const STEPS = [[3.6, 11.6], [11.6, 19.6], [19.6, 28.6], [28.6, 38.6]];
+// Which screen fills the panel, from when; consecutive entries slide (or zoom, out of the lock screen) into each other.
+const SHOTS = [[3.6, "web"], [11.6, "lock"], [14.25, "wa"], [22.7, "valet"], [26.0, "wa"], [28.7, "valet"], [30.7, "wa"],
+  [32.4, "valet"], [35.5, "wa"]];
+const TAPS = [[4.9, "openForm"], [10.0, "send"], [13.95, "notif"], [20.45, "reqBtn"], [24.6, "takeBtn"], [29.8, "readyBtn"], [34.65, "doneBtn"]];
+const TYPE_AT = [5.6, 6.15, 6.7, 7.4, 8.0, 8.6];
+const SOUNDS = [];
+const sfx = (t, kind, extra = {}) => SOUNDS.push({ t, kind, ...extra });
+TAPS.forEach(([t]) => sfx(t, "tap"));
+TYPE_AT.forEach((t) => sfx(t, "type", { dur: .45 }));
+[[10.35, "success"], [12.4, "notify"], [15.6, "receive"], [20.75, "send"], [21.45, "receive"], [23.0, "alert"], [26.5, "receive"],
+  [31.15, "receive"], [33.4, "success"], [36.2, "receive"], [0.25, "intro"], [38.55, "whoosh"], [42.35, "whoosh"],
+  [42.7, "outro"], [3.5, "whoosh"]].forEach(([t, k]) => sfx(t, k));
+SHOTS.slice(1).forEach(([t, s]) => { if (s !== "wa" || t > 15) sfx(t - .05, "whoosh"); });
+
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const out3 = (x) => 1 - Math.pow(1 - x, 3);
+const inOut = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const back = (x) => { const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lin = (x) => x;
+const p = (t, a, d = .5, e = out3) => e(clamp((t - a) / d));
+const $ = (id) => document.getElementById(id);
+const set = (el, { o = 1, x = 0, y = 0, s = 1 } = {}) => {
+  el.style.opacity = o; el.style.visibility = o <= .001 ? "hidden" : ""; // "" keeps a hidden screen's children hidden
+  el.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+};
+
+const msgs = [...document.querySelectorAll(".m")].map((el) => ({ el, at: +el.dataset.at, h: 0 }));
+const fields = [...document.querySelectorAll("[data-f]")];
+const screens = ["web", "lock", "wa", "valet"].map($);
+const side = RTL ? -1 : 1;
+
+function shotAt(t) {
+  let i = -1;
+  SHOTS.forEach(([a], k) => { if (t >= a) i = k; });
+  return i;
+}
+
+function showScreens(t) {
+  const i = shotAt(t);
+  screens.forEach((el) => { el.style.visibility = "hidden"; el.style.transform = "none"; el.style.opacity = 1; el.style.zIndex = 1; });
+  if (i < 0) { $("web").style.visibility = "visible"; return; }
+  const [a, cur] = SHOTS[i];
+  const prev = i > 0 ? SHOTS[i - 1][1] : null;
+  const k = p(t, a, .55, inOut);
+  const now = $(cur);
+  now.style.visibility = "visible";
+  if (prev && k < 1) {
+    const was = $(prev);
+    was.style.visibility = "visible";
+    if (prev === "lock") { // opening the notification: the chat grows out of it
+      was.style.opacity = 1 - k; was.style.transform = `scale(${1 + .15 * k})`;
+      now.style.opacity = k; now.style.transform = `scale(${.9 + .1 * k})`; now.style.zIndex = 2;
+    } else {
+      was.style.transform = `translateX(${-side * 400 * k}px)`;
+      now.style.transform = `translateX(${side * 400 * (1 - k)}px)`;
+    }
+  }
+}
+
+function finger(t, F) {
+  const el = $("finger");
+  const tap = TAPS.find(([at]) => t >= at - .6 && t <= at + .4);
+  if (!tap) { set(el, { o: 0 }); return; }
+  const [at, id] = tap;
+  const r = $(id).getBoundingClientRect();
+  const tx = r.left + r.width / 2 - F.left, ty = r.top + r.height / 2 - F.top;
+  const arrive = p(t, at - .6, .45);
+  el.style.left = `${tx + 140 * (1 - arrive)}px`;
+  el.style.top = `${ty + 220 * (1 - arrive)}px`;
+  const press = t < at ? 0 : clamp((t - at) / .4);
+  set(el, { o: Math.min(arrive, 1 - p(t, at + .2, .2)), s: t < at ? 1 : 1 - .18 * Math.sin(Math.PI * Math.min(1, press * 2)) });
+  el.querySelector(".ring").style.transform = `scale(${1 + 1.1 * press})`;
+  el.querySelector(".ring").style.opacity = t < at ? 0 : 1 - press;
+}
+
+function seek(t) {
+  const F = frame.getBoundingClientRect();
+
+  // the top: progress segments, the step's caption, whose screen this is
+  STEPS.forEach(([a, b], i) => {
+    const seg = document.querySelector(`.seg[data-i="${i}"]`);
+    seg.querySelector("i").style.width = `${100 * clamp((t - a) / (b - a))}%`;
+    seg.classList.toggle("on", t >= a);
+    const cap = document.querySelector(`.caption[data-i="${i}"]`);
+    set(cap, { o: p(t, a + .1, .6) * (1 - p(t, b - .35, .35, inOut)), x: side * -60 * (1 - p(t, a + .1, .6)) });
+  });
+  const i = shotAt(t);
+  const cur = i >= 0 ? SHOTS[i][1] : "web";
+  const who = { web: [I.globe, C.whoWeb], lock: [I.phone, C.whoGuest], wa: [I.phone, C.whoGuest], valet: [I.car(30), C.whoValet] }[cur];
+  if ($("whoText").textContent !== who[1]) { $("whoText").textContent = who[1]; $("whoIcon").innerHTML = who[0]; }
+  const swap = i > 0 && (SHOTS[i - 1][1] === "valet") !== (cur === "valet") ? p(t, SHOTS[i][0], .45, lin) : 1;
+  const whoO = p(t, 3.7, .5) * (1 - p(t, 38.3, .3));
+  $("who").style.opacity = whoO; $("who").style.visibility = whoO > 0 ? "visible" : "hidden";
+  $("who").style.transform = `translateX(-50%) scale(${.8 + .2 * back(swap)})`;
+
+  // the panel rises in, and leaves for the close
+  const panelIn = p(t, 3.55, .75);
+  set($("panel"), { y: 1400 * (1 - panelIn) + 1400 * p(t, 38.4, .5, inOut) });
+  showScreens(t);
+
+  // website: open the form, fill it in, send
+  const opened = t >= 4.95;
+  $("openForm").classList.toggle("open", opened);
+  $("openForm").textContent = opened ? C.hideForm : C.openForm;
+  $("wform").style.display = opened ? "grid" : "none";
+  $("wform").style.opacity = p(t, 4.95, .4);
+  $("webPage").style.transform = `translateY(${-150 * p(t, 5.1, .8, inOut)}px)`;
+  fields.forEach((el) => {
+    const k = +el.dataset.f; // filled in reading order: name, type, place, date, time, cars
+    const full = C.f[k][1];
+    const n = Math.round(full.length * clamp((t - TYPE_AT[k]) / .45));
+    const active = t >= TYPE_AT[k] - .05 && (k === TYPE_AT.length - 1 ? t < 9.4 : t < TYPE_AT[k + 1]);
+    el.classList.toggle("on", active);
+    el.innerHTML = `<span>${full.slice(0, n)}</span>${active ? '<span class="caret"></span>' : ""}`;
+  });
+  const sendPress = p(t, 9.95, .12) * (1 - p(t, 10.07, .15));
+  $("send").style.transform = `scale(${1 - .05 * sendPress})`;
+  set($("received"), { o: p(t, 10.3, .3), y: 30 * (1 - p(t, 10.3, .5)), s: .9 + .1 * back(p(t, 10.3, .55, lin)) });
+
+  // the lock screen notification
+  set($("notif"), { o: clamp((t - 12.4) / .25), y: -120 * (1 - back(p(t, 12.4, .6, lin))) });
+  const hm = t < 15.4 ? "8:02" : t < 20 ? "8:09" : t < 31 ? "11:31" : t < 35.8 ? "11:34" : "11:35";
+  $("tWa").textContent = hm; $("tValet").textContent = hm; $("tWeb").textContent = "9:40";
+
+  // the chat: each new message pushes the older ones up
+  msgs.forEach(({ el, at, h }) => {
+    const k = p(t, at, .45);
+    el.style.height = `${h * k}px`;
+    [...el.children].forEach((c) => { c.style.opacity = k; c.style.transform = `translateY(${10 * (1 - k)}px) scale(${.94 + .06 * k})`; });
+  });
+  const reqPress = p(t, 20.45, .1) * (1 - p(t, 20.55, .15));
+  $("reqBtn").style.background = reqPress > .01 ? `rgba(2, 126, 181, ${.15 * reqPress})` : "";
+
+  // the valet app: the list → the task → the handover → done
+  const st = t < 24.85 ? "list" : t < 30.05 ? "task" : t < 34.9 ? "hand" : "done";
+  [["vList", "list"], ["vTask", "task"], ["vHand", "hand"], ["vIdle", "done"], ["vRecent", "done"]].forEach(([id, s]) => {
+    $(id).style.display = st === s ? "grid" : "none";
+  });
+  const newReq = p(t, 23.0, .5);
+  set($("vItem"), { o: newReq, y: -16 * (1 - newReq) });
+  $("vCount").textContent = t >= 23.0 ? "1" : "0";
+  $("vGlow").style.opacity = t >= 23.0 ? (.5 + .5 * Math.cos((t - 23.0) * 7)) * (1 - p(t, 24.3, .3)) : 0;
+  [["vTask", 24.85], ["vHand", 30.05], ["vIdle", 34.9], ["vRecent", 35.05]].forEach(([id, a]) => {
+    set($(id), { o: clamp((t - a) / .2), s: .94 + .06 * back(p(t, a, .45, lin)) });
+  });
+  [["takeBtn", 24.6], ["readyBtn", 29.8], ["doneBtn", 34.65]].forEach(([id, a]) => {
+    const k = p(t, a, .1) * (1 - p(t, a + .1, .15));
+    $(id).style.transform = `scale(${1 - .05 * k})`;
+  });
+  set($("ok1"), { o: clamp((t - 33.0) / .15), s: back(p(t, 33.0, .4, lin)) });
+  set($("ok2"), { o: clamp((t - 33.4) / .15), s: back(p(t, 33.4, .4, lin)) });
+
+  set($("sample"), { o: p(t, 11.8, .5) * (1 - p(t, 38.2, .3)) });
+  finger(t, F);
+
+  // the opening and the close
+  set($("intro"), { o: 1 - p(t, 3.2, .45, inOut) });
+  [...$("intro").children].forEach((el, k) => set(el, { o: p(t, .2 + k * .35, .7), y: 50 * (1 - p(t, .2 + k * .35, .7)),
+    s: k === 0 ? .8 + .2 * back(p(t, .2, .9, lin)) : 1 }));
+  set($("benefits"), { o: p(t, 38.6, .55) * (1 - p(t, 42.2, .5, inOut)), x: side * 200 * (1 - p(t, 38.6, .6)) });
+  [...$("benefits").children].forEach((el, k) => set(el, { o: p(t, 38.9 + k * .55, .6), y: 50 * (1 - p(t, 38.9 + k * .55, .6)) }));
+  set($("outro"), { o: p(t, 42.4, .5) });
+  [...$("outro").children].forEach((el, k) => set(el, { o: p(t, 42.6 + k * .3, .6), y: 40 * (1 - p(t, 42.6 + k * .3, .6)),
+    s: k === 0 ? .85 + .15 * back(p(t, 42.6, .8, lin)) : 1 }));
+}
+
+window.DURATION = DURATION;
+window.SOUNDS = SOUNDS.sort((a, b) => a.t - b.t);
+window.seek = seek;
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map((im) => im.decode().catch(() => {}))])
+  .then(() => {
+    // natural heights, measured with each screen laid out (display:none would measure 0)
+    ["vTask", "vHand", "vIdle", "vRecent"].forEach((id) => { $(id).style.display = "grid"; });
+    msgs.forEach((m) => { m.el.style.height = "auto"; m.h = m.el.scrollHeight; });
+  });
+window.ready.then(() => {
+  seek(0);
+  if (new URLSearchParams(location.search).get("play")) {
+    const t0 = performance.now();
+    const loop = () => { seek(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); };
+    loop();
+  }
+});
+</script>
+</body>
+</html>

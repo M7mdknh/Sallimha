@@ -11,7 +11,12 @@ class BookingRequest(models.Model):
         CONVERTED = "CONVERTED"  # turned into a project
         DECLINED = "DECLINED"
 
+    class Source(models.TextChoices):
+        WHATSAPP = "WHATSAPP"  # the number wrote to us: it is the customer's
+        WEB = "WEB"  # the customer page's form (ADR-0029): typed by whoever filled it in, not confirmed
+
     org = models.ForeignKey("ops.Organization", on_delete=models.PROTECT, related_name="booking_requests")
+    source = models.CharField(max_length=10, choices=Source.choices, default=Source.WHATSAPP)
     phone_enc = models.TextField()
     phone_hash = models.CharField(max_length=64, db_index=True)
     language = models.CharField(max_length=2, default="ar")

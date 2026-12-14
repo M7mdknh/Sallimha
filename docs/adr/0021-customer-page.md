@@ -40,7 +40,8 @@
 - **Look:**
   - The brand's plum and gold. The gold emblem, cropped unscaled from the supplied logo, sits on plum, where the
     logo's purple lettering would not read.
-  - The guest steps sit on a white ticket stub, and their stamps turn gold in turn as the stub comes into view.
+  - The guest steps sat on a white ticket stub, with stamps that turned gold in turn; since 2026-12-14 a phone-shaped
+    video stands there instead (amendment below).
 - **Link previews:** `og:` tags give a title, a description and `brand/assets/og-image.png`, the supplied logo centred
   on paper at its own size.
 
@@ -49,3 +50,21 @@
 - Photos.
 - Sharper emblem artwork from the owner's vector originals.
 - A page for the planned system-rental offer.
+
+## Amendment 2026-12-14: a video in the hero instead of the ticket stub
+
+- The owner's words: "make the aspect ratio like a phone so it plays in phone place in the home page"; "our added value
+  is speed service and WhatsApp is the tool, so selling the efficiency is better"; "add motions and transitions and a
+  music or voice over (like tap and send or click sounds)".
+- **The video:** 46 seconds, 1080 × 1920, in the visitor's language (`/video/sallimhum-ar.mp4`, `/video/sallimhum-en.mp4`,
+  with a poster for each). It replaces the ticket stub in the hero.
+- **The four steps:** book on the website, drop-off at the door, request from the seat, ready before the door.
+- **Real screens:** the steps run on the guest's WhatsApp and the valet app, with the product's own messages and card for
+  a sample ticket. «مثال توضيحي برقم تذكرة تجريبي» is shown on the video and under it.
+- **Speed without numbers:** the times on the messages are illustrative. No times saved and no counts are claimed.
+- **Sound:** synthesised music and interface cues, so there is nothing to license.
+- **Playback:**
+  - The video starts muted (browsers allow only that) and loops.
+  - Pause and Sound buttons are always there.
+  - With reduced motion preferred, it does not start by itself.
+- **Source:** `marketing/video` (README). Change the words there and render both languages again.
