@@ -2,6 +2,15 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-14 — Video on the customer page (ADR-0021 amendment)
+
+- A 46-second, phone-shaped video in Arabic and English replaces the ticket stub in the hero. It sells speed, in four
+  steps: book on the website, drop-off at the door, request from the seat, ready before the door.
+- It shows the guest's WhatsApp, the lock-screen notification and the valet app, using the product's own messages and
+  card for a sample ticket. Music and interface sounds are synthesised.
+- It starts muted, with Pause and Sound buttons, and does not autoplay under reduced motion.
+- The source is `marketing/video`. Customer-page and brand-font browser tests (desktop and phone): PASS.
+
 ## 2026-12-14 — Requests page: counts on each tab, waiting conversations marked, red refusals
 
 - Each tab shows how many wait for the team:
