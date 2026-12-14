@@ -831,3 +831,6 @@ details.card:not([open]) { gap: 0; }
 :where(.app, .valet-app) a { color: var(--sl-purple); text-underline-offset: 3px; }
 .place-map-link { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
 .inline-form > .field.zone-code { flex: 0 0 auto; }
+/* Operations: a project's "Place location" link sits under its card with a little air, not touching it. */
+.project-cards > li { display: grid; gap: 8px; align-content: start; justify-items: start; }
+.project-cards > li > .project-card { justify-self: stretch; }
