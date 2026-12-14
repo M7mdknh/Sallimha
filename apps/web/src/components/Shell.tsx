@@ -45,11 +45,16 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   // On a phone the admin's five sections scroll sideways: keep the current one in view, and fade the edge while more
   // sections are hidden past it, so Settings is never silently off screen.
   const navRef = useRef<HTMLElement>(null);
-  const [more, setMore] = useState(false);
+  const [hidden, setHidden] = useState({ before: false, after: false });
   useEffect(() => {
     const nav = navRef.current;
     if (!nav) return undefined;
-    const measure = () => setMore(nav.scrollWidth - nav.clientWidth - Math.abs(nav.scrollLeft) > 4);
+    const measure = () => {
+      const scrolled = Math.abs(nav.scrollLeft); // negative while scrolled in right-to-left
+      const before = scrolled > 16; // more than the nav's own inline padding
+      const after = nav.scrollWidth - nav.clientWidth - scrolled > 16;
+      setHidden((h) => (h.before === before && h.after === after ? h : { before, after }));
+    };
     nav.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
     measure();
     nav.addEventListener("scroll", measure, { passive: true });
@@ -63,7 +68,8 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
           <img src="/brand/assets/sallimhum-mark-64.png" alt="" width={32} height={32} />
           <span className="brand-name">{t("appName")}</span>
         </a>
-        <nav className={`nav${more ? " has-more" : ""}`} aria-label={t("mainNav")} ref={navRef}>
+        <nav className={`nav${hidden.before ? " has-before" : ""}${hidden.after ? " has-more" : ""}`}
+          aria-label={t("mainNav")} ref={navRef}>
           {links.map(([href, label]) => (
             <a key={href} href={href} className="nav-link" aria-current={href === current ? "page" : undefined}
               onClick={(e) => { e.preventDefault(); navigate(href); }}>

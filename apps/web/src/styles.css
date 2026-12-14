@@ -789,8 +789,14 @@ html[lang="ar"] .plate-input:lang(ar) { letter-spacing: normal; }
 /* --- links that continue to another page: the chevron sits at the end and points the reading way --- */
 .row-link .row-go { display: inline-flex; margin-inline-start: auto; color: var(--sl-purple); }
 [dir="rtl"] .row-link .row-go { transform: scaleX(-1); }
-.nav.has-more { mask-image: linear-gradient(to left, transparent 0, #000 32px); }
-[dir="rtl"] .nav.has-more { mask-image: linear-gradient(to right, transparent 0, #000 32px); }
+/* The edge fades on whichever side more sections are hidden (start, end or both). */
+.nav { --fade-start: 0px; --fade-end: 0px; scroll-padding-inline: 16px; }
+.nav.has-before { --fade-start: 32px; }
+.nav.has-more { --fade-end: 32px; }
+.nav.has-before, .nav.has-more { mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start),
+  #000 calc(100% - var(--fade-end)), transparent 100%); }
+[dir="rtl"] .nav.has-before, [dir="rtl"] .nav.has-more { mask-image: linear-gradient(to left, transparent 0,
+  #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%); }
 
 /* --- valet --- */
 .start-over-open.btn-danger-quiet { color: var(--sl-danger); }
