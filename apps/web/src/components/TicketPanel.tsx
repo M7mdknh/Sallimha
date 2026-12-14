@@ -302,7 +302,10 @@ export function TicketPanel({ ticketId, eventId, team, disabled, onClose, onChan
   const [open, setOpen] = useState<string | null>(null);
   const known = (a: string) => a === "relay_intake_photo" || Boolean(ACTIONS[a]);
   const primary = data?.primary_action && known(data.primary_action) ? data.primary_action : null;
-  const others = (data?.allowed_actions ?? []).filter((a) => known(a) && a !== primary);
+  // Destructive choices (withdraw, cancel, safety hold…) come last and look destructive, never beside a routine one.
+  const destructive = (a: string) => Boolean(ACTIONS[a]?.destructive);
+  const others = (data?.allowed_actions ?? []).filter((a) => known(a) && a !== primary)
+    .sort((a, b) => Number(destructive(a)) - Number(destructive(b)));
 
   /** An action is a button that opens its short form in place; the primary one is the large purple button.
    *  A render function, not a nested component: an open form must survive the panel's 5-second refresh. */
@@ -311,7 +314,8 @@ export function TicketPanel({ ticketId, eventId, team, disabled, onClose, onChan
     const onDone = () => { setOpen(null); void refresh(); onChanged(); };
     return (
       <div className="action" key={action}>
-        <button type="button" className={`btn btn-block ${isPrimary ? "btn-primary btn-big" : "btn-secondary"}`}
+        <button type="button" className={`btn btn-block ${isPrimary ? "btn-primary btn-big"
+          : destructive(action) ? "btn-danger-outline" : "btn-secondary"}`}
           aria-expanded={open === action} onClick={() => setOpen(open === action ? null : action)}>
           {t(`action_${action}` as StringKey)}
         </button>

@@ -289,7 +289,7 @@ function StartOver({ task, refresh }: { task: ValetTask; refresh: () => Promise<
   const [keysBack, setKeysBack] = useState(false);
   const { run, busy, problem } = useAction(refresh);
   if (!open) {
-    return <button type="button" className="btn btn-quiet start-over-open" onClick={() => setOpen(true)}>
+    return <button type="button" className="btn btn-quiet btn-danger-quiet start-over-open" onClick={() => setOpen(true)}>
       <Icon name="refresh" size={18} /> {t("startOver")}</button>;
   }
   const entry = task.ticket.entry;
@@ -367,7 +367,7 @@ function PhotosStage({ task, refresh }: { task: ValetTask; refresh: () => Promis
   }
   return (
     <div className="task-form" data-stage="photos">
-      <p className="task-say"><Icon name="camera" /> {t("photosTitle")} <span className="photo-count" aria-live="polite">
+      <p className="task-say"><Icon name="camera" /> {t("photosTitle")} <span className="photo-count" aria-live="polite" dir="ltr">
         <Id>{stored}</Id>{stored < required ? <> / <Id>{required}</Id></> : null}</span></p>
       {!ready ? <p className="muted">{t("photosHint")}</p> : null}
       {uploads.length ? (

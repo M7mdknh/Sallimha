@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { api, isAdmin, type Me } from "../api/client";
 import { setLang } from "../i18n";
@@ -42,6 +42,25 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   }, [summary.refresh]);
   const pending = summary.data
     ? summary.data.bookings_new + summary.data.car_help_new + summary.data.conversations_waiting : 0;
+  // On a phone the admin's five sections scroll sideways: keep the current one in view, and fade the edge while more
+  // sections are hidden past it, so Settings is never silently off screen.
+  const navRef = useRef<HTMLElement>(null);
+  const [hidden, setHidden] = useState({ before: false, after: false });
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return undefined;
+    const measure = () => {
+      const scrolled = Math.abs(nav.scrollLeft); // negative while scrolled in right-to-left
+      const before = scrolled > 16; // more than the nav's own inline padding
+      const after = nav.scrollWidth - nav.clientWidth - scrolled > 16;
+      setHidden((h) => (h.before === before && h.after === after ? h : { before, after }));
+    };
+    nav.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    measure();
+    nav.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => { nav.removeEventListener("scroll", measure); window.removeEventListener("resize", measure); };
+  }, [current, lang]);
   return (
     <div className="app">
       <header className="topbar">
@@ -49,7 +68,8 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
           <img src="/brand/assets/sallimhum-mark-64.png" alt="" width={32} height={32} />
           <span className="brand-name">{t("appName")}</span>
         </a>
-        <nav className="nav" aria-label={t("mainNav")}>
+        <nav className={`nav${hidden.before ? " has-before" : ""}${hidden.after ? " has-more" : ""}`}
+          aria-label={t("mainNav")} ref={navRef}>
           {links.map(([href, label]) => (
             <a key={href} href={href} className="nav-link" aria-current={href === current ? "page" : undefined}
               onClick={(e) => { e.preventDefault(); navigate(href); }}>
@@ -68,6 +88,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
           <button
             type="button"
             className="btn btn-quiet on-dark"
+            aria-label={t("signOut")}
             onClick={async () => {
               await api.logout().catch(() => undefined);
               window.location.assign("/login");

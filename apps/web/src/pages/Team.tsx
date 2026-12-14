@@ -83,7 +83,7 @@ function TonightsTeam({ eventId, snapshot, disabled, refresh }: { eventId: numbe
           {snapshot.team.map((m) => {
             const [tone, icon] = STATUS[m.status];
             return (
-              <li key={m.shift_id} className={`row ${m.assisted ? "attention-warning" : ""}`} data-testid={`member-${m.staff_id}`}>
+              <li key={m.shift_id} className={`row team-line ${m.assisted ? "attention-warning" : ""}`} data-testid={`member-${m.staff_id}`}>
                 <span className="row-title">{m.name}</span>
                 <StatusPill tone={tone} icon={icon} label={state(m.status)} />
                 {m.assisted ? <StatusPill tone="warning" icon="wifiOff" label={t("recordsForThem")} /> : null}

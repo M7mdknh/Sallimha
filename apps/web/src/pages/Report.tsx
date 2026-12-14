@@ -1,6 +1,7 @@
 import { api, atLeast, type Me } from "../api/client";
 import { Icon } from "../components/Icon";
 import { Empty, Id, PageData } from "../components/States";
+import { navigate } from "../router";
 import { useT, type StringKey } from "../strings";
 import { usePoll } from "../usePoll";
 import { formatElapsed } from "./Live";
@@ -10,10 +11,13 @@ const OUTCOMES = ["DELIVERED", "PARKED", "RETRIEVING", "READY", "RECEIVED", "CAN
 const dur = (s: number | null | undefined) => (s === null || s === undefined ? "—" : formatElapsed(s));
 
 export function Report({ eventId, me }: { eventId: number; me: Me }) {
-  const { t, state } = useT();
+  const { t, state, lang } = useT();
   const poll = usePoll(() => api.report(eventId), 60_000, [eventId]);
   return (
     <main className="page">
+      <a className="back-link" href={`/events/${eventId}`}
+        onClick={(e) => { e.preventDefault(); navigate(`/events/${eventId}`); }}>
+        {lang === "ar" ? "→" : "←"} {t("backToProject")}</a>
       <h1>{t("reportTitle")}</h1>
       <PageData poll={poll}>
         {(r) => (

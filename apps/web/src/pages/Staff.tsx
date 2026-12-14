@@ -156,7 +156,7 @@ function Deactivate({ person, disabled, onDone }: { person: Person; disabled: bo
   const { run, busy, problem, setProblem } = useCommand();
   return (
     <>
-      <button type="button" className="btn btn-quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="btn btn-quiet btn-danger-quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
         {t("deactivate")}
       </button>
       {open ? (

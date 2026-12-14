@@ -134,7 +134,7 @@ function NewProject({ place, disabled, onDone }: { place: Place; disabled: boole
       <label className="field"><span>{t("startsAt")} ({place.time_zone})</span>
         <input type="datetime-local" dir="ltr" value={form.starts_at}
           onChange={(e) => setForm((f) => ({ ...f, starts_at: e.target.value }))} /></label>
-      <button type="submit" className="btn btn-secondary" data-mutation disabled={disabled || busy}>
+      <button type="submit" className="btn btn-primary" data-mutation disabled={disabled || busy}>
         <Icon name="pin" /> {t("newEvent")}
       </button>
       {problem ? <p className="form-error span-all" role="alert">{problem}</p> : null}
@@ -244,7 +244,7 @@ function PlacePage({ place, tab, config, projects, disabled, refresh }: { place:
   const current = projects.filter((e) => !e.archived).length;
   disabled = disabled || place.archived; // read-only until restored (ADR-0024)
   return (
-    <div data-testid={`place-${place.id}`}>
+    <div className="place-page" data-testid={`place-${place.id}`}>
       <a className="back-link" href="/settings/operation" onClick={go("/settings/operation")}>
         {lang === "ar" ? "→" : "←"} {t("allPlaces")}</a>
       <h2 className="page-subtitle"><Icon name="pin" /> {place.name}</h2>
@@ -257,7 +257,7 @@ function PlacePage({ place, tab, config, projects, disabled, refresh }: { place:
       {place.archived ? (
         <ArchivedBanner disabled={readOnly} restore={(key) => api.restorePlace(place.id, key)} onDone={refresh} />
       ) : null}
-      <nav className="subtabs" aria-label={place.name}>
+      <nav className="subtabs subtabs-secondary" aria-label={place.name}>
         {PLACE_TABS.map(([key, label]) => (
           <a key={key} href={`/settings/places/${place.id}/${key}`} aria-current={tab === key ? "page" : undefined}
             onClick={go(`/settings/places/${place.id}/${key}`)}>{t(label)}</a>
@@ -328,7 +328,7 @@ function PlaceList({ places, projects, showArchived }: { places: Place[]; projec
               <span className="muted">{open} {t("projectsOpen")} · {mine.length} {t("projectsTotal")}</span>
               {p.archived ? <StatusPill tone="neutral" icon="clock" label={t("archivedPill")} /> : null}
               {p.centre || p.archived ? null : <StatusPill tone="warning" icon="alert" label={t("placeNoLocation")} />}
-              <Icon name="chevron" />
+              <span className="row-go"><Icon name="chevron" /></span>
             </a>
           </li>
         );
@@ -353,7 +353,7 @@ function CloseEvent({ eventId, disabled, onDone }: { eventId: number; disabled: 
           <button type="button" className="btn btn-quiet" onClick={() => setConfirming(false)}>{t("cancel")}</button>
         </span>
       ) : (
-        <button type="button" className="btn btn-quiet" onClick={() => setConfirming(true)}>{t("closeEvent")}</button>
+        <button type="button" className="btn btn-quiet btn-danger-quiet" onClick={() => setConfirming(true)}>{t("closeEvent")}</button>
       )}
       {problem ? <p className="form-error span-all" role="alert">{problem}</p> : null}
     </>

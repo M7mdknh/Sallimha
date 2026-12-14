@@ -138,7 +138,8 @@ function Body({ d }: { d: Board }) {
       </div>
       <a className="row-link" href={`/events/${d.event.id}/report`}
         onClick={(e) => { e.preventDefault(); navigate(`/events/${d.event.id}/report`); }}>
-        <Icon name="chevron" /> <span className="row-title">{t("dashFullReport")}</span>
+        <span className="row-title">{t("dashFullReport")}</span>
+        <span className="row-go"><Icon name="chevron" /></span>
       </a>
     </>
   );

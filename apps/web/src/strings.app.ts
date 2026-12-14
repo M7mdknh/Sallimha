@@ -377,7 +377,7 @@ export const arApp = {
   parkTitle: "أين ركنت السيارة؟",
   zoneField: "المنطقة",
   spotField: "الموقف",
-  spotExample: "مثال: 12 أو B-07",
+  spotExample: "مثال: \u206612\u2069 أو \u2066B-07\u2069", // isolates keep the Latin example in reading order
   tagAtParkHint: "الرقم المكتوب على الميدالية المعلقة بالمفتاح. يجب أن يطابق رقم تذكرة هذه السيارة، ويُعلَّق المفتاح على الخطاف بالرقم نفسه.",
   verror_tag_mismatch: "رقم الميدالية لا يطابق رقم تذكرة هذه السيارة. تحقق من الميدالية المعلقة بالمفتاح.",
   error_tag_mismatch: "رقم الميدالية لا يطابق رقم تذكرة هذه السيارة.",
@@ -551,6 +551,8 @@ export const arApp = {
   setAdvanced: "متقدم",
   setDelivery: "تسليم الرسائل",
   setIntegration: "حالة واتساب",
+  // --- UI review, 14 Dec 2026 ---
+  backToProject: "العودة إلى تشغيل المشروع",
 } as const;
 
 export type AppKey = keyof typeof arApp;
@@ -1094,4 +1096,6 @@ export const enApp: Record<AppKey, string> = {
   setAdvanced: "Advanced",
   setDelivery: "Message delivery",
   setIntegration: "WhatsApp status",
+  // --- UI review, 14 Dec 2026 ---
+  backToProject: "Back to the project's operations",
 };
