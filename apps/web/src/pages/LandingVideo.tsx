@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { Lang } from "../i18n";
 
-/** The service in 46 seconds, in the visitor's language, in the hero's phone-shaped place (ADR-0021 amendment
+/** The service in 56 seconds, in the visitor's language, in the hero's phone-shaped place (ADR-0021 amendment
  *  2026-12-14). It starts muted, as browsers require, and loops; Pause and Sound are always offered, and it does not
  *  start by itself for visitors who ask for reduced motion. Made from marketing/video (the product's own messages and
  *  card, a sample ticket). */
@@ -55,7 +55,7 @@ export default function LandingVideo({ lang }: { lang: Lang }) {
 
   return (
     <figure className="lp-video" aria-labelledby="lp-video-h">
-      <div className="lp-phone">
+      <div className="lp-device">
         <video key={lang} ref={video} src={`/video/sallimhum-${lang}.mp4`} poster={`/video/sallimhum-${lang}.jpg`}
           muted={muted} playsInline loop preload="metadata" aria-labelledby="lp-video-h" data-testid="lp-video"
           onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />

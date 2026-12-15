@@ -66,15 +66,23 @@ def test_a_closed_project_with_history_is_archived_and_kept(world):
 
 
 def test_a_booking_converted_into_a_deleted_project_can_be_converted_again(world):
+    from core.crypto import encrypt_text, keyed_hash
+    from messaging.models import MessageOutbox
     from ops.services import frontdesk
 
-    booking = BookingRequest.objects.create(org=world.org, phone_enc="x", phone_hash="h", contact_name="Synthetic",
+    phone = "+966551110001"  # synthetic: converting sends the customer a confirmation
+    booking = BookingRequest.objects.create(org=world.org, phone_enc=encrypt_text(phone),
+                                            phone_hash=keyed_hash(phone, "phone"), contact_name="Synthetic",
                                             event_type="wedding", place_text="Hall", cars_range="lt50")
     project = frontdesk.convert_booking(world.admin, booking, name="From booking", starts_at=timezone.now(),
                                         venue=world.event.venue)
     removal.remove_project(world.admin, project)
     booking.refresh_from_db()
     assert (booking.status, booking.event_id) == ("CONTACTED", None)
+    # converted again, into a new project: the customer gets that project's confirmation too
+    frontdesk.convert_booking(world.admin, booking, name="From booking again", starts_at=timezone.now(),
+                              venue=world.event.venue)
+    assert MessageOutbox.objects.filter(kind="booking.confirmed").count() == 2
 
 
 def test_only_an_admin_of_the_organisation_changes_or_removes(world):

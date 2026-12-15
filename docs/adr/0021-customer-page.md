@@ -56,7 +56,7 @@
 - The owner's words: "make the aspect ratio like a phone so it plays in phone place in the home page"; "our added value
   is speed service and WhatsApp is the tool, so selling the efficiency is better"; "add motions and transitions and a
   music or voice over (like tap and send or click sounds)".
-- **The video:** 46 seconds, 1080 × 1920, in the visitor's language (`/video/sallimhum-ar.mp4`, `/video/sallimhum-en.mp4`,
+- **The video:** 56 seconds, 1080 × 2340 (19.5:9), in the visitor's language (`/video/sallimhum-ar.mp4`, `/video/sallimhum-en.mp4`,
   with a poster for each). It replaces the ticket stub in the hero.
 - **The four steps:** book on the website, drop-off at the door, request from the seat, ready before the door.
 - **Real screens:** the steps run on the guest's WhatsApp and the valet app, with the product's own messages and card for
@@ -68,3 +68,15 @@
   - Pause and Sound buttons are always there.
   - With reduced motion preferred, it does not start by itself.
 - **Source:** `marketing/video` (README). Change the words there and render both languages again.
+- **2026-12-14, later:** the page explains the service in its own words, with the video as an illustration. The owner's
+  words: "the video not suppose to be the main source of information the website is".
+  - A "كيف تعمل الخدمة / How it works" section follows the hero, with the same four steps in words and what each side
+    gains (organiser, guests, valet team).
+  - The hero line now speaks of speed instead of WhatsApp.
+  - The video's frame is `.lp-device`. Its first name, `.lp-phone`, was already the phone-off section's class, which
+    turned that section into a tall dark box.
+- **2026-12-14, the video's structure:** the owner did not want the frame split between a caption area and the screen.
+  - Each step now opens with a full-screen card: step number, title, what happens, and where the example plays.
+  - The real screens follow at full size, with a small label over the status bar saying whose screen it is.
+  - The frame is 19.5:9 (1080 × 2340), and the page's phone frame is a little larger: up to 350 px on phones, 390 px
+    on wide screens.

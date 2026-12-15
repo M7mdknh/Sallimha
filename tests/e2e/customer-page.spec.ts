@@ -22,6 +22,15 @@ test("a visitor sees the customer page with WhatsApp, the registration and the t
   await expect(page.getByRole("button", { name: "كتم الصوت" })).toHaveAttribute("aria-pressed", "true");
   expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(false);
 
+  // The service in words, not only on video: four steps and what each side gains.
+  await expect(page.getByRole("heading", { name: "كيف تعمل الخدمة" })).toBeVisible();
+  await expect(page.locator(".lp-steps > li")).toHaveCount(4);
+  await expect(page.locator(".lp-gains > li")).toHaveCount(3);
+  // The phone-off section is text on paper (its class once caught the video frame's dark phone shape).
+  const phoneOff = page.locator("section.lp-phone");
+  expect((await phoneOff.boundingBox())!.height).toBeLessThan(600);
+  await expect(phoneOff).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+
   // The registration and its official verification link (no government emblem).
   await expect(page.getByText("مؤسسة فريق سلمهم لصف السيارات")).toBeVisible();
   await expect(page.getByText("7055500784").first()).toBeVisible();
@@ -87,4 +96,10 @@ test("a visitor books from the page without WhatsApp, and the booking reaches th
   await expect(booking).toContainText(reference);
   await expect(booking).toContainText("من الموقع · الرقم غير مؤكَّد"); // the team knows nobody confirmed the number
   await expect(booking.getByRole("button", { name: "اعتذار عن الحجز" })).toHaveClass(/btn-danger/);
+
+  // Declining asks once more, because it messages the customer (SIMULATED), then the booking shows as declined.
+  await booking.getByRole("button", { name: "اعتذار عن الحجز" }).click();
+  await expect(booking.getByTestId("decline-confirm")).toContainText("فلن تُرسل للرقم رسالة"); // a typed number, never contacted: no message
+  await booking.getByRole("button", { name: "اعتذر وأرسل الرسالة" }).click();
+  await expect(page.locator(".row", { hasText: name }).first()).toContainText("معتذَر عنه");
 });

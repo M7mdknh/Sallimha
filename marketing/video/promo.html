@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sallimhum promo</title>
-<!-- The customer page's video, phone-shaped (1080 × 1920). Every frame is a pure function of time: render.cjs calls
+<!-- The customer page's video, phone-shaped (1080 × 2340): each step's card first, then its real screens at full size. Every frame is a pure function of time: render.cjs calls
      seek(t) and screenshots, and mixes the sound cues in SOUNDS (audio.py). promo.html?lang=ar&play=1 plays it live.
      Messages are the product's own (services/api/messaging/catalogue.py), the card is the real renderer's output
      (messaging/card.py) and the valet screens follow the app (apps/web/src/valet). Ticket 027 is a sample. -->
@@ -21,32 +21,42 @@
 html, body { margin: 0; background: #000; }
 html[lang="ar"] body { font-family: "Noto Sans Arabic", "Noto Sans", sans-serif; }
 html[lang="en"] body { font-family: "Noto Sans", "Noto Sans Arabic", sans-serif; }
-#frame { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--paper); color: var(--ink); }
+#frame { position: relative; width: 1080px; height: 2340px; overflow: hidden; background: var(--paper); color: var(--ink); }
 .ltr { direction: ltr; unicode-bidi: isolate; }
 svg { display: block; }
 
-/* --- the top: progress, caption, whose screen ------------------------------------------------------------------ */
-#progress { position: absolute; top: 56px; left: 64px; right: 64px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-.seg { display: grid; gap: 12px; }
-.seg .bar { height: 10px; border-radius: 5px; background: #E4DDEA; overflow: hidden; }
-.seg .bar i { display: block; height: 100%; width: 0; background: var(--purple); border-radius: 5px; }
-.seg span { font-size: 26px; font-weight: 700; color: #A79DB3; text-align: center; }
-.seg.on span { color: var(--plum); }
-.caption { position: absolute; top: 168px; left: 64px; right: 64px; display: grid; gap: 14px; justify-items: start; }
-.caption .num { font-size: 30px; font-weight: 700; color: var(--purple); }
-.caption h2 { margin: 0; font-size: 74px; line-height: 1.22; color: var(--plum); font-weight: 700; }
-html[lang="en"] .caption h2 { font-size: 64px; letter-spacing: -0.015em; line-height: 1.12; }
-.caption p { margin: 0; font-size: 36px; line-height: 1.5; color: var(--muted); }
-#who { position: absolute; top: 512px; left: 50%; display: flex; align-items: center; gap: 12px; padding: 10px 26px;
-  border-radius: 999px; background: var(--plum); color: var(--gold-ink); font-size: 28px; font-weight: 700; white-space: nowrap; }
-#who svg { width: 30px; height: 30px; }
+/* --- step cards: what happens, said first; then the real screens at full size ----------------------------------- */
+.stepcard { position: absolute; inset: 0; z-index: 25; background: var(--plum); color: var(--on-plum); display: grid;
+  align-content: center; gap: 40px; padding: 0 90px; }
+.stepcard::after { content: ""; position: absolute; inset: auto 0 0 0; height: 14px; background: var(--gold); }
+.sc-progress { position: absolute; top: 110px; left: 90px; right: 90px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.sc-progress span { display: grid; gap: 14px; font-size: 30px; font-weight: 700; color: rgba(207, 196, 221, .5); text-align: center; }
+.sc-progress i { height: 12px; border-radius: 6px; background: rgba(207, 196, 221, .2); }
+.sc-progress .done { color: var(--on-plum-soft); }
+.sc-progress .done i { background: var(--gold); }
+.sc-progress .on { color: var(--gold-ink); }
+.sc-progress .on i { background: var(--gold-ink); }
+.sc-num { width: 170px; height: 170px; border-radius: 50%; background: var(--gold); color: var(--plum); display: grid; place-items: center;
+  font-size: 96px; font-weight: 700; }
+.sc-word { font-size: 40px; font-weight: 700; color: var(--gold-ink); }
+.stepcard h2 { margin: 0; font-size: 112px; line-height: 1.2; color: #fff; }
+html[lang="en"] .stepcard h2 { font-size: 104px; line-height: 1.08; letter-spacing: -0.02em; }
+.stepcard p { margin: 0; font-size: 50px; line-height: 1.55; color: var(--on-plum); }
+.sc-where { display: flex; align-items: center; gap: 16px; margin-top: 20px; font-size: 38px; font-weight: 700; color: var(--gold-ink); }
+.sc-where svg { width: 46px; height: 46px; }
+.stepcard small { position: absolute; bottom: 70px; left: 90px; right: 90px; font-size: 30px; color: var(--on-plum-soft); }
+/* whose screen this is, floating over the status bar */
+#whoPill { position: absolute; top: 12px; left: 50%; z-index: 18; display: flex; align-items: center; gap: 10px; padding: 6px 24px;
+  border-radius: 999px; background: rgba(18, 13, 27, .86); color: var(--gold-ink); font-size: 30px; font-weight: 700;
+  white-space: nowrap; transform: translateX(-50%); box-shadow: 0 6px 16px rgba(0, 0, 0, .3); }
+#whoPill svg { width: 32px; height: 32px; }
 
 /* --- the app panel: phone screens drawn at 400 CSS px and scaled ×2.7 ---------------------------------------------- */
-#panel { position: absolute; left: 0; top: 600px; width: 1080px; height: 1320px; border-radius: 56px 56px 0 0; overflow: hidden;
+#panel { position: absolute; left: 0; top: 0; width: 1080px; height: 2340px; overflow: hidden;
   box-shadow: 0 -18px 50px -20px rgba(37, 27, 53, .45); background: #fff; }
-#vp { position: absolute; left: 0; top: 0; width: 400px; height: 489px; transform: scale(2.7); transform-origin: 0 0; overflow: hidden; }
+#vp { position: absolute; left: 0; top: 0; width: 360px; height: 780px; transform: scale(3); transform-origin: 0 0; overflow: hidden; }
 .scr { position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; }
-.status { height: 24px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+.status { height: 30px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
   font-size: 11px; font-weight: 700; direction: ltr; }
 .status .icons { display: flex; gap: 4px; align-items: center; }
 
@@ -73,7 +83,7 @@ html[lang="en"] .caption h2 { font-size: 64px; letter-spacing: -0.015em; line-he
 .wf .in.on { border: 2px solid var(--purple); }
 .caret { display: inline-block; width: 1px; height: 15px; background: var(--purple); margin-inline-start: 1px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-#received { position: absolute; left: 16px; right: 16px; top: 120px; background: #fff; border: 1px solid var(--border); border-radius: 14px;
+#received { position: absolute; left: 14px; right: 14px; top: 230px; background: #fff; border: 1px solid var(--border); border-radius: 14px;
   padding: 18px; display: grid; gap: 8px; box-shadow: 0 16px 34px -14px rgba(37, 27, 53, .5); }
 #received .tick { width: 44px; height: 44px; border-radius: 50%; background: var(--success); display: grid; place-items: center; }
 #received h4 { margin: 0; font-size: 19px; color: var(--plum); }
@@ -82,11 +92,11 @@ html[lang="en"] .caption h2 { font-size: 64px; letter-spacing: -0.015em; line-he
 /* lock screen */
 #lock { background: linear-gradient(160deg, #3A2A55 0%, #251B35 55%, #120D1B 100%); color: #fff; }
 #lock .status { color: #fff; }
-.lock-time { text-align: center; margin-top: 34px; }
+.lock-time { text-align: center; margin-top: 80px; }
 .lock-time b { display: block; font-size: 64px; font-weight: 400; line-height: 1.1; direction: ltr; }
 .lock-time span { font-size: 14px; opacity: .85; }
 .lock-mark { position: absolute; bottom: 40px; left: 50%; width: 150px; margin-left: -75px; opacity: .12; }
-#notif { position: absolute; left: 12px; right: 12px; top: 176px; padding: 10px 12px; border-radius: 18px; background: rgba(245, 242, 248, .94);
+#notif { position: absolute; left: 10px; right: 10px; top: 250px; padding: 10px 12px; border-radius: 18px; background: rgba(245, 242, 248, .94);
   color: #1d1a22; display: grid; gap: 3px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
 #notif .app { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: #55505c; }
 #notif .app i { width: 18px; height: 18px; border-radius: 5px; background: #25D366; display: grid; place-items: center; }
@@ -204,7 +214,6 @@ html[lang="en"] #outro h2 { font-size: 80px; line-height: 1.12; letter-spacing: 
 #outro .ctas .gold { background: var(--gold); color: var(--plum); }
 #outro .ctas .line { border: 4px solid var(--gold-ink); color: var(--gold-ink); }
 #outro small { font-size: 32px; color: var(--on-plum-soft); }
-.sample { position: absolute; top: 124px; left: 64px; right: 64px; text-align: end; font-size: 22px; color: #8B8296; z-index: 15; }
 </style>
 </head>
 <body>
@@ -249,6 +258,7 @@ const C = {
       ["يطلب سيارته وهو في مقعده", "ضغطة واحدة قبل أن يقوم، ويبدأ الفاليه فورًا."],
       ["جاهزة قبل أن يصل الباب", "بلا طابور ولا انتظار، وتسليم آمن بمطابقة التذكرة واللوحة."]],
     whoWeb: "موقع سلّمهم", whoGuest: "جوال الضيف", whoValet: "تطبيق الفاليه",
+    where: ["المثال: على موقع سلّمهم", "المثال: على جوال الضيف", "المثال: جوال الضيف وتطبيق الفاليه", "المثال: جوال الضيف وتطبيق الفاليه"],
     lang: "English", bookTitle: "احجز سلّمهم لمناسبتك",
     bookLead: "أرسل لنا تاريخ المناسبة ووقتها ومكانها وعدد السيارات، ويتواصل معك فريقنا.",
     wa: "أرسل تفاصيل مناسبتك", or: "أو", openForm: "عبّئ طلب الحجز هنا", hideForm: "إخفاء النموذج",
@@ -287,6 +297,7 @@ const C = {
       ["Request it from their seat", "One tap before they stand up, and a valet starts at once."],
       ["Ready before they reach the door", "No queue, and a safe handover: ticket and plate matched."]],
     whoWeb: "Sallimhum website", whoGuest: "Guest’s phone", whoValet: "Valet app",
+    where: ["Example: on the Sallimhum website", "Example: on the guest’s phone", "Example: guest’s phone and valet app", "Example: guest’s phone and valet app"],
     lang: "العربية", bookTitle: "Book Sallimhum for your event",
     bookLead: "Send us the date, time and place of your event and the number of cars; our team contacts you.",
     wa: "Send your event details", or: "or", openForm: "Fill in the booking request here", hideForm: "Hide the form",
@@ -328,9 +339,6 @@ const frame = document.getElementById("frame");
 const msg = (cls, at, inner, extra = "") => `<div class="m ${cls}" data-at="${at}">${inner}${extra}</div>`;
 const bub = (text, hm, out = false) => `<div class="bub"><span class="meta">${time(hm)}${out ? I.ticks : ""}</span>${text}</div>`;
 frame.innerHTML = `
-  <div id="progress">${C.steps.map((s, i) => `<div class="seg" data-i="${i}"><div class="bar"><i></i></div><span>${s}</span></div>`).join("")}</div>
-  ${C.caps.map(([h, p], i) => `<div class="caption" data-i="${i}"><span class="num">${C.stepWord} ${i + 1}</span><h2>${h}</h2><p>${p}</p></div>`).join("")}
-  <div id="who"><span id="whoIcon"></span><span id="whoText"></span></div>
   <div id="panel"><div id="vp">
     <div class="scr" id="web">${status("tWeb")}
       <div class="web-top"><img src="${EMBLEM}" alt=""><span>${C.lang}</span></div>
@@ -406,7 +414,13 @@ frame.innerHTML = `
       <div class="vnav"><span class="on">${I.check(18, "#62429B", 2.2)}${C.myWork}</span><span>${I.car()}${C.register}</span></div>
     </div>
   </div></div>
-  <div class="sample" id="sample">${C.sample}</div>
+  <div id="whoPill"><span id="whoIcon"></span><span id="whoText"></span></div>
+  ${C.caps.map(([h, p], i) => `<div class="stepcard" data-i="${i}">
+    <div class="sc-progress">${C.steps.map((st, j) => `<span class="${j < i ? "done" : j === i ? "on" : ""}"><i></i>${st}</span>`).join("")}</div>
+    <div class="sc-num">${i + 1}</div><span class="sc-word">${C.stepWord} ${i + 1}</span>
+    <h2>${h}</h2><p>${p}</p>
+    <span class="sc-where">${[I.globe, I.phone, I.phone, I.phone][i]}${C.where[i]}</span>
+    ${i ? `<small>${C.sample}</small>` : ""}</div>`).join("")}
   <div id="finger"><span class="ring"></span><span class="dot"></span></div>
   <div class="plum" id="intro"><img src="${EMBLEM}" alt=""><h1>${C.introTitle}</h1><p>${C.introSub}</p></div>
   <div class="plum" id="benefits"><h2>${C.benTitle}</h2>
@@ -416,7 +430,9 @@ frame.innerHTML = `
 `;
 
 // --- timeline -----------------------------------------------------------------------------------------------------------
-const DURATION = 46;
+const CARD = 2.6; // each step's card, before its example
+const DEMO_END = 46; // the example's own clock, cards excluded
+const DURATION = DEMO_END + 4 * CARD;
 const STEPS = [[3.6, 11.6], [11.6, 19.6], [19.6, 28.6], [28.6, 38.6]];
 // Which screen fills the panel, from when; consecutive entries slide (or zoom, out of the lock screen) into each other.
 const SHOTS = [[3.6, "web"], [11.6, "lock"], [14.25, "wa"], [22.7, "valet"], [26.0, "wa"], [28.7, "valet"], [30.7, "wa"],
@@ -429,8 +445,8 @@ TAPS.forEach(([t]) => sfx(t, "tap"));
 TYPE_AT.forEach((t) => sfx(t, "type", { dur: .45 }));
 [[10.35, "success"], [12.4, "notify"], [15.6, "receive"], [20.75, "send"], [21.45, "receive"], [23.0, "alert"], [26.5, "receive"],
   [31.15, "receive"], [33.4, "success"], [36.2, "receive"], [0.25, "intro"], [38.55, "whoosh"], [42.35, "whoosh"],
-  [42.7, "outro"], [3.5, "whoosh"]].forEach(([t, k]) => sfx(t, k));
-SHOTS.slice(1).forEach(([t, s]) => { if (s !== "wa" || t > 15) sfx(t - .05, "whoosh"); });
+  [42.7, "outro"]].forEach(([t, k]) => sfx(t, k));
+SHOTS.slice(1).forEach(([t, s]) => { if ((s !== "wa" || t > 15) && !STEPS.some(([a]) => Math.abs(a - t) < .2)) sfx(t - .05, "whoosh"); });
 
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const out3 = (x) => 1 - Math.pow(1 - x, 3);
@@ -471,8 +487,8 @@ function showScreens(t) {
       was.style.opacity = 1 - k; was.style.transform = `scale(${1 + .15 * k})`;
       now.style.opacity = k; now.style.transform = `scale(${.9 + .1 * k})`; now.style.zIndex = 2;
     } else {
-      was.style.transform = `translateX(${-side * 400 * k}px)`;
-      now.style.transform = `translateX(${side * 400 * (1 - k)}px)`;
+      was.style.transform = `translateX(${-side * 360 * k}px)`;
+      now.style.transform = `translateX(${side * 360 * (1 - k)}px)`;
     }
   }
 }
@@ -493,29 +509,19 @@ function finger(t, F) {
   el.querySelector(".ring").style.opacity = t < at ? 0 : 1 - press;
 }
 
-function seek(t) {
+function demo(t) {
   const F = frame.getBoundingClientRect();
 
-  // the top: progress segments, the step's caption, whose screen this is
-  STEPS.forEach(([a, b], i) => {
-    const seg = document.querySelector(`.seg[data-i="${i}"]`);
-    seg.querySelector("i").style.width = `${100 * clamp((t - a) / (b - a))}%`;
-    seg.classList.toggle("on", t >= a);
-    const cap = document.querySelector(`.caption[data-i="${i}"]`);
-    set(cap, { o: p(t, a + .1, .6) * (1 - p(t, b - .35, .35, inOut)), x: side * -60 * (1 - p(t, a + .1, .6)) });
-  });
+  // whose screen this is
   const i = shotAt(t);
   const cur = i >= 0 ? SHOTS[i][1] : "web";
   const who = { web: [I.globe, C.whoWeb], lock: [I.phone, C.whoGuest], wa: [I.phone, C.whoGuest], valet: [I.car(30), C.whoValet] }[cur];
   if ($("whoText").textContent !== who[1]) { $("whoText").textContent = who[1]; $("whoIcon").innerHTML = who[0]; }
   const swap = i > 0 && (SHOTS[i - 1][1] === "valet") !== (cur === "valet") ? p(t, SHOTS[i][0], .45, lin) : 1;
-  const whoO = p(t, 3.7, .5) * (1 - p(t, 38.3, .3));
-  $("who").style.opacity = whoO; $("who").style.visibility = whoO > 0 ? "visible" : "hidden";
-  $("who").style.transform = `translateX(-50%) scale(${.8 + .2 * back(swap)})`;
+  const whoO = p(t, 3.7, .4) * (1 - p(t, 38.3, .3));
+  $("whoPill").style.opacity = whoO; $("whoPill").style.visibility = whoO > 0 ? "" : "hidden";
+  $("whoPill").style.transform = `translateX(-50%) scale(${.8 + .2 * back(swap)})`;
 
-  // the panel rises in, and leaves for the close
-  const panelIn = p(t, 3.55, .75);
-  set($("panel"), { y: 1400 * (1 - panelIn) + 1400 * p(t, 38.4, .5, inOut) });
   showScreens(t);
 
   // website: open the form, fill it in, send
@@ -524,7 +530,7 @@ function seek(t) {
   $("openForm").textContent = opened ? C.hideForm : C.openForm;
   $("wform").style.display = opened ? "grid" : "none";
   $("wform").style.opacity = p(t, 4.95, .4);
-  $("webPage").style.transform = `translateY(${-150 * p(t, 5.1, .8, inOut)}px)`;
+  $("webPage").style.transform = "none"; // the tall screen shows the whole form
   fields.forEach((el) => {
     const k = +el.dataset.f; // filled in reading order: name, type, place, date, time, cars
     const full = C.f[k][1];
@@ -570,7 +576,6 @@ function seek(t) {
   set($("ok1"), { o: clamp((t - 33.0) / .15), s: back(p(t, 33.0, .4, lin)) });
   set($("ok2"), { o: clamp((t - 33.4) / .15), s: back(p(t, 33.4, .4, lin)) });
 
-  set($("sample"), { o: p(t, 11.8, .5) * (1 - p(t, 38.2, .3)) });
   finger(t, F);
 
   // the opening and the close
@@ -583,6 +588,36 @@ function seek(t) {
   [...$("outro").children].forEach((el, k) => set(el, { o: p(t, 42.6 + k * .3, .6), y: 40 * (1 - p(t, 42.6 + k * .3, .6)),
     s: k === 0 ? .85 + .15 * back(p(t, 42.6, .8, lin)) : 1 }));
 }
+
+// The video's clock: before each step, its card for CARD seconds while the example waits at the step's first frame.
+function demoTime(t) {
+  let shift = 0;
+  for (let k = 0; k < STEPS.length; k += 1) {
+    const cardAt = STEPS[k][0] + shift;
+    if (t < cardAt) return [t - shift, -1, 0];
+    if (t < cardAt + CARD) return [STEPS[k][0], k, t - cardAt];
+    shift += CARD;
+  }
+  return [t - shift, -1, 0];
+}
+const toVideo = (old) => old + CARD * STEPS.filter(([a]) => old >= a - .2).length;
+
+function seek(t) {
+  const [old, k, into] = demoTime(t);
+  demo(old);
+  document.querySelectorAll(".stepcard").forEach((el, j) => {
+    if (j !== k) { set(el, { o: 0 }); return; }
+    const enter = p(into, 0, .5, inOut), leave = p(into, CARD - .5, .5, inOut);
+    set(el, { o: 1, x: side * 1080 * (1 - enter), y: -2340 * leave });
+    [...el.children].forEach((c, m) => {
+      if (c.classList.contains("sc-progress")) return;
+      const q = p(into, .25 + m * .08, .5);
+      c.style.opacity = q; c.style.transform = `translateY(${40 * (1 - q)}px)`;
+    });
+  });
+}
+SOUNDS.forEach((s) => { s.t = toVideo(s.t); });
+STEPS.forEach(([a], k) => { sfx(a + CARD * k - .05, "whoosh"); sfx(a + CARD * k + CARD - .5, "whoosh"); });
 
 window.DURATION = DURATION;
 window.SOUNDS = SOUNDS.sort((a, b) => a.t - b.t);

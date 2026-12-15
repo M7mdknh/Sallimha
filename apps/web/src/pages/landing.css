@@ -57,14 +57,35 @@
 .lp-action.is-failed { font: inherit; font-weight: 700; font-size: 1rem; border: 0; text-align: start; }
 .lp-hero-action .lp-action { width: 100%; }
 
+/* How it works: the service in words (the video only illustrates it), then what each side gains. */
+.lp-steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 14px; width: 100%; counter-reset: step; }
+.lp-steps li { display: grid; grid-template-columns: 48px 1fr; gap: 14px; align-items: start; padding: 18px; border-radius: 16px;
+  background: var(--sl-surface); border: 1px solid var(--sl-border); box-shadow: 0 10px 24px -16px rgba(37, 27, 53, .35); }
+.lp-steps .n { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--sl-plum);
+  color: var(--lp-gold-ink); font-weight: 700; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.lp-steps h3, .lp-gains h3 { margin: 4px 0 6px; font-size: 1.125rem; color: var(--sl-plum); line-height: 1.5; }
+.lp-steps p, .lp-gains p { margin: 0; line-height: 1.75; color: var(--sl-ink); }
+.lp-gains-title { margin-top: 28px !important; font-size: clamp(1.25rem, 1.1rem + .6vw, 1.5rem) !important; }
+.lp-gains { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; width: 100%; }
+.lp-gains li { display: grid; gap: 4px; padding: 18px 20px; border-radius: 16px; background: #F1ECF6;
+  border-inline-start: 4px solid var(--sl-gold); }
+@media (min-width: 700px) {
+  .lp-steps { grid-template-columns: 1fr 1fr; }
+  .lp-gains { grid-template-columns: repeat(3, 1fr); }
+}
+@media (min-width: 1100px) {
+  .lp-steps { grid-template-columns: repeat(4, 1fr); }
+  .lp-steps li { grid-template-columns: 1fr; }
+}
+
 /* The video in a phone frame (ADR-0021 amendment 2026-12-14): it stands on the plum and reaches into the next section,
    where the ticket stub used to. */
 .lp-video { margin: 0 0 -72px; justify-self: center; display: grid; gap: 12px; justify-items: center; z-index: 1;
-  width: min(78vw, 320px); }
-.lp-phone { position: relative; width: 100%; aspect-ratio: 9 / 16; border-radius: 34px; padding: 8px; background: #120D1B;
+  width: min(86vw, 350px); }
+.lp-device { position: relative; width: 100%; aspect-ratio: 9 / 19.5; border-radius: 44px; padding: 9px; background: #120D1B;
   box-shadow: 0 24px 48px -12px rgba(10, 6, 16, .55), 0 2px 6px rgba(10, 6, 16, .3); }
-.lp-phone video { position: absolute; inset: 8px; display: block; width: calc(100% - 16px); height: calc(100% - 16px);
-  max-width: none; object-fit: cover; border-radius: 27px; background: var(--sl-plum); }
+.lp-device video { position: absolute; inset: 9px; display: block; width: calc(100% - 18px); height: calc(100% - 18px);
+  max-width: none; object-fit: cover; border-radius: 36px; background: var(--sl-plum); }
 .lp-video-controls { position: absolute; inset-block-end: 18px; inset-inline-end: 18px; display: flex; gap: 8px; }
 .lp-video-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
   background: rgba(37, 27, 53, .82); color: #fff; box-shadow: 0 4px 12px rgba(10, 6, 16, .35); }
@@ -77,8 +98,9 @@
 
 /* Sections below */
 .lp-wrap { max-width: 1160px; margin: 0 auto; padding: 0 16px; display: grid; gap: 16px; justify-items: start; }
-.lp-book, .lp-phone, .lp-reg { padding: 56px 0; }
-.lp-book { padding-top: 128px; }
+.lp-works, .lp-book, .lp-phone, .lp-reg { padding: 56px 0; }
+.lp-works { padding-top: 128px; }
+.lp-book { border-top: 1px solid var(--sl-border); }
 .lp main h2 { margin: 0; font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); line-height: 1.4; color: var(--sl-plum); text-wrap: balance; }
 .lp-lead { margin: 0; max-width: 40em; font-size: 1.0625rem; line-height: 1.8; color: var(--sl-ink); }
 /* Event types: plain words joined by gold dots, not chips (nothing here is tappable). */
@@ -143,8 +165,8 @@
     color: var(--lp-on-plum-soft); font-size: .875rem; max-width: 220px;
   }
   .lp-qr img { width: 96px; height: 96px; border-radius: 10px; background: #fff; padding: 4px; }
-  .lp-video { margin-top: 24px; margin-bottom: -96px; width: 340px; }
-  .lp-book { padding-top: 152px; }
+  .lp-video { margin-top: 24px; margin-bottom: -96px; width: 390px; }
+  .lp-works { padding-top: 152px; }
   .lp-reg-facts { grid-template-columns: max-content max-content max-content; column-gap: 48px; }
   .lp-reg-facts dd, .lp-reg-facts dt { white-space: nowrap; }
   .lp-badge { grid-template-columns: auto 1fr; column-gap: 20px; padding: 28px 32px; }

@@ -269,6 +269,9 @@ function CarHelp() {
 
 // --- booking requests ------------------------------------------------------------------------------------------------
 
+/** A customer-page number was only typed (ADR-0029): it hears a decision once the team has marked it contacted. */
+const silent = (b: Schemas["BookingRow"]) => b.source === "WEB" && b.status !== "CONTACTED";
+
 function Convert({ b, places, onDone }: { b: Schemas["BookingRow"]; places: Schemas["VenueRow"][]; onDone: () => void }) {
   const { t } = useT();
   const [form, setForm] = useState({ name: `${b.contact_name} – ${t(`eventType_${b.event_type}` as StringKey)}`,
@@ -310,6 +313,7 @@ function Convert({ b, places, onDone }: { b: Schemas["BookingRow"]; places: Sche
         </>
       ) : null}
       {problem ? <p className="form-error span-all" role="alert">{problem}</p> : null}
+      <p className="muted span-all" data-testid="confirm-notice">{t(silent(b) ? "bookingSilentNotice" : "bookingConfirmNotice")}</p>
       <div className="span-all">
         <button type="submit" className="btn btn-primary" data-mutation disabled={busy}>{t("createProject")}</button>
       </div>
@@ -321,6 +325,7 @@ function BookingRow({ b, places, onChanged }: { b: Schemas["BookingRow"]; places
   onChanged: () => Promise<unknown> | void }) {
   const { t, lang } = useT();
   const [converting, setConverting] = useState(false);
+  const [declining, setDeclining] = useState(false); // declining messages the customer: asked once more
   const status = useCommand();
   const [settling, setSettling] = useState(false);
   const after = async () => { setSettling(true); changed(); try { await onChanged(); } finally { setSettling(false); } };
@@ -361,14 +366,24 @@ function BookingRow({ b, places, onChanged }: { b: Schemas["BookingRow"]; places
             <button type="button" className="btn btn-primary" aria-expanded={converting} onClick={() => setConverting(!converting)}>
               {t("createProject")}
             </button>
-            {b.status !== "DECLINED" ? (
-              <button type="button" className="btn btn-danger" data-mutation disabled={status.busy || settling}
-                onClick={() => status.run((key) => api.bookingStatus(b.id, "DECLINED", key), after)}>{t("declineBooking")}</button>
+            {b.status !== "DECLINED" && !declining ? (
+              <button type="button" className="btn btn-danger" onClick={() => setDeclining(true)}>{t("declineBooking")}</button>
             ) : null}
           </>
         )}
         <ShowNumber kind="bookings" id={b.id} />
       </div>
+      {declining && b.status !== "DECLINED" && b.status !== "CONVERTED" ? (
+        <div className="notice notice-warning span-all" role="group" aria-labelledby={`decline-${b.id}`} data-testid="decline-confirm">
+          <p id={`decline-${b.id}`}>{t(silent(b) ? "bookingSilentDecline" : "bookingDeclineNotice")}</p>
+          <div className="row-actions start">
+            <button type="button" className="btn btn-danger" data-mutation disabled={status.busy || settling}
+              onClick={() => status.run((key) => api.bookingStatus(b.id, "DECLINED", key), async () => {
+                setDeclining(false); await after(); })}>{t("bookingDeclineConfirm")}</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setDeclining(false)}>{t("cancel")}</button>
+          </div>
+        </div>
+      ) : null}
       {status.problem ? <p className="form-error span-all" role="alert">{status.problem}</p> : null}
       {converting && b.status !== "CONVERTED" ? (
         <Convert b={b} places={places} onDone={() => { setConverting(false); changed(); onChanged(); }} />
