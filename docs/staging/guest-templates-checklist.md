@@ -9,7 +9,9 @@ sends (`services/api/messaging/catalogue.py`); copy it exactly.
 - **Name**: English text → the plain name (e.g. `guest_delivered`), language **English** (NOT `English (US)`).
   Arabic text → the name + `_ar` (e.g. `guest_delivered_ar`), language **Arabic**.
 - **Variable type**: Number, so variables are `{{1}}`, `{{2}}`.
-- **Samples**: Meta asks for an example per variable. Use the samples given below.
+- **Samples**: Meta asks for an example per variable. In the **Arabic** templates use Arabic samples: ticket
+  `012`, place `قاعة الاحتفالات`, pickup point `البوابة الرئيسية`. In the English ones: `012`, `Main hall`, `Main gate`.
+- **Arabic texts (revised 2026-12-16 after a rejection):** no diacritics, no «» marks, no emoji. Paste them exactly.
 - **Buttons**: type **Quick reply**, in the order given. Leave out any button not listed.
 - Fastest: submit one, then on its row **⋯ → Duplicate**, change the name, language, body and button text.
 
@@ -23,7 +25,7 @@ Button (Quick reply): Arabic `اطلب سيارتي` · English `Request my car`
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم {{1}} لدى {{2}}. سنرسل لك بطاقة سيارتك عند اكتمال الركن. عندما تستعد للمغادرة اطلب مركبتك من هنا.
+مرحبا بك، استلمنا مركبتك ونقوم بركنها الآن. رقم تذكرتك {{1}} في {{2}}. سنرسل لك بطاقة سيارتك بعد اكتمال الركن، وعندما تكون مستعدا للمغادرة اطلب سيارتك من الزر أدناه.
 ```
 English body (plain name, language English):
 ```
@@ -37,7 +39,7 @@ Button (Quick reply): Arabic `اطلب سيارتي` · English `Request my car`
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-تم ركن مركبتك، وهذه بطاقتها. تذكرتك {{1}}. أظهر البطاقة للفاليه عند استلام سيارتك. عندما تستعد للمغادرة اضغط «اطلب سيارتي».
+تم ركن مركبتك، وهذه بطاقتها. رقم تذكرتك {{1}}. أظهر البطاقة لموظف الفاليه عند استلام سيارتك، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي.
 ```
 English body (plain name, language English):
 ```
@@ -49,7 +51,7 @@ No variables, no buttons.
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-جارٍ إحضار مركبتك. سنخبرك عند وصولها إلى نقطة التسليم.
+جار إحضار مركبتك الآن، وسنرسل لك رسالة عند وصولها إلى نقطة التسليم.
 ```
 English body (plain name, language English):
 ```
@@ -62,7 +64,7 @@ No buttons.
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-مركبتك جاهزة عند {{1}}. أظهر رسالة التذكرة {{2}} للموظف عند الاستلام.
+مركبتك جاهزة الآن عند {{1}}. يرجى إظهار رقم التذكرة {{2}} للموظف عند الاستلام.
 ```
 English body (plain name, language English):
 ```
@@ -77,7 +79,7 @@ Buttons (Quick reply), **in this order**:
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-تم تسليم مركبتك. رافقتك السلامة. كيف كانت خدمتنا؟
+تم تسليم مركبتك، نتمنى لك طريقا آمنا. كيف كانت خدمتنا اليوم؟
 ```
 English body (plain name, language English):
 ```
@@ -90,7 +92,7 @@ Button (Quick reply): Arabic `اطلب سيارتي` · English `Request my car`
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-تم ركن مركبتك. تذكرتك {{1}}. عندما تستعد للمغادرة اضغط «اطلب سيارتي».
+تم ركن مركبتك بأمان. رقم تذكرتك {{1}}. عندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي.
 ```
 English body (plain name, language English):
 ```
@@ -102,7 +104,7 @@ Samples: `{{1}}` = `#012`. No buttons.
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-أُلغي طلب إحضار مركبتك لتذكرة {{1}}، ومركبتك ما زالت مركونة بأمان. يمكنك طلبها مجددًا متى شئت.
+تم إلغاء طلب إحضار مركبتك للتذكرة {{1}}، ومركبتك ما زالت مركونة بأمان. يمكنك طلبها مرة أخرى في أي وقت.
 ```
 English body (plain name, language English):
 ```
@@ -114,7 +116,7 @@ Samples: `{{1}}` = `#012`. No buttons.
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-تم إلغاء تذكرة {{1}}. إن كان لديك استفسار فتواصل مع فريق الخدمة.
+تم إلغاء التذكرة {{1}}. إذا كان لديك أي استفسار يرجى التواصل مع فريق الخدمة.
 ```
 English body (plain name, language English):
 ```
