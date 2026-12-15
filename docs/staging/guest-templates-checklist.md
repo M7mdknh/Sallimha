@@ -4,6 +4,29 @@
 `booking_confirmed` / `booking_confirmed_ar`. All **Utility**. The wording matches what the app
 sends (`services/api/messaging/catalogue.py`); copy it exactly.
 
+## Schedule: every template at a glance
+
+All: category **Utility**, type **Default**, **no footer** (leave Footer empty), variables of type **Number**.
+
+| # | Name | Language | Header | Body | Footer | Buttons | Samples |
+|---|---|---|---|---|---|---|---|
+| 1 | `guest_ticket_ar` | Arabic | — | استلمنا مركبتك ونقوم بركنها الآن ضمن خدمة صف السيارات. تذكرتك \*{{1}}\* في \*{{2}}\*. سنرسل لك بطاقة مركبتك بعد ركنها، وعندما تكون مستعدا للمغادرة اطلب سيارتك من الزر أدناه. | — | Quick reply: «اطلب سيارتي» | {{1}} = #012, {{2}} = قاعة الاحتفالات |
+| 2 | `guest_ticket` | English | — | We have received your car and are parking it now. Your ticket is \*{{1}}\* at \*{{2}}\*. We will send you your car card when it is parked. When you are ready to leave, request your car here. | — | Quick reply: "Request my car" | {{1}} = #012, {{2}} = Main hall |
+| 3 | `guest_parked_photo_ar` | Arabic | **Image** (upload any JPG as sample) | تم ركن مركبتك، وهذه بطاقتها الخاصة بتذكرة \*{{1}}\*. مركبتك في موقف آمن ضمن خدمة صف السيارات، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه. | — | Quick reply: «اطلب سيارتي» | {{1}} = #012 |
+| 4 | `guest_parked_photo` | English | **Image** (upload any JPG as sample) | Your car is parked; here is its card. Ticket \*{{1}}\*. Show the card to the valet when you collect your car. When you are ready to leave, tap “Request my car”. | — | Quick reply: "Request my car" | {{1}} = #012 |
+| 5 | `guest_accepted_ar` | Arabic | — | جار إحضار مركبتك الآن، وسنرسل لك رسالة عند وصولها إلى نقطة التسليم. | — | — | — |
+| 6 | `guest_accepted` | English | — | Your car is being retrieved. We will notify you when it reaches the pickup point. | — | — | — |
+| 7 | `guest_car_ready_ar` | Arabic | — | مركبتك جاهزة الآن عند \*{{1}}\*. تفضل بالتوجه إليها، وسيطابق الموظف تذكرتك \*{{2}}\* مع مركبتك عند التسليم. | — | — | {{1}} = البوابة الرئيسية, {{2}} = #012 |
+| 8 | `guest_car_ready` | English | — | Your car is ready at \*{{1}}\*. Show ticket \*{{2}}\* to the attendant at pickup. | — | — | {{1}} = Main gate, {{2}} = #012 |
+| 9 | `guest_delivered_ar` | Arabic | — | تم تسليم مركبتك، نتمنى لك طريقا آمنا. كيف كانت خدمتنا اليوم؟ | — | **Complete flow** (Flow): «قيّم الخدمة» → rating Flow, screen `RATING` | — |
+| 10 | `guest_delivered` | English | — | Your vehicle has been handed over. Safe travels. How was our service? | — | **Complete flow** (Flow): "Rate our service" → rating Flow, screen `RATING` | — |
+| 11 | `guest_parked_ar` | Arabic | — | تم ركن مركبتك في موقف آمن ضمن خدمة صف السيارات، تذكرتك \*{{1}}\*. عندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه. | — | Quick reply: «اطلب سيارتي» | {{1}} = #012 |
+| 12 | `guest_parked` | English | — | Your car is parked. Ticket \*{{1}}\*. When you are ready to leave, tap “Request my car”. | — | Quick reply: "Request my car" | {{1}} = #012 |
+| 13 | `guest_withdrawn_ar` | Arabic | — | تم إلغاء طلب إحضار مركبتك للتذكرة \*{{1}}\*، ومركبتك ما زالت مركونة بأمان. يمكنك طلبها مرة أخرى في أي وقت. | — | — | {{1}} = #012 |
+| 14 | `guest_withdrawn` | English | — | Your retrieval request for ticket \*{{1}}\* was withdrawn. Your car is still safely parked; you can request it again any time. | — | — | {{1}} = #012 |
+| 15 | `guest_cancelled_ar` | Arabic | — | تم إلغاء التذكرة \*{{1}}\*. إذا كان لديك أي استفسار يرجى التواصل مع فريق الخدمة. | — | — | {{1}} = #012 |
+| 16 | `guest_cancelled` | English | — | Ticket \*{{1}}\* has been cancelled. Please contact the service team if you have any questions. | — | — | {{1}} = #012 |
+
 ## Rules for every submission
 - WhatsApp Manager → Message templates → **Create template** → **Utility** → **Default** → Next.
 - **Name**: English text → the plain name (e.g. `guest_delivered`), language **English** (NOT `English (US)`).
