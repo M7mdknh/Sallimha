@@ -158,26 +158,24 @@ MESSAGES: dict[str, dict[str, str]] = {
     "guest.ticket": {
         # Arabic wording as resubmitted to Meta on 2026-12-16: no diacritics or «» marks, and nothing that reads like a
         # verification code ("رقم … أظهر … للموظف" was classed as Authentication and rejected).
-        "ar": "استلمنا مركبتك ونقوم بركنها الآن ضمن خدمة صف السيارات. تذكرتك *{ticket}* في *{venue}*. سنرسل لك بطاقة "
-        "مركبتك بعد ركنها، وعندما تكون مستعدا للمغادرة اطلب سيارتك من الزر أدناه.",
-        "en": "We have received your car and are parking it now as part of our valet service. Your ticket is "
-        "*{ticket}* at *{venue}*. We will send you your car card once it is parked, and when you are ready to leave, "
-        "request your car with the button below.",
+        "ar": "استلمنا مركبتك ضمن خدمة صف السيارات، وهذه تذكرتك *{ticket}* في *{venue}*. سنرسل لك بطاقة مركبتك بعد "
+        "ركنها في موقف آمن، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه.",
+        "en": "We have received your car and are parking it now. Your ticket is *{ticket}* at *{venue}*. We will send "
+        "you your car card when it is parked. When you are ready to leave, request your car here.",
     },
     # Sent when the valet records the car parked, with the Request my car button. The image version carries the
     # customer's digital card (ADR-0023: number, plate, car and venue; no car photo) as its image header;
     # the text version is used only when the card cannot be drawn.
     "guest.parked": {
-        "ar": "تم ركن مركبتك في موقف آمن ضمن خدمة صف السيارات، تذكرتك *{ticket}*. عندما تكون مستعدا للمغادرة اضغط "
-        "زر اطلب سيارتي أدناه.",
-        "en": "Your car is parked in a safe spot with our valet service, ticket *{ticket}*. When you are ready to "
-        "leave, tap the Request my car button below.",
+        "ar": "تم ركن مركبتك الخاصة بتذكرة *{ticket}* في موقف آمن ضمن خدمة صف السيارات، وعندما تكون مستعدا للمغادرة "
+        "اضغط زر اطلب سيارتي أدناه.",
+        "en": "Your car is parked. Ticket *{ticket}*. When you are ready to leave, tap “Request my car”.",
     },
     "guest.parked_photo": {
         "ar": "تم ركن مركبتك، وهذه بطاقتها الخاصة بتذكرة *{ticket}*. مركبتك في موقف آمن ضمن خدمة صف السيارات، "
         "وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه.",
-        "en": "Your car is parked, and here is its card for ticket *{ticket}*. Your car is in a safe spot with our "
-        "valet service; when you are ready to leave, tap the Request my car button below.",
+        "en": "Your car is parked; here is its card. Ticket *{ticket}*. When you are ready to leave, tap “Request my "
+        "car”.",
     },
     "guest.early_request": {
         "ar": "استلمنا طلبك. يجري استكمال ركن المركبة، وسنتابع طلب الإحضار فور جاهزيتها.",

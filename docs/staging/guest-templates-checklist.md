@@ -10,18 +10,18 @@ All: category **Utility**, type **Default**, **no footer** (leave Footer empty),
 
 | # | Name | Language | Header | Body | Footer | Buttons | Samples |
 |---|---|---|---|---|---|---|---|
-| 1 | `guest_ticket_ar` | Arabic | — | استلمنا مركبتك ونقوم بركنها الآن ضمن خدمة صف السيارات. تذكرتك \*{{1}}\* في \*{{2}}\*. سنرسل لك بطاقة مركبتك بعد ركنها، وعندما تكون مستعدا للمغادرة اطلب سيارتك من الزر أدناه. | — | Quick reply: «اطلب سيارتي» | {{1}} = #012, {{2}} = قاعة الاحتفالات |
-| 2 | `guest_ticket` | English | — | We have received your car and are parking it now as part of our valet service. Your ticket is \*{{1}}\* at \*{{2}}\*. We will send you your car card once it is parked, and when you are ready to leave, request your car with the button below. | — | Quick reply: "Request my car" | {{1}} = #012, {{2}} = Main hall |
+| 1 | `guest_ticket_ar` | Arabic | — | استلمنا مركبتك ضمن خدمة صف السيارات، وهذه تذكرتك \*{{1}}\* في \*{{2}}\*. سنرسل لك بطاقة مركبتك بعد ركنها في موقف آمن، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه. | — | Quick reply: «اطلب سيارتي» | {{1}} = #012, {{2}} = قاعة الاحتفالات |
+| 2 | `guest_ticket` | English | — | We have received your car and are parking it now. Your ticket is \*{{1}}\* at \*{{2}}\*. We will send you your car card when it is parked. When you are ready to leave, request your car here. | — | Quick reply: "Request my car" | {{1}} = #012, {{2}} = Main hall |
 | 3 | `guest_parked_photo_ar` | Arabic | **Image** (upload any JPG as sample) | تم ركن مركبتك، وهذه بطاقتها الخاصة بتذكرة \*{{1}}\*. مركبتك في موقف آمن ضمن خدمة صف السيارات، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه. | — | Quick reply: «اطلب سيارتي» | {{1}} = #012 |
-| 4 | `guest_parked_photo` | English | **Image** (upload any JPG as sample) | Your car is parked, and here is its card for ticket \*{{1}}\*. Your car is in a safe spot with our valet service; when you are ready to leave, tap the Request my car button below. | — | Quick reply: "Request my car" | {{1}} = #012 |
+| 4 | `guest_parked_photo` | English | **Image** (upload any JPG as sample) | Your car is parked; here is its card. Ticket \*{{1}}\*. When you are ready to leave, tap “Request my car”. | — | Quick reply: "Request my car" | {{1}} = #012 |
 | 5 | `guest_accepted_ar` | Arabic | — | جار إحضار مركبتك الآن، وسنرسل لك رسالة عند وصولها إلى نقطة التسليم. | — | — | — |
 | 6 | `guest_accepted` | English | — | Your car is being retrieved. We will notify you when it reaches the pickup point. | — | — | — |
 | 7 | `guest_car_ready_ar` | Arabic | — | مركبتك جاهزة وبانتظارك عند \*{{1}}\* (تذكرة صف السيارات \*{{2}}\*). شكرا لاستخدامك خدمة صف السيارات. | — | — | {{1}} = البوابة الرئيسية, {{2}} = #012 |
 | 8 | `guest_car_ready` | English | — | Your car is ready and waiting for you at \*{{1}}\* (valet ticket \*{{2}}\*). Thank you for using our valet service. | — | — | {{1}} = Main gate, {{2}} = #012 |
 | 9 | `guest_delivered_ar` | Arabic | — | تم تسليم مركبتك، نتمنى لك طريقا آمنا. كيف كانت خدمتنا اليوم؟ | — | **Complete flow** (Flow): «قيّم الخدمة» → rating Flow, screen `RATING` | — |
 | 10 | `guest_delivered` | English | — | Your vehicle has been handed over. Safe travels. How was our service? | — | **Complete flow** (Flow): "Rate our service" → rating Flow, screen `RATING` | — |
-| 11 | `guest_parked_ar` | Arabic | — | تم ركن مركبتك في موقف آمن ضمن خدمة صف السيارات، تذكرتك \*{{1}}\*. عندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه. | — | Quick reply: «اطلب سيارتي» | {{1}} = #012 |
-| 12 | `guest_parked` | English | — | Your car is parked in a safe spot with our valet service, ticket \*{{1}}\*. When you are ready to leave, tap the Request my car button below. | — | Quick reply: "Request my car" | {{1}} = #012 |
+| 11 | `guest_parked_ar` | Arabic | — | تم ركن مركبتك الخاصة بتذكرة \*{{1}}\* في موقف آمن ضمن خدمة صف السيارات، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه. | — | Quick reply: «اطلب سيارتي» | {{1}} = #012 |
+| 12 | `guest_parked` | English | — | Your car is parked. Ticket \*{{1}}\*. When you are ready to leave, tap “Request my car”. | — | Quick reply: "Request my car" | {{1}} = #012 |
 | 13 | `guest_withdrawn_ar` | Arabic | — | تم إلغاء طلب إحضار مركبتك للتذكرة \*{{1}}\*، ومركبتك ما زالت مركونة بأمان. يمكنك طلبها مرة أخرى في أي وقت. | — | — | {{1}} = #012 |
 | 14 | `guest_withdrawn` | English | — | Your retrieval request for ticket \*{{1}}\* was withdrawn. Your car is still safely parked; you can request it again any time. | — | — | {{1}} = #012 |
 | 15 | `guest_cancelled_ar` | Arabic | — | تم إلغاء التذكرة \*{{1}}\*. إذا كان لديك أي استفسار يرجى التواصل مع فريق الخدمة. | — | — | {{1}} = #012 |
@@ -53,11 +53,11 @@ Button (Quick reply): Arabic `اطلب سيارتي` · English `Request my car`
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-استلمنا مركبتك ونقوم بركنها الآن ضمن خدمة صف السيارات. تذكرتك *{{1}}* في *{{2}}*. سنرسل لك بطاقة مركبتك بعد ركنها، وعندما تكون مستعدا للمغادرة اطلب سيارتك من الزر أدناه.
+استلمنا مركبتك ضمن خدمة صف السيارات، وهذه تذكرتك *{{1}}* في *{{2}}*. سنرسل لك بطاقة مركبتك بعد ركنها في موقف آمن، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه.
 ```
 English body (plain name, language English):
 ```
-We have received your car and are parking it now as part of our valet service. Your ticket is *{{1}}* at *{{2}}*. We will send you your car card once it is parked, and when you are ready to leave, request your car with the button below.
+We have received your car and are parking it now. Your ticket is *{{1}}* at *{{2}}*. We will send you your car card when it is parked. When you are ready to leave, request your car here.
 ```
 
 ## 2. `guest_parked_photo` (English) and `guest_parked_photo_ar` (Arabic) (car parked, with the car card image)
@@ -71,7 +71,7 @@ Arabic body (name `…_ar`, language Arabic):
 ```
 English body (plain name, language English):
 ```
-Your car is parked, and here is its card for ticket *{{1}}*. Your car is in a safe spot with our valet service; when you are ready to leave, tap the Request my car button below.
+Your car is parked; here is its card. Ticket *{{1}}*. When you are ready to leave, tap “Request my car”.
 ```
 
 ## 3. `guest_accepted` (English) and `guest_accepted_ar` (Arabic) (a valet is bringing the car)
@@ -123,11 +123,11 @@ Button (Quick reply): Arabic `اطلب سيارتي` · English `Request my car`
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-تم ركن مركبتك في موقف آمن ضمن خدمة صف السيارات، تذكرتك *{{1}}*. عندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه.
+تم ركن مركبتك الخاصة بتذكرة *{{1}}* في موقف آمن ضمن خدمة صف السيارات، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه.
 ```
 English body (plain name, language English):
 ```
-Your car is parked in a safe spot with our valet service, ticket *{{1}}*. When you are ready to leave, tap the Request my car button below.
+Your car is parked. Ticket *{{1}}*. When you are ready to leave, tap “Request my car”.
 ```
 
 ## 7. `guest_withdrawn` (English) and `guest_withdrawn_ar` (Arabic) (the car request was withdrawn)
