@@ -2,6 +2,21 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-16 — Customer car messages stopped: their templates did not exist (fix)
+
+- **Found (production data, read-only query):** from 2026-12-15 20:04 every customer message after a valet action
+  (`guest.ticket`, `guest.parked_photo`, `guest.accepted`, `guest.car_ready`, `guest.delivered`) was refused by Meta
+  with `http 404 code 132001` (template does not exist in that language). WhatsApp Manager had no `guest_*`
+  templates. Earlier tests passed only because the test phones had written within 24 hours, so plain session
+  messages were sent instead of templates.
+- **Change:** each customer message is one template per language, as the booking templates: English under the
+  plain name (`guest_delivered`), Arabic under `_ar` (`guest_delivered_ar`). Tests pin both names.
+- **Owner:** submit the 16 templates ([guest-templates-checklist.md](staging/guest-templates-checklist.md)).
+  Diagnostic query: [messages-not-arriving.sql](runbooks/messages-not-arriving.sql).
+- **Also seen, not yet explained:** `frontdesk.welcome` replies since 2026-12-14 21:23 are reported "Message
+  undeliverable" by Meta; the per-minute tick (`/readyz` worker `missing`) has never reached the database.
+- Backend suite: PASS. Real delivery: BLOCKED until the templates are Active and a test car is run.
+
 ## 2026-12-14 — Booking decisions reach the customer on WhatsApp (ADR-0020 amendment)
 
 - **Confirmation:** turning a booking into a project sends the customer «تم تأكيد حجزك رقم B-…» with the project's

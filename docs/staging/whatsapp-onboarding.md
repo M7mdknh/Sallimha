@@ -37,7 +37,10 @@ Limits that apply while testing: a new, unverified portfolio may start **250** b
 
 ## C. Template inventory (sent when the recipient has not written in the last 24 hours)
 The app sends a free-form message when the 24-hour window is open and otherwise the approved template of the same
-name (dots become underscores: `guest.ticket` → `guest_ticket`). Each needs Arabic **and** English versions. Staff
+name (dots become underscores: `guest.ticket` → `guest_ticket`). Each needs Arabic **and** English versions. Each
+language is its own template (2026-12-16): the English text under the name below (language **English**, `en`), the
+Arabic text under the same name with `_ar` (`guest_delivered` and `guest_delivered_ar`), as for the booking and
+valet-alert templates. Copy-paste texts: [guest-templates-checklist.md](guest-templates-checklist.md). Staff
 work in the web app (ADR-0011); their one template is the new-request alert (ADR-0028). A customer's free-text message is answered with
 `guest.help_received` inside the 24-hour window that their message opened (no template needed).
 

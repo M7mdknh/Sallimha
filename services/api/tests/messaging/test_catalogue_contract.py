@@ -188,3 +188,17 @@ def test_the_ticket_says_the_car_is_being_parked_and_the_parked_message_offers_t
             if line.startswith("| `guest_")}
     assert rows["guest_parked"].rstrip(" |").endswith("Request my car")
     assert rows["guest_parked_photo"].rstrip(" |").endswith("Request my car")
+
+
+@pytest.mark.parametrize("kind", ["guest.ticket", "guest.parked_photo", "guest.parked", "guest.accepted",
+                                  "guest.car_ready", "guest.delivered", "guest.withdrawn", "guest.cancelled"])
+def test_customer_templates_are_one_per_language_arabic_under_ar(kind):
+    """As submitted in WhatsApp Manager (2026-12-16): `guest_delivered` is English, `guest_delivered_ar` Arabic."""
+    from messaging.catalogue import template_name
+
+    base = kind.replace(".", "_")
+    assert (template_name(kind, "en"), template_name(kind, "ar")) == (base, f"{base}_ar")
+    params = {"ticket": "#012", "venue": "Hall A", "pickup_point": "Gate 1"}
+    body = build_cloud_request(OutboundPayload(outbox_id=1, to_phone="+966501234567", mode="template", template=kind,
+                                               language="ar", text="", params=params, buttons=[]))
+    assert body["template"]["name"] == f"{base}_ar" and body["template"]["language"] == {"code": "ar"}

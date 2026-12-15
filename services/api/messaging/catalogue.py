@@ -462,6 +462,10 @@ TEMPLATE_NAMES: dict[tuple[str, str], str] = {
     # blocks the other.
     ("booking.confirmed", "ar"): "booking_confirmed_ar",
     ("booking.declined", "ar"): "booking_declined_ar",
+    # The customer's car messages, the same way (2026-12-16): English under the plain name, Arabic under `_ar`.
+    **{(kind, "ar"): f"{kind.replace('.', '_')}_ar" for kind in (
+        "guest.ticket", "guest.parked_photo", "guest.parked", "guest.accepted", "guest.car_ready", "guest.delivered",
+        "guest.withdrawn", "guest.cancelled")},
 }
 
 
