@@ -8,7 +8,7 @@ const path = require("path");
 const { spawn, spawnSync } = require("child_process");
 const { chromium } = require(path.join(__dirname, "../../tests/e2e/node_modules/playwright"));
 
-const W = 1080, H = 1920;
+const W = 1080, H = 2340;
 
 async function main() {
   const [lang = "ar", outFile = `sallimhum-${lang}.mp4`, fpsArg = "30"] = process.argv.slice(2);

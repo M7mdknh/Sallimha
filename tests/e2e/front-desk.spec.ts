@@ -103,6 +103,7 @@ test("a booking request filled in on the WhatsApp form, with its location, is tu
   await expect(booking).toContainText("20:00");
   await expect(booking.getByRole("link", { name: /خرائط/ })).toHaveAttribute("href", /google\.com\/maps\?q=24\.7136,46\.6753/);
   await booking.getByRole("button", { name: "إنشاء مشروع" }).first().click();
+  await expect(booking.getByTestId("confirm-notice")).toContainText("يصل العميل تأكيد الحجز على واتساب");
   await expect(booking.getByLabel("موعد البدء")).toHaveValue(/T20:00$/); // filled in from the form
   await booking.getByLabel("الاسم").fill(`مشروع تجريبي ${n}`);
   // A new place keeps the shared demo place to its single open project; the project is closed again below.
@@ -110,6 +111,11 @@ test("a booking request filled in on the WhatsApp form, with its location, is tu
   await booking.getByLabel("اسم المكان").fill(`قاعة تجريبية ${n}`);
   await booking.getByRole("button", { name: "إنشاء مشروع" }).last().click();
   await expect(booking.getByRole("link", { name: "فتح المشروع" })).toBeVisible();
+
+  // The customer is told on WhatsApp, with the reference and the project's place (SIMULATED).
+  await openNewCustomer(page, phone);
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText("تم تأكيد حجزك", { timeout: 30_000 });
+  await expect(page.getByRole("log").locator(".bubble-out").last()).toContainText(`قاعة تجريبية ${n}`);
 
   await page.goto("/settings/operation");
   await page.getByTestId(/^place-link-/).filter({ hasText: `قاعة تجريبية ${n}` }).first().click();
