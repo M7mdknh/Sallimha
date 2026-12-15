@@ -160,8 +160,9 @@ MESSAGES: dict[str, dict[str, str]] = {
         # verification code ("رقم … أظهر … للموظف" was classed as Authentication and rejected).
         "ar": "استلمنا مركبتك ونقوم بركنها الآن ضمن خدمة صف السيارات. تذكرتك *{ticket}* في *{venue}*. سنرسل لك بطاقة "
         "مركبتك بعد ركنها، وعندما تكون مستعدا للمغادرة اطلب سيارتك من الزر أدناه.",
-        "en": "We have received your car and are parking it now. Your ticket is *{ticket}* at *{venue}*. We will send "
-        "you your car card when it is parked. When you are ready to leave, request your car here.",
+        "en": "We have received your car and are parking it now as part of our valet service. Your ticket is "
+        "*{ticket}* at *{venue}*. We will send you your car card once it is parked, and when you are ready to leave, "
+        "request your car with the button below.",
     },
     # Sent when the valet records the car parked, with the Request my car button. The image version carries the
     # customer's digital card (ADR-0023: number, plate, car and venue; no car photo) as its image header;
@@ -169,13 +170,14 @@ MESSAGES: dict[str, dict[str, str]] = {
     "guest.parked": {
         "ar": "تم ركن مركبتك في موقف آمن ضمن خدمة صف السيارات، تذكرتك *{ticket}*. عندما تكون مستعدا للمغادرة اضغط "
         "زر اطلب سيارتي أدناه.",
-        "en": "Your car is parked. Ticket *{ticket}*. When you are ready to leave, tap “Request my car”.",
+        "en": "Your car is parked in a safe spot with our valet service, ticket *{ticket}*. When you are ready to "
+        "leave, tap the Request my car button below.",
     },
     "guest.parked_photo": {
         "ar": "تم ركن مركبتك، وهذه بطاقتها الخاصة بتذكرة *{ticket}*. مركبتك في موقف آمن ضمن خدمة صف السيارات، "
         "وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه.",
-        "en": "Your car is parked; here is its card. Ticket *{ticket}*. Show the card to the valet when you "
-        "collect your car. When you are ready to leave, tap “Request my car”.",
+        "en": "Your car is parked, and here is its card for ticket *{ticket}*. Your car is in a safe spot with our "
+        "valet service; when you are ready to leave, tap the Request my car button below.",
     },
     "guest.early_request": {
         "ar": "استلمنا طلبك. يجري استكمال ركن المركبة، وسنتابع طلب الإحضار فور جاهزيتها.",
@@ -195,9 +197,11 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Your car is ready at {pickup_point}. Show collection code {code} to the attendant at handover.",
     },
     "guest.car_ready": {
-        "ar": "مركبتك جاهزة الآن عند *{pickup_point}*. تفضل بالتوجه إليها، وسيطابق الموظف تذكرتك *{ticket}* مع مركبتك "
-        "عند التسليم.",
-        "en": "Your car is ready at *{pickup_point}*. Show ticket *{ticket}* to the attendant at pickup.",
+        # An order update, not "show this number to the attendant": Meta classed that wording as Authentication.
+        "ar": "مركبتك جاهزة وبانتظارك عند *{pickup_point}* (تذكرة صف السيارات *{ticket}*). شكرا لاستخدامك خدمة صف "
+        "السيارات.",
+        "en": "Your car is ready and waiting for you at *{pickup_point}* (valet ticket *{ticket}*). Thank you for "
+        "using our valet service.",
     },
     "guest.delivered": {
         "ar": "تم تسليم مركبتك، نتمنى لك طريقا آمنا. كيف كانت خدمتنا اليوم؟",
