@@ -151,6 +151,9 @@ class Rating(models.Model):
     delivering_valet = models.ForeignKey("ops.Staff", on_delete=models.PROTECT, related_name="ratings")
     value = models.CharField(max_length=10, choices=Value.choices)
     source_message_id = models.CharField(max_length=128, unique=True)
+    # The customer's optional note from the rating form (2026-12-16). A database default, so the previous release can
+    # still insert ratings after a rollback.
+    note = models.CharField(max_length=500, blank=True, default="", db_default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
 

@@ -165,7 +165,7 @@ def test_template_request_carries_the_image_header_first():
     components = body["template"]["components"]
     assert components[0] == {"type": "header", "parameters": [{"type": "image", "image": {"id": "M1"}}]}
     assert [c["type"] for c in components] == ["header", "body", "button"]
-    assert body["template"]["name"] == "guest_parked_photo"
+    assert body["template"]["name"] == "guest_parked_photo_ar"  # Arabic under its own name (2026-12-16)
 
 
 def test_session_reply_buttons_carry_the_image_as_header():

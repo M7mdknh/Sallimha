@@ -60,7 +60,8 @@ def open_complaint_from_rating(rating) -> Incident:
     """Poor rating → complaint incident linked to the ticket (no automatic reprimand to the valet)."""
     ticket = rating.ticket
     incident = Incident.objects.create(event=ticket.event, ticket=ticket, category=Incident.Category.COMPLAINT,
-                                       description="Poor guest rating received after delivery.")
+                                       description="Poor guest rating received after delivery."
+                                       + (f" Customer's note: {rating.note}" if rating.note else ""))
     _audit("incident.open", None, incident, category="complaint", source="rating")
     return incident
 

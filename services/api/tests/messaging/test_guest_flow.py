@@ -55,7 +55,7 @@ def test_queued_message_never_claims_retrieval(ops):
 
     for language in ("ar", "en"):  # B09-07: check the words the customer reads, not the template key
         text = render_text("guest.queued", language, {"ticket": "#012"})
-        assert not any(w in text for w in ("جارٍ إحضار", "في الطريق", "is being retrieved", "on its way"))
+        assert not any(w in text for w in ("جار إحضار", "في الطريق", "is being retrieved", "on its way"))
 
 
 def test_forwarded_button_other_sender_rejected(ops):
