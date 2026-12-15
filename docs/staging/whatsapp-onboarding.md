@@ -37,7 +37,10 @@ Limits that apply while testing: a new, unverified portfolio may start **250** b
 
 ## C. Template inventory (sent when the recipient has not written in the last 24 hours)
 The app sends a free-form message when the 24-hour window is open and otherwise the approved template of the same
-name (dots become underscores: `guest.ticket` → `guest_ticket`). Each needs Arabic **and** English versions. Staff
+name (dots become underscores: `guest.ticket` → `guest_ticket`). Each needs Arabic **and** English versions. Each
+language is its own template (2026-12-16): the English text under the name below (language **English**, `en`), the
+Arabic text under the same name with `_ar` (`guest_delivered` and `guest_delivered_ar`), as for the booking and
+valet-alert templates. Copy-paste texts: [guest-templates-checklist.md](guest-templates-checklist.md). Staff
 work in the web app (ADR-0011); their one template is the new-request alert (ADR-0028). A customer's free-text message is answered with
 `guest.help_received` inside the 24-hour window that their message opened (no template needed).
 
@@ -49,7 +52,7 @@ work in the web app (ADR-0011); their one template is the new-request alert (ADR
 | `guest_car_ready` | Guest | pickup_point, ticket | — (ADR-0014: the staff app's ready message, no code) |
 | `guest_ready` | Guest | pickup_point, code | — (retired valet WhatsApp flow only; not needed for the app pilot) |
 | `guest_accepted` | Guest | — | — |
-| `guest_delivered` | Guest | — | Excellent / Okay / Poor |
+| `guest_delivered` | Guest | — | **Flow** button «قيّم الخدمة» / "Rate our service" opening the rating Flow (2026-12-16; needs `WHATSAPP_RATING_FLOW_ID`, else three quick replies Excellent / Okay / Poor are sent) |
 | `guest_withdrawn` | Guest | ticket | — |
 | `guest_cancelled` | Guest | ticket | — |
 | `valet_request_alert` | Valets on shift in that project, not on a break (ADR-0028). Category **Utility**, two templates: **English** under `valet_request_alert` (approved), **Arabic** under `valet_request_alert_ar` (Meta moved the Arabic version of the first one to Marketing, which cannot be undone). Body ar: «*طلب سيارة جديد* / رقم التذكرة: *{{1}}* / المكان: *{{2}}* / العميل ينتظر سيارته. افتح التطبيق واختر الطلب من القائمة لإحضارها.» Body en: "*New car request* / Ticket: *{{1}}* / Place: *{{2}}* / A customer is waiting for their car. Open the app and pick the request from the list to bring it." (/ = new line) | ticket, venue | **Visit website** button, static URL `https://www.sallimhom.app/work`, text «افتح التطبيق» / "Open the app" (must match `PUBLIC_APP_URL`) |

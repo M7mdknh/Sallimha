@@ -45,6 +45,8 @@ def handle(inb: Inbound) -> None:
     try:
         if inb.button_payload and inb.button_payload.startswith("desk:"):
             return front_desk.handle_button(inb)  # the front desk's own choices (ADR-0020)
+        if inb.flow_data is not None and str(inb.flow_data.get("flow_token") or "").startswith(tokens.PREFIX):
+            return _rating_form(inb)  # the delivered message's rating form: its token names the ticket
         if inb.flow_data is not None or inb.msg_type == "location":
             return _form_or_location(inb)
         if inb.button_payload:
@@ -75,6 +77,25 @@ def _button(inb: Inbound) -> None:
     if status == "used":
         return None
     rating = record_rating(binding, ticket, token.data.get("value", ""), source_message_id=inb.provider_message_id)
+    if rating is not None:
+        tokens.revoke(ticket=ticket, purposes=["guest_rate"])
+    return None
+
+
+def _rating_form(inb: Inbound) -> None:
+    """The rating form sent with «تم تسليم مركبتك» (2026-12-16): a rating and an optional note for that ticket, once.
+    Same checks as the rating buttons: the sender must hold the ticket, and a used or revoked token is ignored."""
+    token = tokens.resolve(str(inb.flow_data.get("flow_token")))
+    if token is None or token.purpose != "guest_rate":
+        return _reply_raw(inb, "guest.help")
+    binding, ticket = token.binding, token.ticket
+    if not guest_identity.authorize(binding, inb):
+        return _identity_exception(inb, ticket)
+    if tokens.state(token) != "valid":
+        return None
+    outbox.note_inbound(binding=binding, at=inb.timestamp)
+    rating = record_rating(binding, ticket, str(inb.flow_data.get("rating") or ""),
+                           source_message_id=inb.provider_message_id, note=str(inb.flow_data.get("notes") or ""))
     if rating is not None:
         tokens.revoke(ticket=ticket, purposes=["guest_rate"])
     return None

@@ -156,23 +156,26 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     # --- Guest -----------------------------------------------------------------------------
     "guest.ticket": {
-        "ar": "استلمنا مركبتك ونقوم بركنها الآن. تذكرتك رقم {ticket} لدى {venue}. سنرسل لك بطاقة سيارتك عند "
-        "اكتمال الركن. عندما تستعد للمغادرة اطلب مركبتك من هنا.",
-        "en": "We have received your car and are parking it now. Your ticket is {ticket} at {venue}. We will send "
+        # Arabic wording as resubmitted to Meta on 2026-12-16: no diacritics or «» marks, and nothing that reads like a
+        # verification code ("رقم … أظهر … للموظف" was classed as Authentication and rejected).
+        "ar": "استلمنا مركبتك ضمن خدمة صف السيارات، وهذه تذكرتك *{ticket}* في *{venue}*. سنرسل لك بطاقة مركبتك بعد "
+        "ركنها في موقف آمن، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه.",
+        "en": "We have received your car and are parking it now. Your ticket is *{ticket}* at *{venue}*. We will send "
         "you your car card when it is parked. When you are ready to leave, request your car here.",
     },
     # Sent when the valet records the car parked, with the Request my car button. The image version carries the
     # customer's digital card (ADR-0023: number, plate, car and venue; no car photo) as its image header;
     # the text version is used only when the card cannot be drawn.
     "guest.parked": {
-        "ar": "تم ركن مركبتك. تذكرتك {ticket}. عندما تستعد للمغادرة اضغط «اطلب سيارتي».",
-        "en": "Your car is parked. Ticket {ticket}. When you are ready to leave, tap “Request my car”.",
+        "ar": "تم ركن مركبتك الخاصة بتذكرة *{ticket}* في موقف آمن ضمن خدمة صف السيارات، وعندما تكون مستعدا للمغادرة "
+        "اضغط زر اطلب سيارتي أدناه.",
+        "en": "Your car is parked. Ticket *{ticket}*. When you are ready to leave, tap “Request my car”.",
     },
     "guest.parked_photo": {
-        "ar": "تم ركن مركبتك، وهذه بطاقتها. تذكرتك {ticket}. أظهر البطاقة للفاليه عند استلام سيارتك. عندما تستعد "
-        "للمغادرة اضغط «اطلب سيارتي».",
-        "en": "Your car is parked; here is its card. Ticket {ticket}. Show the card to the valet when you collect your "
-        "car. When you are ready to leave, tap “Request my car”.",
+        "ar": "تم ركن مركبتك، وهذه بطاقتها الخاصة بتذكرة *{ticket}*. مركبتك في موقف آمن ضمن خدمة صف السيارات، "
+        "وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه.",
+        "en": "Your car has been parked in a safe spot by our valet team, and the image above is its card for ticket "
+        "*{ticket}*. When you are ready to leave, tap “Request my car” below.",
     },
     "guest.early_request": {
         "ar": "استلمنا طلبك. يجري استكمال ركن المركبة، وسنتابع طلب الإحضار فور جاهزيتها.",
@@ -184,7 +187,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Request received for ticket {ticket}. You are in the queue. We will notify you when retrieval starts.",
     },
     "guest.accepted": {
-        "ar": "جارٍ إحضار مركبتك. سنخبرك عند وصولها إلى نقطة التسليم.",
+        "ar": "جار إحضار مركبتك الآن، وسنرسل لك رسالة عند وصولها إلى نقطة التسليم.",
         "en": "Your car is being retrieved. We will notify you when it reaches the pickup point.",
     },
     "guest.ready": {
@@ -192,11 +195,14 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Your car is ready at {pickup_point}. Show collection code {code} to the attendant at handover.",
     },
     "guest.car_ready": {
-        "ar": "مركبتك جاهزة عند {pickup_point}. أظهر رسالة التذكرة {ticket} للموظف عند الاستلام.",
-        "en": "Your car is ready at {pickup_point}. Show ticket {ticket} to the attendant at pickup.",
+        # An order update, not "show this number to the attendant": Meta classed that wording as Authentication.
+        "ar": "مركبتك جاهزة وبانتظارك عند *{pickup_point}* (تذكرة صف السيارات *{ticket}*). شكرا لاستخدامك خدمة صف "
+        "السيارات.",
+        "en": "Your car is ready and waiting for you at *{pickup_point}* (valet ticket *{ticket}*). Thank you for "
+        "using our valet service.",
     },
     "guest.delivered": {
-        "ar": "تم تسليم مركبتك. رافقتك السلامة. كيف كانت خدمتنا؟",
+        "ar": "تم تسليم مركبتك، نتمنى لك طريقا آمنا. كيف كانت خدمتنا اليوم؟",
         "en": "Your vehicle has been handed over. Safe travels. How was our service?",
     },
     "guest.poor_ack": {
@@ -226,12 +232,13 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "You have more than one active ticket. Choose the vehicle:",
     },
     "guest.cancelled": {
-        "ar": "تم إلغاء تذكرة {ticket}. إن كان لديك استفسار فتواصل مع فريق الخدمة.",
-        "en": "Ticket {ticket} has been cancelled. Please contact the service team if you have any questions.",
+        "ar": "تم إلغاء التذكرة *{ticket}*. إذا كان لديك أي استفسار يرجى التواصل مع فريق الخدمة.",
+        "en": "Ticket *{ticket}* has been cancelled. Please contact the service team if you have any questions.",
     },
     "guest.withdrawn": {
-        "ar": "أُلغي طلب إحضار مركبتك لتذكرة {ticket}، ومركبتك ما زالت مركونة بأمان. يمكنك طلبها مجددًا متى شئت.",
-        "en": "Your retrieval request for ticket {ticket} was withdrawn. Your car is still safely parked; you can "
+        "ar": "تم إلغاء طلب إحضار مركبتك للتذكرة *{ticket}*، ومركبتك ما زالت مركونة بأمان. يمكنك طلبها مرة أخرى في "
+        "أي وقت.",
+        "en": "Your retrieval request for ticket *{ticket}* was withdrawn. Your car is still safely parked; you can "
         "request it again any time.",
     },
     "guest.not_authorized": {
@@ -462,6 +469,14 @@ TEMPLATE_NAMES: dict[tuple[str, str], str] = {
     # blocks the other.
     ("booking.confirmed", "ar"): "booking_confirmed_ar",
     ("booking.declined", "ar"): "booking_declined_ar",
+    # The customer's car messages, the same way (2026-12-16): English under the plain name, Arabic under `_ar`.
+    **{(kind, "ar"): f"{kind.replace('.', '_')}_ar" for kind in (
+        "guest.ticket", "guest.parked_photo", "guest.parked", "guest.accepted", "guest.car_ready", "guest.delivered",
+        "guest.withdrawn", "guest.cancelled")},
+    # Resubmitted under new names (2026-12-16): Meta keeps a deleted template's name blocked for a while.
+    ("guest.ticket", "ar"): "guest_ticket2_ar",
+    ("guest.parked", "ar"): "guest_parked2_ar",
+    ("guest.parked_photo", "en"): "guest_parked_photo2",
 }
 
 

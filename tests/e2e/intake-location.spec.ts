@@ -238,7 +238,7 @@ test("the parking pin follows the valet's phone without a tap; the customer gets
     await loginAs(page, "supervisor");
     await customerThread(page, "+966501239885");
     const log = page.getByRole("log");
-    await expect(log.locator(".bubble-out").first()).toContainText("استلمنا مركبتك ونقوم بركنها");
+    await expect(log.locator(".bubble-out").first()).toContainText("استلمنا مركبتك ضمن خدمة صف السيارات");
     const photoMessage = log.locator(".bubble-out").filter({ hasText: "تم ركن مركبتك، وهذه بطاقتها" });
     await expect(photoMessage).toBeVisible({ timeout: 30_000 });
     const photo = photoMessage.getByRole("img", { name: "صورة المركبة" });
