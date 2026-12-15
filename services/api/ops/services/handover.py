@@ -264,9 +264,19 @@ def finalize_delivery(staff, ticket, req, task, now, *, code=None, channel=None,
     holds.on_delivered(ticket)
     binding = ticket.bindings.filter(revoked_at__isnull=True).first()
     if binding is not None:
-        buttons = [(tokens.issue("guest_rate", ticket=ticket, binding=binding, data={"value": value}), key)
-                   for value, key in (("EXCELLENT", "rate_excellent"), ("OKAY", "rate_okay"), ("POOR", "rate_poor"))]
-        outbox.enqueue("guest.delivered", binding=binding, ticket=ticket, template="guest.delivered", params={},
+        from django.conf import settings
+
+        if settings.WHATSAPP_RATING_FLOW_ID:
+            # The rating form (infra/whatsapp/rating-flow.json, 2026-12-16): rating and an optional note. The token
+            # travels as the form's flow_token, so the answer lands on this ticket.
+            token = tokens.issue("guest_rate", ticket=ticket, binding=binding)
+            params, buttons = {"__ui": {"kind": "flow", "flow_id": settings.WHATSAPP_RATING_FLOW_ID, "token": token,
+                                        "cta_key": "rate_service", "screen": "RATING"}}, []
+        else:  # no form published yet: three buttons, as before
+            params, buttons = {}, [
+                (tokens.issue("guest_rate", ticket=ticket, binding=binding, data={"value": value}), key)
+                for value, key in (("EXCELLENT", "rate_excellent"), ("OKAY", "rate_okay"), ("POOR", "rate_poor"))]
+        outbox.enqueue("guest.delivered", binding=binding, ticket=ticket, template="guest.delivered", params=params,
                        buttons=buttons, dedupe_key=f"guest.delivered:{ticket.id}", now=now)
     outbox.enqueue("valet.delivered_done", staff=task.assignee, ticket=ticket, template="valet.delivered_done",
                    params={"ticket": _t(ticket)}, dedupe_key=f"valet.delivered_done:{ticket.id}", now=now)

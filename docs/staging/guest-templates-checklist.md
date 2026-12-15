@@ -11,6 +11,8 @@ sends (`services/api/messaging/catalogue.py`); copy it exactly.
 - **Variable type**: Number, so variables are `{{1}}`, `{{2}}`.
 - **Samples**: Meta asks for an example per variable. In the **Arabic** templates use Arabic samples: ticket
   `#012`, place `قاعة الاحتفالات`, pickup point `البوابة الرئيسية`. In the English ones: `#012`, `Main hall`, `Main gate`.
+- **Bold:** the variables are bold, written `*{{1}}*` (one asterisk each side, no spaces inside). Type them
+  exactly as below.
 - **Arabic texts (revised 2026-12-16 after a rejection):** no diacritics, no «» marks, no emoji, and nothing
   that reads like a code (Meta classed «رقم تذكرتك … أظهر … للموظف» as Authentication). Paste them exactly.
   If Meta still says "Category does not match", press Cancel (never submit it) and send a screenshot.
@@ -27,11 +29,11 @@ Button (Quick reply): Arabic `اطلب سيارتي` · English `Request my car`
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-استلمنا مركبتك ونقوم بركنها الآن ضمن خدمة صف السيارات. تذكرتك {{1}} في {{2}}. سنرسل لك بطاقة مركبتك بعد ركنها، وعندما تكون مستعدا للمغادرة اطلب سيارتك من الزر أدناه.
+استلمنا مركبتك ونقوم بركنها الآن ضمن خدمة صف السيارات. تذكرتك *{{1}}* في *{{2}}*. سنرسل لك بطاقة مركبتك بعد ركنها، وعندما تكون مستعدا للمغادرة اطلب سيارتك من الزر أدناه.
 ```
 English body (plain name, language English):
 ```
-We have received your car and are parking it now. Your ticket is {{1}} at {{2}}. We will send you your car card when it is parked. When you are ready to leave, request your car here.
+We have received your car and are parking it now. Your ticket is *{{1}}* at *{{2}}*. We will send you your car card when it is parked. When you are ready to leave, request your car here.
 ```
 
 ## 2. `guest_parked_photo` (English) and `guest_parked_photo_ar` (Arabic) (car parked, with the car card image)
@@ -41,11 +43,11 @@ Button (Quick reply): Arabic `اطلب سيارتي` · English `Request my car`
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-تم ركن مركبتك، وهذه بطاقتها الخاصة بتذكرة {{1}}. مركبتك في موقف آمن ضمن خدمة صف السيارات، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه.
+تم ركن مركبتك، وهذه بطاقتها الخاصة بتذكرة *{{1}}*. مركبتك في موقف آمن ضمن خدمة صف السيارات، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه.
 ```
 English body (plain name, language English):
 ```
-Your car is parked; here is its card. Ticket {{1}}. Show the card to the valet when you collect your car. When you are ready to leave, tap “Request my car”.
+Your car is parked; here is its card. Ticket *{{1}}*. Show the card to the valet when you collect your car. When you are ready to leave, tap “Request my car”.
 ```
 
 ## 3. `guest_accepted` (English) and `guest_accepted_ar` (Arabic) (a valet is bringing the car)
@@ -66,18 +68,21 @@ No buttons.
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-مركبتك جاهزة الآن عند {{1}}. تفضل بالتوجه إليها، وسيطابق الموظف تذكرتك {{2}} مع مركبتك عند التسليم.
+مركبتك جاهزة الآن عند *{{1}}*. تفضل بالتوجه إليها، وسيطابق الموظف تذكرتك *{{2}}* مع مركبتك عند التسليم.
 ```
 English body (plain name, language English):
 ```
-Your car is ready at {{1}}. Show ticket {{2}} to the attendant at pickup.
+Your car is ready at *{{1}}*. Show ticket *{{2}}* to the attendant at pickup.
 ```
 
 ## 5. `guest_delivered` (English) and `guest_delivered_ar` (Arabic) (handed over, with the rating)
 No variables.
-Buttons (Quick reply), **in this order**:
-- Arabic: `ممتازة` · `عادية` · `سيئة`
-- English: `Excellent` · `Okay` · `Poor`
+**Button: Flow** (Add button → **Complete flow** / **Flow**), not quick replies:
+- choose the published **rating** Flow (`infra/whatsapp/rating-flow.json`), first screen `RATING`;
+- button text: Arabic `قيّم الخدمة` · English `Rate our service`.
+- Before this template: publish that Flow (WhatsApp Manager → Account tools → Flows → Create → paste the JSON →
+  Publish) and put its numeric ID in Vercel as `WHATSAPP_RATING_FLOW_ID` (Production), then redeploy. Without it
+  the app sends three rating buttons, which this template does not have.
 
 Arabic body (name `…_ar`, language Arabic):
 ```
@@ -94,11 +99,11 @@ Button (Quick reply): Arabic `اطلب سيارتي` · English `Request my car`
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-تم ركن مركبتك في موقف آمن ضمن خدمة صف السيارات، تذكرتك {{1}}. عندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه.
+تم ركن مركبتك في موقف آمن ضمن خدمة صف السيارات، تذكرتك *{{1}}*. عندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه.
 ```
 English body (plain name, language English):
 ```
-Your car is parked. Ticket {{1}}. When you are ready to leave, tap “Request my car”.
+Your car is parked. Ticket *{{1}}*. When you are ready to leave, tap “Request my car”.
 ```
 
 ## 7. `guest_withdrawn` (English) and `guest_withdrawn_ar` (Arabic) (the car request was withdrawn)
@@ -106,11 +111,11 @@ Samples: `{{1}}` = `#012`. No buttons.
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-تم إلغاء طلب إحضار مركبتك للتذكرة {{1}}، ومركبتك ما زالت مركونة بأمان. يمكنك طلبها مرة أخرى في أي وقت.
+تم إلغاء طلب إحضار مركبتك للتذكرة *{{1}}*، ومركبتك ما زالت مركونة بأمان. يمكنك طلبها مرة أخرى في أي وقت.
 ```
 English body (plain name, language English):
 ```
-Your retrieval request for ticket {{1}} was withdrawn. Your car is still safely parked; you can request it again any time.
+Your retrieval request for ticket *{{1}}* was withdrawn. Your car is still safely parked; you can request it again any time.
 ```
 
 ## 8. `guest_cancelled` (English) and `guest_cancelled_ar` (Arabic) (the ticket was cancelled)
@@ -118,11 +123,11 @@ Samples: `{{1}}` = `#012`. No buttons.
 
 Arabic body (name `…_ar`, language Arabic):
 ```
-تم إلغاء التذكرة {{1}}. إذا كان لديك أي استفسار يرجى التواصل مع فريق الخدمة.
+تم إلغاء التذكرة *{{1}}*. إذا كان لديك أي استفسار يرجى التواصل مع فريق الخدمة.
 ```
 English body (plain name, language English):
 ```
-Ticket {{1}} has been cancelled. Please contact the service team if you have any questions.
+Ticket *{{1}}* has been cancelled. Please contact the service team if you have any questions.
 ```
 
 ---

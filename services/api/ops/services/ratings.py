@@ -8,7 +8,8 @@ from ops.models import Rating, Ticket
 from ops.services.alerts import raise_alert
 
 
-def record_rating(binding, ticket, value: str, source_message_id: str) -> Rating | None:
+def record_rating(binding, ticket, value: str, source_message_id: str, note: str = "") -> Rating | None:
+    """`note` is the customer's optional comment from the rating form (the buttons have none)."""
     if value not in Rating.Value.values:
         return None
     with transaction.atomic():
@@ -18,7 +19,8 @@ def record_rating(binding, ticket, value: str, source_message_id: str) -> Rating
         try:
             with transaction.atomic():
                 rating = Rating.objects.create(ticket=ticket, delivering_valet=ticket.delivered_by, value=value,
-                                               source_message_id=source_message_id)
+                                               source_message_id=source_message_id,
+                                               note=" ".join((note or "").split())[:500])
         except IntegrityError:
             return None
         t = f"#{ticket.display_number:03d}"

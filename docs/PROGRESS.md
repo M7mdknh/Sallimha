@@ -15,6 +15,13 @@ Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT 
   Diagnostic query: [messages-not-arriving.sql](runbooks/messages-not-arriving.sql).
 - **Also seen, not yet explained:** `frontdesk.welcome` replies since 2026-12-14 21:23 are reported "Message
   undeliverable" by Meta; the per-minute tick (`/readyz` worker `missing`) has never reached the database.
+- **Arabic wording:** reworded twice for Meta's review (no diacritics or «»; nothing that reads like a code). The
+  owner found the remaining cause was bold formatting: the variables are now bold (`*{{1}}*`) in both languages, in
+  the app's texts and the checklist.
+- **Rating form after delivery:** with `WHATSAPP_RATING_FLOW_ID` set, «تم تسليم مركبتك» ends with a Flow button
+  (the same rating form as customer service): a rating and an optional note, recorded once on that ticket by its
+  holder only; a poor rating's complaint carries the note. Template sends put the token on the Flow button
+  (`sub_type: flow`). Without the Flow ID, the three buttons as before. New `Rating.note` (migration 0023).
 - Backend suite: PASS. Real delivery: BLOCKED until the templates are Active and a test car is run.
 
 ## 2026-12-14 — Booking decisions reach the customer on WhatsApp (ADR-0020 amendment)

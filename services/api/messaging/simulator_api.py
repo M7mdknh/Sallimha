@@ -101,7 +101,7 @@ def send(request):
     form = None
     if data.get("sample_form"):
         form = {"form": "rating", "rating": "EXCELLENT", "notes": "Synthetic note", "flow_token": token} \
-            if token.startswith("sallimhum-rating-") else sample_booking_form()
+            if token.startswith(("sallimhum-rating-", "v1:")) else sample_booking_form()  # v1: a ticket's rating
     payload = build_message_payload(from_phone=phone, text=data.get("text"), button_payload=data.get("button_payload"),
                                     image_id=media_id, context_id=data.get("context_id"), location=location,
                                     flow_response=form)
