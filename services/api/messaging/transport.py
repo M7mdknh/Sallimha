@@ -158,6 +158,11 @@ def build_cloud_request(payload: OutboundPayload, template_name: str | None = No
              "parameters": [{"type": "payload", "payload": button_payload}]}
             for i, (button_payload, _title) in enumerate(payload.buttons)
         ]
+        if payload.ui.get("kind") == "flow":
+            # A template approved with a Flow button (guest_delivered's rating form, 2026-12-16): its token rides on
+            # the button (Meta's template "flow" button parameter; to be confirmed on a real phone).
+            components.append({"type": "button", "sub_type": "flow", "index": str(len(payload.buttons)),
+                               "parameters": [{"type": "action", "action": {"flow_token": payload.ui["token"]}}]})
         return base | {"type": "template", "template": {
             "name": template_name or approved_name(payload.template, payload.language),
             "language": {"code": payload.language}, "components": components}}

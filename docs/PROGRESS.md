@@ -12,6 +12,28 @@ Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT 
   templates Active. BLOCKED until observed on a real phone.
 - Backend tests: PASS.
 
+## 2026-12-16 — Customer car messages stopped: their templates did not exist (fix)
+
+- **Found (production data, read-only query):** from 2026-12-15 20:04 every customer message after a valet action
+  (`guest.ticket`, `guest.parked_photo`, `guest.accepted`, `guest.car_ready`, `guest.delivered`) was refused by Meta
+  with `http 404 code 132001` (template does not exist in that language). WhatsApp Manager had no `guest_*`
+  templates. Earlier tests passed only because the test phones had written within 24 hours, so plain session
+  messages were sent instead of templates.
+- **Change:** each customer message is one template per language, as the booking templates: English under the
+  plain name (`guest_delivered`), Arabic under `_ar` (`guest_delivered_ar`). Tests pin both names.
+- **Owner:** submit the 16 templates ([guest-templates-checklist.md](staging/guest-templates-checklist.md)).
+  Diagnostic query: [messages-not-arriving.sql](runbooks/messages-not-arriving.sql).
+- **Also seen, not yet explained:** `frontdesk.welcome` replies since 2026-12-14 21:23 are reported "Message
+  undeliverable" by Meta; the per-minute tick (`/readyz` worker `missing`) has never reached the database.
+- **Arabic wording:** reworded twice for Meta's review (no diacritics or «»; nothing that reads like a code). The
+  owner found the remaining cause was bold formatting: the variables are now bold (`*{{1}}*`) in both languages, in
+  the app's texts and the checklist.
+- **Rating form after delivery:** with `WHATSAPP_RATING_FLOW_ID` set, «تم تسليم مركبتك» ends with a Flow button
+  (the same rating form as customer service): a rating and an optional note, recorded once on that ticket by its
+  holder only; a poor rating's complaint carries the note. Template sends put the token on the Flow button
+  (`sub_type: flow`). Without the Flow ID, the three buttons as before. New `Rating.note` (migration 0023).
+- Backend suite: PASS. Real delivery: BLOCKED until the templates are Active and a test car is run.
+
 ## 2026-12-14 — Booking decisions reach the customer on WhatsApp (ADR-0020 amendment)
 
 - **Confirmation:** turning a booking into a project sends the customer «تم تأكيد حجزك رقم B-…» with the project's
