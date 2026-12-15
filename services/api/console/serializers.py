@@ -1309,6 +1309,8 @@ class BookingRow(serializers.Serializer):
 
 class BookingStatusRequest(serializers.Serializer):
     status = serializers.ChoiceField(choices=["NEW", "CONTACTED", "DECLINED"])
+    notify_customer = serializers.BooleanField(
+        default=True, help_text="Declining: false only for a request the admin marks as spam (no WhatsApp apology)")
 
 
 class ConvertBookingRequest(serializers.Serializer):

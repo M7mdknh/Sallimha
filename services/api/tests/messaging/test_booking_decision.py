@@ -95,14 +95,34 @@ def test_a_supervisor_cannot_decide_so_nothing_is_sent(world):
     assert not _sent(PAGE_PHONE).exists()
 
 
-def test_an_uncontacted_page_booking_is_never_messaged_its_number_was_only_typed(world):
-    """Someone may type another person's number on the page: declining or confirming that booking before the team has
-    spoken with the number (marked it contacted) sends nothing."""
-    booking_id = _page_booking()
+def test_a_page_booking_hears_the_decision_without_being_marked_contacted(world):
+    """Website customers always get their answer (owner, 2026-12-16): straight from New, a confirmation."""
+    booking_id = _page_booking("ar")
     admin = login_as(world.admin)
-    assert _post(admin, f"/api/requests/bookings/{booking_id}/status", {"status": "DECLINED"}).status_code == 200
-    assert _post(admin, f"/api/requests/bookings/{booking_id}/status", {"status": "NEW"}).status_code == 200
     made = _post(admin, f"/api/requests/bookings/{booking_id}/convert",
                  {"name": "Wedding", "starts_at_local": "2027-01-14T20:00", "venue_id": world.event.venue_id})
     assert made.status_code == 200, made.json()
+    [row] = _sent(PAGE_PHONE)
+    assert (row.kind, row.language) == ("booking.confirmed", "ar")
+    assert row.params["date"] == "الخميس 14 يناير 2027، 8:00 م"
+    request = build_cloud_request(render(row, timezone.now()))["template"]  # never wrote to us: the template
+    assert request["name"] == "booking_confirmed_ar"
+
+
+def test_declining_a_page_booking_tells_the_customer_unless_the_admin_marks_it_spam(world):
+    from core.models import AuditEvent
+
+    admin = login_as(world.admin)
+    booking_id = _page_booking("en")
+    assert _post(admin, f"/api/requests/bookings/{booking_id}/status", {"status": "DECLINED"}).status_code == 200
+    [row] = _sent(PAGE_PHONE)
+    assert row.kind == "booking.declined"
+    BookingRequest.objects.all().delete()
+    MessageOutbox.objects.all().delete()
+
+    spam_id = _page_booking("en")  # a junk request with someone else's number: the admin's own call
+    assert _post(admin, f"/api/requests/bookings/{spam_id}/status",
+                 {"status": "DECLINED", "notify_customer": False}).status_code == 200
     assert not _sent(PAGE_PHONE).exists()
+    entry = AuditEvent.objects.filter(action="frontdesk.booking_status", entity_id=spam_id).latest("id")
+    assert entry.summary["customer_told"] is False

@@ -269,9 +269,6 @@ function CarHelp() {
 
 // --- booking requests ------------------------------------------------------------------------------------------------
 
-/** A customer-page number was only typed (ADR-0029): it hears a decision once the team has marked it contacted. */
-const silent = (b: Schemas["BookingRow"]) => b.source === "WEB" && b.status !== "CONTACTED";
-
 function Convert({ b, places, onDone }: { b: Schemas["BookingRow"]; places: Schemas["VenueRow"][]; onDone: () => void }) {
   const { t } = useT();
   const [form, setForm] = useState({ name: `${b.contact_name} – ${t(`eventType_${b.event_type}` as StringKey)}`,
@@ -313,7 +310,7 @@ function Convert({ b, places, onDone }: { b: Schemas["BookingRow"]; places: Sche
         </>
       ) : null}
       {problem ? <p className="form-error span-all" role="alert">{problem}</p> : null}
-      <p className="muted span-all" data-testid="confirm-notice">{t(silent(b) ? "bookingSilentNotice" : "bookingConfirmNotice")}</p>
+      <p className="muted span-all" data-testid="confirm-notice">{t("bookingConfirmNotice")}</p>
       <div className="span-all">
         <button type="submit" className="btn btn-primary" data-mutation disabled={busy}>{t("createProject")}</button>
       </div>
@@ -375,11 +372,17 @@ function BookingRow({ b, places, onChanged }: { b: Schemas["BookingRow"]; places
       </div>
       {declining && b.status !== "DECLINED" && b.status !== "CONVERTED" ? (
         <div className="notice notice-warning span-all" role="group" aria-labelledby={`decline-${b.id}`} data-testid="decline-confirm">
-          <p id={`decline-${b.id}`}>{t(silent(b) ? "bookingSilentDecline" : "bookingDeclineNotice")}</p>
+          <p id={`decline-${b.id}`}>{t("bookingDeclineNotice")}</p>
           <div className="row-actions start">
             <button type="button" className="btn btn-danger" data-mutation disabled={status.busy || settling}
               onClick={() => status.run((key) => api.bookingStatus(b.id, "DECLINED", key), async () => {
                 setDeclining(false); await after(); })}>{t("bookingDeclineConfirm")}</button>
+            {/* A website number was typed by whoever filled in the form: a junk request may carry a stranger's. */}
+            {b.source === "WEB" ? (
+              <button type="button" className="btn btn-secondary" data-mutation disabled={status.busy || settling}
+                onClick={() => status.run((key) => api.bookingStatus(b.id, "DECLINED", key, false), async () => {
+                  setDeclining(false); await after(); })}>{t("bookingDeclineSpam")}</button>
+            ) : null}
             <button type="button" className="btn btn-secondary" onClick={() => setDeclining(false)}>{t("cancel")}</button>
           </div>
         </div>

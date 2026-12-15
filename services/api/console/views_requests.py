@@ -208,7 +208,8 @@ class BookingStatus(Command):
     def post(self, request, booking_id):
         actor = _admin(request)
         booking = _get(BookingRequest.objects.filter(org_id=actor.org_id), booking_id)
-        frontdesk.set_booking_status(actor, booking, validated(s.BookingStatusRequest, request.data)["status"])
+        data = validated(s.BookingStatusRequest, request.data)
+        frontdesk.set_booking_status(actor, booking, data["status"], notify_customer=data["notify_customer"])
         return out(s.IdResponse, {"id": booking.id})
 
 
