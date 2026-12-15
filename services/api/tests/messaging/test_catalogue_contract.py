@@ -197,8 +197,12 @@ def test_customer_templates_are_one_per_language_arabic_under_ar(kind):
     from messaging.catalogue import template_name
 
     base = kind.replace(".", "_")
-    assert (template_name(kind, "en"), template_name(kind, "ar")) == (base, f"{base}_ar")
+    renamed = {("guest.ticket", "ar"): "guest_ticket2_ar", ("guest.parked", "ar"): "guest_parked2_ar",
+               ("guest.parked_photo", "en"): "guest_parked_photo2"}  # resubmitted under new names
+    assert (template_name(kind, "en"), template_name(kind, "ar")) == (
+        renamed.get((kind, "en"), base), renamed.get((kind, "ar"), f"{base}_ar"))
     params = {"ticket": "#012", "venue": "Hall A", "pickup_point": "Gate 1"}
     body = build_cloud_request(OutboundPayload(outbox_id=1, to_phone="+966501234567", mode="template", template=kind,
                                                language="ar", text="", params=params, buttons=[]))
-    assert body["template"]["name"] == f"{base}_ar" and body["template"]["language"] == {"code": "ar"}
+    assert body["template"]["name"] == renamed.get((kind, "ar"), f"{base}_ar")
+    assert body["template"]["language"] == {"code": "ar"}

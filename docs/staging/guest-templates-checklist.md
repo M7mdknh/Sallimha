@@ -6,21 +6,24 @@ sends (`services/api/messaging/catalogue.py`); copy it exactly.
 
 ## Schedule: every template at a glance
 
+Three are submitted under new names because Meta blocks a deleted template's name for a while:
+`guest_ticket2_ar`, `guest_parked2_ar` and `guest_parked_photo2` (the app uses these names).
+
 All: category **Utility**, type **Default**, **no footer** (leave Footer empty), variables of type **Number**.
 
 | # | Name | Language | Header | Body | Footer | Buttons | Samples |
 |---|---|---|---|---|---|---|---|
-| 1 | `guest_ticket_ar` | Arabic | — | استلمنا مركبتك ضمن خدمة صف السيارات، وهذه تذكرتك \*{{1}}\* في \*{{2}}\*. سنرسل لك بطاقة مركبتك بعد ركنها في موقف آمن، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه. | — | Quick reply: «اطلب سيارتي» | {{1}} = #012, {{2}} = قاعة الاحتفالات |
+| 1 | `guest_ticket2_ar` | Arabic | — | استلمنا مركبتك ضمن خدمة صف السيارات، وهذه تذكرتك \*{{1}}\* في \*{{2}}\*. سنرسل لك بطاقة مركبتك بعد ركنها في موقف آمن، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه. | — | Quick reply: «اطلب سيارتي» | {{1}} = #012, {{2}} = قاعة الاحتفالات |
 | 2 | `guest_ticket` | English | — | We have received your car and are parking it now. Your ticket is \*{{1}}\* at \*{{2}}\*. We will send you your car card when it is parked. When you are ready to leave, request your car here. | — | Quick reply: "Request my car" | {{1}} = #012, {{2}} = Main hall |
 | 3 | `guest_parked_photo_ar` | Arabic | **Image** (upload any JPG as sample) | تم ركن مركبتك، وهذه بطاقتها الخاصة بتذكرة \*{{1}}\*. مركبتك في موقف آمن ضمن خدمة صف السيارات، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه. | — | Quick reply: «اطلب سيارتي» | {{1}} = #012 |
-| 4 | `guest_parked_photo` | English | **Image** (upload any JPG as sample) | Your car is parked; here is its card. Ticket \*{{1}}\*. When you are ready to leave, tap “Request my car”. | — | Quick reply: "Request my car" | {{1}} = #012 |
+| 4 | `guest_parked_photo2` | English | **Image** (upload any JPG as sample) | Your car is parked; here is its card. Ticket \*{{1}}\*. When you are ready to leave, tap “Request my car”. | — | Quick reply: "Request my car" | {{1}} = #012 |
 | 5 | `guest_accepted_ar` | Arabic | — | جار إحضار مركبتك الآن، وسنرسل لك رسالة عند وصولها إلى نقطة التسليم. | — | — | — |
 | 6 | `guest_accepted` | English | — | Your car is being retrieved. We will notify you when it reaches the pickup point. | — | — | — |
 | 7 | `guest_car_ready_ar` | Arabic | — | مركبتك جاهزة وبانتظارك عند \*{{1}}\* (تذكرة صف السيارات \*{{2}}\*). شكرا لاستخدامك خدمة صف السيارات. | — | — | {{1}} = البوابة الرئيسية, {{2}} = #012 |
 | 8 | `guest_car_ready` | English | — | Your car is ready and waiting for you at \*{{1}}\* (valet ticket \*{{2}}\*). Thank you for using our valet service. | — | — | {{1}} = Main gate, {{2}} = #012 |
 | 9 | `guest_delivered_ar` | Arabic | — | تم تسليم مركبتك، نتمنى لك طريقا آمنا. كيف كانت خدمتنا اليوم؟ | — | **Complete flow** (Flow): «قيّم الخدمة» → rating Flow, screen `RATING` | — |
 | 10 | `guest_delivered` | English | — | Your vehicle has been handed over. Safe travels. How was our service? | — | **Complete flow** (Flow): "Rate our service" → rating Flow, screen `RATING` | — |
-| 11 | `guest_parked_ar` | Arabic | — | تم ركن مركبتك الخاصة بتذكرة \*{{1}}\* في موقف آمن ضمن خدمة صف السيارات، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه. | — | Quick reply: «اطلب سيارتي» | {{1}} = #012 |
+| 11 | `guest_parked2_ar` | Arabic | — | تم ركن مركبتك الخاصة بتذكرة \*{{1}}\* في موقف آمن ضمن خدمة صف السيارات، وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه. | — | Quick reply: «اطلب سيارتي» | {{1}} = #012 |
 | 12 | `guest_parked` | English | — | Your car is parked. Ticket \*{{1}}\*. When you are ready to leave, tap “Request my car”. | — | Quick reply: "Request my car" | {{1}} = #012 |
 | 13 | `guest_withdrawn_ar` | Arabic | — | تم إلغاء طلب إحضار مركبتك للتذكرة \*{{1}}\*، ومركبتك ما زالت مركونة بأمان. يمكنك طلبها مرة أخرى في أي وقت. | — | — | {{1}} = #012 |
 | 14 | `guest_withdrawn` | English | — | Your retrieval request for ticket \*{{1}}\* was withdrawn. Your car is still safely parked; you can request it again any time. | — | — | {{1}} = #012 |

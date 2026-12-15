@@ -473,6 +473,10 @@ TEMPLATE_NAMES: dict[tuple[str, str], str] = {
     **{(kind, "ar"): f"{kind.replace('.', '_')}_ar" for kind in (
         "guest.ticket", "guest.parked_photo", "guest.parked", "guest.accepted", "guest.car_ready", "guest.delivered",
         "guest.withdrawn", "guest.cancelled")},
+    # Resubmitted under new names (2026-12-16): Meta keeps a deleted template's name blocked for a while.
+    ("guest.ticket", "ar"): "guest_ticket2_ar",
+    ("guest.parked", "ar"): "guest_parked2_ar",
+    ("guest.parked_photo", "en"): "guest_parked_photo2",
 }
 
 
