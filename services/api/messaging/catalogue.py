@@ -174,8 +174,8 @@ MESSAGES: dict[str, dict[str, str]] = {
     "guest.parked_photo": {
         "ar": "تم ركن مركبتك، وهذه بطاقتها الخاصة بتذكرة *{ticket}*. مركبتك في موقف آمن ضمن خدمة صف السيارات، "
         "وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه.",
-        "en": "Your car is parked; here is its card. Ticket *{ticket}*. When you are ready to leave, tap “Request my "
-        "car”.",
+        "en": "Your car has been parked in a safe spot by our valet team, and the image above is its card for ticket "
+        "*{ticket}*. When you are ready to leave, tap “Request my car” below.",
     },
     "guest.early_request": {
         "ar": "استلمنا طلبك. يجري استكمال ركن المركبة، وسنتابع طلب الإحضار فور جاهزيتها.",
