@@ -156,9 +156,10 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     # --- Guest -----------------------------------------------------------------------------
     "guest.ticket": {
-        # Arabic wording as resubmitted to Meta on 2026-12-16 (no diacritics or «» marks; the first was rejected).
-        "ar": "مرحبا بك، استلمنا مركبتك ونقوم بركنها الآن. رقم تذكرتك {ticket} في {venue}. سنرسل لك بطاقة سيارتك "
-        "بعد اكتمال الركن، وعندما تكون مستعدا للمغادرة اطلب سيارتك من الزر أدناه.",
+        # Arabic wording as resubmitted to Meta on 2026-12-16: no diacritics or «» marks, and nothing that reads like a
+        # verification code ("رقم … أظهر … للموظف" was classed as Authentication and rejected).
+        "ar": "استلمنا مركبتك ونقوم بركنها الآن ضمن خدمة صف السيارات. تذكرتك {ticket} في {venue}. سنرسل لك بطاقة "
+        "مركبتك بعد ركنها، وعندما تكون مستعدا للمغادرة اطلب سيارتك من الزر أدناه.",
         "en": "We have received your car and are parking it now. Your ticket is {ticket} at {venue}. We will send "
         "you your car card when it is parked. When you are ready to leave, request your car here.",
     },
@@ -166,12 +167,13 @@ MESSAGES: dict[str, dict[str, str]] = {
     # customer's digital card (ADR-0023: number, plate, car and venue; no car photo) as its image header;
     # the text version is used only when the card cannot be drawn.
     "guest.parked": {
-        "ar": "تم ركن مركبتك بأمان. رقم تذكرتك {ticket}. عندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي.",
+        "ar": "تم ركن مركبتك في موقف آمن ضمن خدمة صف السيارات، تذكرتك {ticket}. عندما تكون مستعدا للمغادرة اضغط "
+        "زر اطلب سيارتي أدناه.",
         "en": "Your car is parked. Ticket {ticket}. When you are ready to leave, tap “Request my car”.",
     },
     "guest.parked_photo": {
-        "ar": "تم ركن مركبتك، وهذه بطاقتها. رقم تذكرتك {ticket}. أظهر البطاقة لموظف الفاليه عند استلام سيارتك، "
-        "وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي.",
+        "ar": "تم ركن مركبتك، وهذه بطاقتها الخاصة بتذكرة {ticket}. مركبتك في موقف آمن ضمن خدمة صف السيارات، "
+        "وعندما تكون مستعدا للمغادرة اضغط زر اطلب سيارتي أدناه.",
         "en": "Your car is parked; here is its card. Ticket {ticket}. Show the card to the valet when you collect your "
         "car. When you are ready to leave, tap “Request my car”.",
     },
@@ -193,7 +195,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Your car is ready at {pickup_point}. Show collection code {code} to the attendant at handover.",
     },
     "guest.car_ready": {
-        "ar": "مركبتك جاهزة الآن عند {pickup_point}. يرجى إظهار رقم التذكرة {ticket} للموظف عند الاستلام.",
+        "ar": "مركبتك جاهزة الآن عند {pickup_point}. تفضل بالتوجه إليها، وسيطابق الموظف تذكرتك {ticket} مع مركبتك "
+        "عند التسليم.",
         "en": "Your car is ready at {pickup_point}. Show ticket {ticket} to the attendant at pickup.",
     },
     "guest.delivered": {
