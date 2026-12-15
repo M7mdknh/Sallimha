@@ -9,6 +9,7 @@ import { TicketPanel } from "../components/TicketPanel";
 import { navigate } from "../router";
 import { useT } from "../strings";
 import { usePoll } from "../usePoll";
+import { WorkCars, WorkTeam } from "../components/TeamWork";
 import { OpsTabs } from "./Ops";
 import { rememberZone, venueClock } from "../venueTime";
 
@@ -174,6 +175,27 @@ function Queue({ rows, warn, critical, current, onOpen }: { rows: Row[]; warn: n
 
 /** Operations → Cars (ADR-0011): problems first, then cars waiting, on the way and ready with their waiting time,
  *  and a search for any car. Ticket actions live in the ticket detail beside the lists (tablet) or over them (phone). */
+/** Who did what in this project (ADR-0030): the team, those who left included, and every car's people. Polled at the
+ *  valets' pace so it follows the work; the same rows as the admin dashboard. */
+function WhoDidWhat({ eventId, zone }: { eventId: number; zone: string }) {
+  const { t } = useT();
+  const poll = usePoll(() => api.teamWork(eventId), 5_000, [eventId]);
+  return (
+    <section className="card" aria-labelledby="who-h" data-testid="who-did-what">
+      <h2 id="who-h">{t("workTitle")}</h2>
+      <StaleBanner show={poll.stale} />
+      {poll.data ? (
+        <>
+          <h3>{t("workTeam")}</h3>
+          <WorkTeam members={poll.data.members} zone={zone} />
+          <h3>{t("workCars")}</h3>
+          <WorkCars cars={poll.data.cars} zone={zone} />
+        </>
+      ) : poll.error ? <LoadFailed onRetry={poll.refresh} /> : <SkeletonRows rows={3} />}
+    </section>
+  );
+}
+
 export function Live({ me, eventId, ticketId }: { me: Me; eventId: number; ticketId?: number }) {
   const { t, state, alert, lang } = useT();
   const { data, error, stale, lastSuccess, refresh } = usePoll(() => api.live(eventId), 3_000, [eventId]);
@@ -265,6 +287,7 @@ export function Live({ me, eventId, ticketId }: { me: Me; eventId: number; ticke
             ))}
           </dl>
           <OpeningCheck eventId={eventId} />
+          <WhoDidWhat eventId={eventId} zone={snapshot.event.time_zone} />
           {snapshot.event.status === "OPEN" ? (
             <ProjectTeamCard eventId={eventId} snapshot={snapshot} disabled={disabled} onChanged={refresh} />
           ) : null}

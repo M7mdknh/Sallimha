@@ -15,6 +15,7 @@ HANDOVER_METHODS = ["in_person_check", "known_guest", "other"]
 RELEASE_METHODS = ["collected_verified", "moved_to_storage", "other"]
 EVENT_STATUSES = ["OPEN", "CLOSED"]
 TEAM_STATUSES = ["available", "busy", "unavailable"]
+WORK_STATUSES = ["available", "busy", "unavailable", "left"]  # who worked in a project, those who left included
 INCIDENT_STATUSES = ["OPEN", "IN_REVIEW", "RESOLVED"]
 CARRYOVER_STATUSES = ["PROPOSED", "APPROVED", "RELEASED"]
 WHATSAPP_STATUSES = ["simulated", "configured", "not_configured", "degraded"]
@@ -989,6 +990,27 @@ class ValetAssigned(serializers.Serializer):
     maps_url = serializers.CharField(allow_null=True, help_text="The place's Google Maps link; null while not set")
 
 
+class ValetProject(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    venue = serializers.CharField()
+    maps_url = serializers.CharField(allow_null=True)
+    starts_at = serializers.DateTimeField()
+
+
+class CheckInRequest(serializers.Serializer):
+    event_id = serializers.IntegerField()
+
+
+class CheckInResponse(serializers.Serializer):
+    shift_id = serializers.IntegerField()
+    event_id = serializers.IntegerField()
+
+
+class CheckOutResponse(serializers.Serializer):
+    left = serializers.BooleanField(help_text="False when there was no project to leave")
+
+
 class ZoneOut(serializers.Serializer):
     code = serializers.CharField()
     label_ar = serializers.CharField(allow_blank=True)
@@ -1113,6 +1135,7 @@ class ValetWork(serializers.Serializer):
     me = ValetMe()
     shift = ValetShift(allow_null=True)
     assigned = ValetAssigned(allow_null=True)
+    projects = ValetProject(many=True, help_text="Without a shift: the open projects this valet may enter (ADR-0030)")
     venue = ValetVenue(allow_null=True)
     customer_messages = serializers.ChoiceField(choices=["ok", "delayed"])
     task = ValetTask(allow_null=True, help_text="The car to bring back or move (ADR-0014)")
@@ -1219,13 +1242,40 @@ class DashboardProblems(serializers.Serializer):
     holds = serializers.IntegerField(help_text="Active safety holds")
 
 
-class DashboardMember(serializers.Serializer):
+class WorkMember(serializers.Serializer):
+    """One person who worked a shift in the project (ADR-0030); `left` once their last shift there ended."""
     staff_id = serializers.IntegerField()
     name = serializers.CharField()
-    status = serializers.ChoiceField(choices=TEAM_STATUSES)
-    task = serializers.CharField(allow_null=True)
+    status = serializers.ChoiceField(choices=WORK_STATUSES)
+    task = serializers.CharField(allow_null=True, help_text="Tickets they are handling now")
+    since = serializers.DateTimeField(help_text="Their first shift's start in this project")
+    left_at = serializers.DateTimeField(allow_null=True)
+    registered = serializers.IntegerField()
     parked = serializers.IntegerField()
     delivered = serializers.IntegerField()
+
+
+class WorkCar(serializers.Serializer):
+    """One car's people and times in the project, the latest activity first."""
+    ticket_id = serializers.IntegerField()
+    ticket = serializers.CharField()
+    plate = serializers.CharField(allow_blank=True)
+    vehicle = serializers.CharField(allow_blank=True)
+    state = serializers.ChoiceField(choices=TICKET_STATES)
+    registered_by = serializers.CharField(allow_null=True)
+    registered_at = serializers.DateTimeField()
+    parked_by = serializers.CharField(allow_null=True)
+    parked_at = serializers.DateTimeField(allow_null=True)
+    bringing = serializers.CharField(allow_null=True, help_text="Who is bringing it back now")
+    ready_at = serializers.DateTimeField(allow_null=True)
+    delivered_by = serializers.CharField(allow_null=True)
+    delivered_at = serializers.DateTimeField(allow_null=True)
+
+
+class TeamWork(serializers.Serializer):
+    generated_at = serializers.DateTimeField()
+    members = WorkMember(many=True)
+    cars = WorkCar(many=True, help_text="Up to 100, the latest activity first")
 
 
 class DashboardTeam(serializers.Serializer):
@@ -1233,7 +1283,7 @@ class DashboardTeam(serializers.Serializer):
     busy = serializers.IntegerField()
     unavailable = serializers.IntegerField()
     not_started = serializers.IntegerField()
-    members = DashboardMember(many=True)
+    members = WorkMember(many=True)
 
 
 class EventPeriod(serializers.Serializer):
@@ -1264,6 +1314,7 @@ class Dashboard(serializers.Serializer):
     request_to_ready = StageStat(help_text="From the customer's request to the car ready at the pickup point")
     problems = DashboardProblems()
     team = DashboardTeam()
+    cars_log = WorkCar(many=True, help_text="Who registered, parked and handed over each car (ADR-0030)")
 
 
 # --- WhatsApp front desk (ADR-0020) --------------------------------------------------------------------------------

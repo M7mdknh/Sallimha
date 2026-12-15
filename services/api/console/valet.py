@@ -169,8 +169,10 @@ def work(staff, now) -> dict:
                 .select_related("ticket", "ticket__location_zone", "event").order_by("id"))
     task = next((t for t in live if t.type != Task.Type.INTAKE), None)  # the car to bring back or move
     registering = next((t for t in live if t.type == Task.Type.INTAKE), None)
-    assigned = None
+    assigned, projects = None, []
     if shift is None:
+        projects = [{"id": e.id, "name": e.name, "venue": e.venue.name, "maps_url": places.maps_url(e.venue),
+                     "starts_at": e.starts_at} for e in shifts.projects_to_enter(staff)]
         row = (EventAssignment.objects.filter(staff=staff, event__status="OPEN", event__archived_at__isnull=True)
                .select_related("event__venue").order_by("-event__starts_at").first())
         assigned = ({"event": row.event.name, "venue": row.event.venue.name,
@@ -193,6 +195,7 @@ def work(staff, now) -> dict:
                              "maps_url": places.maps_url(shift.event.venue)}}
                   if shift is not None else None),
         "assigned": assigned,
+        "projects": projects,
         "venue": _venue(event) if event is not None else None,
         "customer_messages": "delayed" if delayed else "ok",
         "task": _task(staff, task) if task is not None else None,

@@ -122,6 +122,9 @@ export const api = {
   // --- valet app: every command needs a key, so a double tap or a retry never repeats an action ---
   valet: {
     work: () => call<ValetWork>("GET", "/api/valet/work"),
+    checkIn: (eventId: number, key: string) =>
+      call<Schemas["CheckInResponse"]>("POST", "/api/valet/check-in", { event_id: eventId }, key),
+    checkOut: (key: string) => call<Schemas["CheckOutResponse"]>("POST", "/api/valet/check-out", undefined, key),
     availability: (available: boolean, key: string) =>
       call<Schemas["AvailabilityResponse"]>("POST", "/api/valet/availability", { available }, key),
     intake: (body: Schemas["ValetIntakeRequestRequest"], key: string) =>
@@ -172,6 +175,7 @@ export const api = {
   /** Archived projects included (admins, ADR-0024). */
   allEvents: () => call<EventSummary[]>("GET", "/api/events/?archived=1"),
   live: (eventId: number) => call<LiveSnapshot>("GET", `/api/events/${eventId}/live`),
+  teamWork: (eventId: number) => call<Schemas["TeamWork"]>("GET", `/api/events/${eventId}/team-work`),
   ticket: (ticketId: number) => call<TicketDetail>("GET", `/api/tickets/${ticketId}`),
   ackAlert: (alertId: number, key: string) =>
     call<Schemas["AlertAckResponse"]>("POST", `/api/alerts/${alertId}/ack`, {}, key),

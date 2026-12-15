@@ -1565,6 +1565,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/events/{event_id}/team-work:
+    get:
+      operationId: events_team_work_retrieve
+      description: 'Who did what in the project (ADR-0030): the supervisor''s live
+        page and the admin dashboard read the same rows.'
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - events
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamWork'
+          description: ''
+        '404':
+          description: Not found or out of scope
   /api/events/{event_id}/templates:
     post:
       operationId: events_templates_create
@@ -5346,6 +5370,114 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/valet/check-in:
+    post:
+      operationId: valet_check_in_create
+      description: The valet enters a project of their team (ADR-0030).
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      tags:
+      - valet
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckInRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckInRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckInRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckInResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/valet/check-out:
+    post:
+      operationId: valet_check_out_create
+      description: The valet leaves their project; refused while they hold a car (ADR-0030).
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique per intended action; a repeat replays the stored result
+        required: true
+      tags:
+      - valet
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckOutResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          description: Not found or out of scope
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/valet/intake:
     post:
       operationId: valet_intake_create
@@ -7311,6 +7443,31 @@ components:
         * `notification_failure` - notification_failure
         * `operational_delay` - operational_delay
         * `complaint` - complaint
+    CheckInRequestRequest:
+      type: object
+      properties:
+        event_id:
+          type: integer
+      required:
+      - event_id
+    CheckInResponse:
+      type: object
+      properties:
+        shift_id:
+          type: integer
+        event_id:
+          type: integer
+      required:
+      - event_id
+      - shift_id
+    CheckOutResponse:
+      type: object
+      properties:
+        left:
+          type: boolean
+          description: False when there was no project to leave
+      required:
+      - left
     ClearHoldRequestRequest:
       type: object
       properties:
@@ -7777,9 +7934,15 @@ components:
           $ref: '#/components/schemas/DashboardProblems'
         team:
           $ref: '#/components/schemas/DashboardTeam'
+        cars_log:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkCar'
+          description: Who registered, parked and handed over each car (ADR-0030)
       required:
       - activity
       - cars
+      - cars_log
       - delay_threshold_s
       - delayed_requests
       - event
@@ -7835,29 +7998,6 @@ components:
       - status
       - time_zone
       - venue
-    DashboardMember:
-      type: object
-      properties:
-        staff_id:
-          type: integer
-        name:
-          type: string
-        status:
-          $ref: '#/components/schemas/TeamStatusEnum'
-        task:
-          type: string
-          nullable: true
-        parked:
-          type: integer
-        delivered:
-          type: integer
-      required:
-      - delivered
-      - name
-      - parked
-      - staff_id
-      - status
-      - task
     DashboardProblems:
       type: object
       properties:
@@ -7891,7 +8031,7 @@ components:
         members:
           type: array
           items:
-            $ref: '#/components/schemas/DashboardMember'
+            $ref: '#/components/schemas/WorkMember'
       required:
       - available
       - busy
@@ -10172,6 +10312,25 @@ components:
       - ticket
       - ticket_id
       - type
+    TeamWork:
+      type: object
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkMember'
+        cars:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkCar'
+          description: Up to 100, the latest activity first
+      required:
+      - cars
+      - generated_at
+      - members
     TemplateCopy:
       type: object
       properties:
@@ -10733,6 +10892,27 @@ components:
           format: binary
       required:
       - photo
+    ValetProject:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        venue:
+          type: string
+        maps_url:
+          type: string
+          nullable: true
+        starts_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - maps_url
+      - name
+      - starts_at
+      - venue
     ValetRecent:
       type: object
       properties:
@@ -11041,6 +11221,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/ValetAssigned'
           nullable: true
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValetProject'
+          description: 'Without a shift: the open projects this valet may enter (ADR-0030)'
         venue:
           allOf:
           - $ref: '#/components/schemas/ValetVenue'
@@ -11075,6 +11260,7 @@ components:
       - customer_messages
       - intake
       - me
+      - projects
       - recent
       - requests
       - server_time
@@ -11215,6 +11401,114 @@ components:
       - hook_number
       - reason
       - zone_code
+    WorkCar:
+      type: object
+      description: One car's people and times in the project, the latest activity
+        first.
+      properties:
+        ticket_id:
+          type: integer
+        ticket:
+          type: string
+        plate:
+          type: string
+        vehicle:
+          type: string
+        state:
+          $ref: '#/components/schemas/TicketStateEnum'
+        registered_by:
+          type: string
+          nullable: true
+        registered_at:
+          type: string
+          format: date-time
+        parked_by:
+          type: string
+          nullable: true
+        parked_at:
+          type: string
+          format: date-time
+          nullable: true
+        bringing:
+          type: string
+          nullable: true
+          description: Who is bringing it back now
+        ready_at:
+          type: string
+          format: date-time
+          nullable: true
+        delivered_by:
+          type: string
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - bringing
+      - delivered_at
+      - delivered_by
+      - parked_at
+      - parked_by
+      - plate
+      - ready_at
+      - registered_at
+      - registered_by
+      - state
+      - ticket
+      - ticket_id
+      - vehicle
+    WorkMember:
+      type: object
+      description: One person who worked a shift in the project (ADR-0030); `left`
+        once their last shift there ended.
+      properties:
+        staff_id:
+          type: integer
+        name:
+          type: string
+        status:
+          $ref: '#/components/schemas/WorkStatusEnum'
+        task:
+          type: string
+          nullable: true
+          description: Tickets they are handling now
+        since:
+          type: string
+          format: date-time
+          description: Their first shift's start in this project
+        left_at:
+          type: string
+          format: date-time
+          nullable: true
+        registered:
+          type: integer
+        parked:
+          type: integer
+        delivered:
+          type: integer
+      required:
+      - delivered
+      - left_at
+      - name
+      - parked
+      - registered
+      - since
+      - staff_id
+      - status
+      - task
+    WorkStatusEnum:
+      enum:
+      - available
+      - busy
+      - unavailable
+      - left
+      type: string
+      description: |-
+        * `available` - available
+        * `busy` - busy
+        * `unavailable` - unavailable
+        * `left` - left
     WorkerEnum:
       enum:
       - ok

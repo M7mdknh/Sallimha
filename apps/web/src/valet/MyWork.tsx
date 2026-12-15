@@ -1,11 +1,11 @@
 import { api, type ValetWork } from "../api/client";
 import { formatElapsed } from "../elapsed";
 import { Icon } from "../components/Icon";
-import { PlaceMapLink } from "../components/PlaceMapLink";
 import { Id } from "../components/States";
 import { navigate } from "../router";
 import { useT, type StringKey } from "../strings";
 import { venueHM } from "../venueTime";
+import { ProjectBar, ProjectPicker } from "./Project";
 import { TaskCard } from "./TaskCard";
 import { useAction } from "./useAction";
 
@@ -84,33 +84,12 @@ function WaitingCars({ work, refresh }: { work: ValetWork; refresh: () => Promis
 export function MyWork({ work, refresh, serverNow }: { work: ValetWork; refresh: () => Promise<void>;
   serverNow: () => number }) {
   const { t, lang } = useT();
-  if (!work.shift && !work.task && !work.intake) {
-    return (
-      <main className="valet-page">
-        <section className="state-block" data-testid="no-shift">
-          <Icon name="clock" />
-          <h2>{t("noShiftTitle")}</h2>
-          <p className="muted">{t("noShiftBody")}</p>
-          {work.assigned ? (
-            <>
-              <p>{t("noShiftAssigned")} <strong>{work.assigned.event}</strong> — {work.assigned.venue}</p>
-              <PlaceMapLink url={work.assigned.maps_url} button />
-            </>
-          ) : null}
-          <button type="button" className="btn btn-secondary" onClick={() => void refresh()}>
-            <Icon name="refresh" /> {t("retry")}
-          </button>
-        </section>
-      </main>
-    );
-  }
+  // No project yet: the valet enters one first (ADR-0030); a car still in hand keeps its task on screen.
+  if (!work.shift && !work.task && !work.intake) return <ProjectPicker work={work} refresh={refresh} />;
   const waiting = work.requests.length > 0;
   return (
     <main className="valet-page">
-      {work.shift ? (
-        <p className="valet-event"><strong>{work.shift.event.name}</strong> · {work.shift.event.venue}{" "}
-          <PlaceMapLink url={work.shift.event.maps_url} /></p>
-      ) : null}
+      {work.shift ? <ProjectBar work={work} refresh={refresh} /> : null}
       {work.shift?.assisted ? <p className="notice notice-warning" role="status">{t("assistedNote")}</p> : null}
       {work.customer_messages === "delayed" ? (
         <p className="notice notice-warning" role="status"><Icon name="message" /> {t("customerDelayed")}</p>

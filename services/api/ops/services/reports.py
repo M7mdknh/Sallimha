@@ -130,12 +130,70 @@ def hourly_activity(event, now) -> list[dict]:
     return out
 
 
+def team_work(event) -> dict:
+    """Who did what in one project, for the supervisor's live page and the admin dashboard (ADR-0030): everyone who
+    worked a shift here, including those who already left, with what they are doing now and the cars they registered,
+    parked and handed over; and every car's people and times, the latest activity first. The same rows as the report;
+    read only."""
+    from django.db.models import Max, Min
+    from django.db.models.functions import Coalesce, Greatest
+
+    from ops.models import LIVE_TASK_STATUSES, Task
+
+    def counts(field):
+        return dict(Ticket.objects.filter(event=event).exclude(**{f"{field}__isnull": True})
+                    .values_list(field).annotate(n=Count("id")))
+
+    registered, parked, delivered = counts("registered_by"), counts("parked_by"), counts("delivered_by")
+    live = {}
+    for t in (Task.objects.filter(event=event, status__in=LIVE_TASK_STATUSES).select_related("ticket")
+              .order_by("id")):
+        live.setdefault(t.assignee_id, []).append(f"#{t.ticket.display_number:03d}")
+    members = []
+    shifts = (Shift.objects.filter(event=event).values("staff_id", "staff__full_name")
+              .annotate(first=Min("started_at"), last_end=Max("ended_at")))
+    open_shifts = {sh.staff_id: sh for sh in Shift.objects.filter(event=event, ended_at__isnull=True)}
+    for row in shifts:
+        sid = row["staff_id"]
+        sh = open_shifts.get(sid)
+        if sh is None:
+            status = "left"
+        elif live.get(sid):
+            status = "busy"
+        elif sh.break_pending or sh.availability == Shift.Availability.UNAVAILABLE:
+            status = "unavailable"
+        else:
+            status = "available"
+        members.append({"staff_id": sid, "name": row["staff__full_name"], "status": status,
+                        "task": " · ".join(live.get(sid, [])) or None, "since": row["first"],
+                        "left_at": row["last_end"] if sh is None else None,
+                        "registered": registered.get(sid, 0), "parked": parked.get(sid, 0),
+                        "delivered": delivered.get(sid, 0)})
+    order = {"busy": 0, "available": 1, "unavailable": 2, "left": 3}
+    members.sort(key=lambda m: (order[m["status"]], -m["delivered"], m["name"]))
+
+    bringing = {t.ticket_id: t.assignee.full_name for t in Task.objects.filter(
+        event=event, status__in=LIVE_TASK_STATUSES).exclude(type=Task.Type.INTAKE).select_related("assignee")}
+    tickets = (Ticket.objects.filter(event=event)
+               .annotate(last=Greatest("created_at", Coalesce("parked_at", "created_at"),
+                                       Coalesce("ready_at", "created_at"), Coalesce("delivered_at", "created_at")))
+               .select_related("registered_by", "parked_by", "delivered_by").order_by("-last", "-id")[:100])
+    name = lambda staff: staff.full_name if staff is not None else None  # noqa: E731
+    cars = [{"ticket_id": t.id, "ticket": f"#{t.display_number:03d}", "plate": t.vehicle_plate,
+             "vehicle": t.vehicle_description, "state": t.state,
+             "registered_by": name(t.registered_by), "registered_at": t.created_at,
+             "parked_by": name(t.parked_by), "parked_at": t.parked_at,
+             "bringing": bringing.get(t.id), "ready_at": t.ready_at,
+             "delivered_by": name(t.delivered_by), "delivered_at": t.delivered_at} for t in tickets]
+    return {"members": members, "cars": cars}
+
+
 def dashboard(actor, event, now) -> dict:
     """Admin overview of one operation, from the same rows and timestamps as the live view and the report. No scores:
     counts, one clearly defined duration and who is doing what."""
     from datetime import timedelta
 
-    from ops.models import LIVE_TASK_STATUSES, Alert, EventAssignment, SafetyHold, Task
+    from ops.models import Alert, EventAssignment, SafetyHold
     from ops.services.dispatch import timings
 
     require(actor, Role.ADMIN, event)
@@ -148,22 +206,12 @@ def dashboard(actor, event, now) -> dict:
     reached = [r for r in requests if r.ticket.ready_at and r.ticket.ready_at >= r.requested_at
                and (r.state == "COMPLETED" or (r.state == "ACCEPTED" and r.ticket.state == "READY"))]
     alerts = Alert.objects.filter(event=event, acknowledged_at__isnull=True)
-    members, tally = [], {"available": 0, "busy": 0, "unavailable": 0}
-    on_shift = set()
-    for shift in Shift.objects.filter(event=event, ended_at__isnull=True).select_related("staff"):
-        on_shift.add(shift.staff_id)
-        live = list(Task.objects.filter(assignee=shift.staff, status__in=LIVE_TASK_STATUSES).select_related("ticket")
-                    .order_by("id"))
-        task = live[0] if live else None
-        status = "busy" if task else (
-            "unavailable" if shift.break_pending or shift.availability == Shift.Availability.UNAVAILABLE
-            else "available")
-        tally[status] += 1
-        members.append({
-            "staff_id": shift.staff_id, "name": shift.staff.full_name, "status": status,
-            "task": " · ".join(f"#{t.ticket.display_number:03d}" for t in live) or None,
-            "parked": Ticket.objects.filter(event=event, parked_by=shift.staff).count(),
-            "delivered": Ticket.objects.filter(event=event, delivered_by=shift.staff).count()})
+    work = team_work(event)  # everyone who worked here, those who left included, and each car's people
+    tally = {"available": 0, "busy": 0, "unavailable": 0}
+    for member in work["members"]:
+        if member["status"] in tally:
+            tally[member["status"]] += 1
+    on_shift = {m["staff_id"] for m in work["members"] if m["status"] != "left"}
     not_started = (EventAssignment.objects.filter(event=event, staff__enabled=True, staff__role=Role.VALET)
                    .exclude(staff_id__in=on_shift).count())
     return {
@@ -184,6 +232,6 @@ def dashboard(actor, event, now) -> dict:
         "problems": {"alerts": alerts.count(), "critical": alerts.filter(severity="critical").count(),
                      "incidents": Incident.objects.filter(event=event).exclude(status="RESOLVED").count(),
                      "holds": SafetyHold.objects.filter(ticket__event=event, cleared_at__isnull=True).count()},
-        "team": {**tally, "not_started": not_started,
-                 "members": sorted(members, key=lambda m: (m["status"] != "available", m["name"]))},
+        "team": {**tally, "not_started": not_started, "members": work["members"]},
+        "cars_log": work["cars"],
     }

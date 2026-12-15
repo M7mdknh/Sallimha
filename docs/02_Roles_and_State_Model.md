@@ -9,7 +9,7 @@ All console actions require authenticated staff, role permission and event scope
 |---|---|---|---|---|---|
 | Intake, park, accept assigned work, ready, handover | Own task | Exceptional assistance | Exceptional assistance | Exceptional assistance | Exceptional assistance |
 | Live event operations | Own work/status | Assigned events | All organization events | All | All |
-| Add existing staff to event / start/end shifts | No | Assigned events | Yes | Yes | Yes |
+| Add existing staff to event / start/end shifts | Own shift only: enter or leave a project of their team (ADR-0030) | Assigned events | Yes | Yes | Yes |
 | Create/edit events | No | No | Yes | Yes | Yes |
 | Create/read/annotate incidents | Own task context | Assigned events | All | All | All |
 | Resolve/close incidents | No | No | Yes | Yes | Yes |
