@@ -99,7 +99,9 @@ test("a visitor books from the page without WhatsApp, and the booking reaches th
 
   // Declining asks once more, because it messages the customer (SIMULATED), then the booking shows as declined.
   await booking.getByRole("button", { name: "اعتذار عن الحجز" }).click();
-  await expect(booking.getByTestId("decline-confirm")).toContainText("فلن تُرسل للرقم رسالة"); // a typed number, never contacted: no message
+  // Website customers are told too (owner, 2026-12-16); spam is the admin's explicit call, offered for website requests.
+  await expect(booking.getByTestId("decline-confirm")).toContainText("سيصل العميل اعتذار على واتساب");
+  await expect(booking.getByRole("button", { name: "طلب مزعج — اعتذر دون رسالة" })).toBeVisible();
   await booking.getByRole("button", { name: "اعتذر وأرسل الرسالة" }).click();
   await expect(page.locator(".row", { hasText: name }).first()).toContainText("معتذَر عنه");
 });

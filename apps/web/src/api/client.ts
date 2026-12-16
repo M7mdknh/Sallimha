@@ -221,8 +221,9 @@ export const api = {
   // WhatsApp front desk requests (ADR-0020).
   requestsSummary: () => call<Schemas["RequestsSummary"]>("GET", "/api/requests/summary"),
   bookings: () => call<Schemas["BookingRow"][]>("GET", "/api/requests/bookings"),
-  bookingStatus: (id: number, status: "NEW" | "CONTACTED" | "DECLINED", key: string) =>
-    call<Schemas["IdResponse"]>("POST", `/api/requests/bookings/${id}/status`, { status }, key),
+  bookingStatus: (id: number, status: "NEW" | "CONTACTED" | "DECLINED", key: string, notifyCustomer = true) =>
+    call<Schemas["IdResponse"]>("POST", `/api/requests/bookings/${id}/status`,
+      { status, notify_customer: notifyCustomer }, key),
   convertBooking: (id: number, body: Schemas["ConvertBookingRequestRequest"], key: string) =>
     call<Schemas["IdResponse"]>("POST", `/api/requests/bookings/${id}/convert`, body, key),
   carHelp: () => call<Schemas["CarHelpRow"][]>("GET", "/api/requests/car-help"),
