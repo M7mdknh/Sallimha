@@ -396,6 +396,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{event_id}/intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ADR-0031: the supervisor takes a car in at the entrance; it waits for a valet (no job yet). */
+        post: operations["events_intake_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{event_id}/intake-on-behalf": {
         parameters: {
             query?: never;
@@ -1526,6 +1543,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tickets/{ticket_id}/offer-parking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ADR-0031: offer a car nobody took from the waiting list to a named valet, as a request (ADR-0014); they accept
+         *     or decline in the app.
+         */
+        post: operations["tickets_offer_parking_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tickets/{ticket_id}/offer-to": {
         parameters: {
             query?: never;
@@ -2106,6 +2143,26 @@ export interface paths {
         put?: never;
         /** @description The registering valet corrects the plate or description until parking is recorded (ADR-0014). */
         post: operations["valet_tickets_vehicle_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/valet/waiting/{ticket_id}/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Take a car the supervisor took in (ADR-0031); the first valet to take it gets it. Only cars of the valet's own
+         *     project exist here; anything else is 404.
+         */
+        post: operations["valet_waiting_take_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3076,12 +3133,25 @@ export interface components {
                 [key: string]: number;
             };
             requests: components["schemas"]["LiveRequest"][];
+            /** @description Cars waiting to be parked (ADR-0031), oldest first */
+            waiting: components["schemas"]["LiveWaitingCar"][];
             team: components["schemas"]["TeamMember"][];
             not_started: components["schemas"]["StaffBrief"][];
             /** @description Organisation valets not yet on this event who can start a shift */
             addable: components["schemas"]["StaffBrief"][];
             /** @description Valets and supervisors who can be put on this project's team */
             joinable: components["schemas"]["StaffBrief"][];
+        };
+        /** @description ADR-0031: a car the supervisor took in that no valet holds yet (an offered one shows to whom). */
+        LiveWaitingCar: {
+            ticket_id: number;
+            ticket: string;
+            vehicle: string;
+            /** Format: date-time */
+            since: string;
+            elapsed_s: number;
+            registered_by: string;
+            offered_to: string | null;
         };
         LoginRequestRequest: {
             username: string;
@@ -4180,6 +4250,12 @@ export interface components {
             /** @description Where the map opens; never a car's position */
             centre: components["schemas"]["LatLng"] | null;
         };
+        ValetWaitingCar: {
+            ticket_id: number;
+            ticket: string;
+            vehicle: string;
+            waited_s: number;
+        };
         ValetWork: {
             /** Format: date-time */
             server_time: string;
@@ -4198,6 +4274,10 @@ export interface components {
             requests: components["schemas"]["ValetRequest"][];
             /** @description On duty and not already bringing back or moving a car */
             can_take: boolean;
+            /** @description Cars the supervisor took in, waiting to be parked (ADR-0031) */
+            waiting: components["schemas"]["ValetWaitingCar"][];
+            /** @description On duty and not already registering a car */
+            can_park: boolean;
             recent: components["schemas"]["ValetRecent"][];
         };
         VehicleCatalogue: {
@@ -5309,6 +5389,75 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    events_intake_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValetIntakeRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ValetIntakeRequestRequest"];
+                "multipart/form-data": components["schemas"]["ValetIntakeRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValetIntakeResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -9153,6 +9302,75 @@ export interface operations {
             };
         };
     };
+    tickets_offer_parking_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                ticket_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferToRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OfferToRequestRequest"];
+                "multipart/form-data": components["schemas"]["OfferToRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     tickets_offer_to_create: {
         parameters: {
             query?: never;
@@ -11453,6 +11671,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValetVehicleResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    valet_waiting_take_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path: {
+                ticket_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutcomeResponse"];
                 };
             };
             400: {

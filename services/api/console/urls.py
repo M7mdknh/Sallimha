@@ -61,6 +61,7 @@ urlpatterns = [
     path("tickets/<int:ticket_id>/assisted-request", views.AssistedRequest.as_view()),
     path("tickets/<int:ticket_id>/assisted-handover", views.AssistedHandover.as_view()),
     path("tickets/<int:ticket_id>/offer-to", views.OfferTo.as_view()),
+    path("tickets/<int:ticket_id>/offer-parking", views.OfferParking.as_view()),
     path("tickets/<int:ticket_id>/relocate-start", views.RelocateStart.as_view()),
     path("tickets/<int:ticket_id>/relocate-complete", views.RelocateComplete.as_view()),
     path("tickets/<int:ticket_id>/relocate-cancel", views.RelocateCancel.as_view()),

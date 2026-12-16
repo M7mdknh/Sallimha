@@ -37,7 +37,9 @@ def _pending_transfer(staff, ticket, kind):
             .select_related("from_staff").order_by("-id").first())
 
 
-def _intake_step(staff, ticket, photos: int) -> tuple[str, CustodyTransfer | None]:
+def _intake_step(staff, ticket, photos: int, task=None) -> tuple[str, CustodyTransfer | None]:
+    if task is not None and task.status == Task.Status.OFFERED:
+        return "offer", None  # a waiting car the supervisor offered (ADR-0031)
     transfer = _pending_transfer(staff, ticket, CustodyTransfer.Kind.INTAKE_HANDOFF)
     if transfer is not None:
         return "custody_ack", transfer
@@ -88,7 +90,7 @@ def _task(staff, task) -> dict:
     ticket = task.ticket
     photos = Media.objects.filter(ticket=ticket, kind=Media.Kind.INTAKE, deleted_at__isnull=True).count()
     if task.type == Task.Type.INTAKE:
-        step, transfer = _intake_step(staff, ticket, photos)
+        step, transfer = _intake_step(staff, ticket, photos, task)
     elif task.type == Task.Type.RETRIEVAL:
         step, transfer = _retrieval_step(staff, task, ticket)
     else:

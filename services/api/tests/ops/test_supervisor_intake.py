@@ -150,3 +150,63 @@ def test_the_first_valet_wins_and_a_busy_or_other_project_valet_is_refused(world
     assert _post(login_as(c), f"/api/valet/waiting/{second.id}/take").status_code == 404
     refused = _post(login_as(a), f"/api/valet/waiting/{second.id}/take")
     assert refused.status_code == 409 and refused.json()["code"] == "busy"
+
+
+# --- the supervisor assigns a waiting car (an offer) ---------------------------------------------------------------
+
+def test_an_assigned_car_is_an_offer_the_valet_accepts(world):
+    a, b = world.valets[0], world.valets[1]
+    for v in (a, b):
+        open_shift(world.event, v, world.supervisor)
+    ticket = _register(world)
+    sup = login_as(world.supervisor)
+    live = sup.get(f"/api/tickets/{ticket.id}").json()
+    assert "offer_parking" in live["allowed_actions"]
+    assert _post(sup, f"/api/tickets/{ticket.id}/offer-parking", {"valet_id": a.id}).status_code == 200
+    task = Task.objects.get(ticket=ticket)
+    assert (task.type, task.status, task.assignee_id) == ("INTAKE", "OFFERED", a.id) and task.hard_deadline
+    assert intake.take_waiting(b, ticket.id) == "gone"  # offered: not on the list for others
+    assert sup.get(f"/api/events/{world.event.id}/live").json()["waiting"][0]["offered_to"] == a.full_name
+    app = login_as(a)
+    offer = app.get("/api/valet/work").json()["intake"]
+    assert (offer["step"], offer["deadline"] is not None) == ("offer", True)
+    assert _post(app, f"/api/valet/tasks/{task.id}/accept").json() == {"outcome": "accepted"}
+    task.refresh_from_db()
+    assert task.status == "ACCEPTED" and app.get("/api/valet/work").json()["intake"]["step"] == "photos"
+    assert AuditEvent.objects.filter(action="ticket.offer_parking", entity_id=ticket.id).exists()
+
+
+def test_a_declined_or_lapsed_offer_puts_the_car_back_on_the_list(world):
+    from datetime import timedelta
+
+    from ops.services import dispatch
+
+    a = world.valets[0]
+    open_shift(world.event, a, world.supervisor)
+    ticket = _register(world)
+    task = intake.offer_parking_to(world.supervisor, ticket, a)
+    assert _post(login_as(a), f"/api/valet/tasks/{task.id}/decline").json() == {"outcome": "declined"}
+    task.refresh_from_db()
+    assert task.status == "RELEASED" and list(intake.waiting_cars(world.event)) == [ticket]
+    again = intake.offer_parking_to(world.supervisor, ticket, a)
+    assert dispatch.expire_offers(timezone.now() + timedelta(hours=2)) == 1  # the worker's offer expiry
+    again.refresh_from_db()
+    assert again.status == "RELEASED" and list(intake.waiting_cars(world.event)) == [ticket]
+    assert intake.accept_parking_offer(a, again.id) == "stale"
+
+
+def test_an_offer_needs_a_free_valet_of_the_project_and_a_waiting_car(world):
+    a, b = world.valets[0], world.valets[1]
+    open_shift(world.event, a, world.supervisor)
+    ticket = _register(world)
+    with pytest.raises(DomainError, match="receiver_unavailable"):
+        intake.offer_parking_to(world.supervisor, ticket, b)  # not on shift
+    second = _register(world, card=12, phone="+966501110002", plate="XYZ 9")
+    assert intake.take_waiting(a, second.id) == "taken"
+    with pytest.raises(DomainError, match="receiver_unavailable"):
+        intake.offer_parking_to(world.supervisor, ticket, a)  # already registering a car
+    open_shift(world.event, b, world.supervisor)
+    with pytest.raises(DomainError, match="invalid_state"):
+        intake.offer_parking_to(world.supervisor, second, b)  # not waiting any more
+    with pytest.raises(DomainError, match="forbidden"):
+        intake.offer_parking_to(world.valets[2], ticket, a)

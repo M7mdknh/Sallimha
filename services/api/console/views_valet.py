@@ -281,7 +281,8 @@ class Accept(ValetCommand):
     def post(self, request, task_id):
         staff = actor_of(request)
         task = _own_task(staff, task_id)
-        accept = relocation.accept_move if task.type == Task.Type.RELOCATION else dispatch.accept_offer
+        accept = {Task.Type.RELOCATION: relocation.accept_move,
+                  Task.Type.INTAKE: intake.accept_parking_offer}.get(task.type, dispatch.accept_offer)
         return out(s.OutcomeResponse, _settle(accept(staff, task.id), ("accepted", "duplicate")))
 
 
@@ -292,7 +293,8 @@ class Decline(ValetCommand):
     def post(self, request, task_id):
         staff = actor_of(request)
         task = _own_task(staff, task_id)
-        decline = relocation.decline_move if task.type == Task.Type.RELOCATION else dispatch.decline_offer
+        decline = {Task.Type.RELOCATION: relocation.decline_move,
+                   Task.Type.INTAKE: intake.decline_parking_offer}.get(task.type, dispatch.decline_offer)
         return out(s.OutcomeResponse, _settle(decline(staff, task.id), ("declined",)))
 
 

@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
@@ -384,6 +385,106 @@ def take_waiting(staff, ticket_id: int, now=None) -> str:
 
         return "busy" if _violated(exc) == "one_live_intake_per_staff" else "gone"
     return "taken"
+
+
+def _waiting(ticket) -> bool:
+    return (ticket.state == Ticket.State.RECEIVED and ticket.parking_started_at is None
+            and not Task.objects.filter(ticket=ticket, status__in=LIVE_TASK_STATUSES).exists())
+
+
+def offer_parking_to(actor, ticket, valet, now=None) -> Task:
+    """ADR-0031: the supervisor offers a waiting car to a named valet. Custody does not move until the valet accepts in
+    the app; declined or lapsed (the project's hard limit) it returns to the waiting list."""
+    from ops.permissions import require
+    from ops.services.dispatch import timings
+
+    now = now or timezone.now()
+    require(actor, Role.SUPERVISOR, ticket.event)
+    if valet.org_id != ticket.event.org_id or valet.role != Role.VALET or not valet.enabled:
+        raise DomainError("receiver_unavailable")
+    try:
+        with transaction.atomic():
+            lock_event(ticket.event_id)
+            if not shifts.on_duty(valet, ticket.event) or shifts.holds_registration(valet):
+                raise DomainError("receiver_unavailable")
+            ticket = _lock_ticket(ticket)
+            if not _waiting(ticket):
+                raise DomainError("invalid_state")
+            task = Task.objects.create(event=ticket.event, ticket=ticket, type=Task.Type.INTAKE,
+                                       status=Task.Status.OFFERED, assignee=valet, reserved_at=now,
+                                       hard_deadline=now + timedelta(seconds=timings(ticket.event)["hard_limit_s"]))
+            _audit("ticket.offer_parking", actor, ticket, channel="console", valet=valet.id, task_id=task.id)
+    except IntegrityError as exc:
+        from ops.services.dispatch import _violated
+
+        raise DomainError("receiver_unavailable" if _violated(exc) == "one_live_intake_per_staff"
+                          else "invalid_state") from exc
+    return task
+
+
+def _locked_parking_offer(staff, task_id: int) -> Task | None:
+    ticket_id = Task.objects.filter(pk=task_id, type=Task.Type.INTAKE).values_list("ticket_id", flat=True).first()
+    if ticket_id is None:
+        return None
+    Ticket.objects.select_for_update(no_key=True).get(pk=ticket_id)  # canonical order: ticket → task
+    task = Task.objects.select_for_update(no_key=True).get(pk=task_id)
+    return task if task.assignee_id == staff.id else None
+
+
+def accept_parking_offer(staff, task_id: int, now=None) -> str:
+    """The valet accepts the supervisor's offer: the car becomes their registration job.
+    Returns accepted | duplicate | stale."""
+    now = now or timezone.now()
+    with transaction.atomic():
+        task = _locked_parking_offer(staff, task_id)
+        if task is None:
+            return "stale"
+        if task.status == Task.Status.ACCEPTED:
+            return "duplicate"
+        if (task.status != Task.Status.OFFERED or (task.hard_deadline and now > task.hard_deadline)
+                or shifts.open_shift_for(staff, task.event) is None or not staff.enabled):
+            return "stale"
+        task.status = Task.Status.ACCEPTED
+        task.accepted_at = now
+        task.save(update_fields=["status", "accepted_at"])
+        _audit("ticket.offer_parking_accepted", staff, task.ticket, task_id=task.id)
+    return "accepted"
+
+
+def _release_parking_offer(task, now, reason: str) -> None:
+    task.status = Task.Status.RELEASED
+    task.released_at = now
+    task.release_reason = reason
+    task.save(update_fields=["status", "released_at", "release_reason"])
+    shifts.on_task_released(task.assignee, now)
+    _audit(f"ticket.offer_parking_{reason}", task.assignee, task.ticket, task_id=task.id)
+
+
+def decline_parking_offer(staff, task_id: int, now=None) -> str:
+    """declined | stale. The car returns to the waiting list."""
+    now = now or timezone.now()
+    with transaction.atomic():
+        task = _locked_parking_offer(staff, task_id)
+        if task is None or task.status != Task.Status.OFFERED:
+            return "stale"
+        _release_parking_offer(task, now, "declined")
+    return "declined"
+
+
+def expire_parking_offers(now=None) -> int:
+    """Worker: an offer nobody answered within the hard limit returns the car to the waiting list."""
+    now = now or timezone.now()
+    expired = 0
+    for task_id in Task.objects.filter(type=Task.Type.INTAKE, status=Task.Status.OFFERED,
+                                       hard_deadline__lte=now).values_list("id", flat=True):
+        with transaction.atomic():
+            ticket_id = Task.objects.get(pk=task_id).ticket_id
+            Ticket.objects.select_for_update(no_key=True).get(pk=ticket_id)
+            task = Task.objects.select_for_update(no_key=True).get(pk=task_id)
+            if task.status == Task.Status.OFFERED and task.hard_deadline <= now:
+                _release_parking_offer(task, now, "expired")
+                expired += 1
+    return expired
 
 
 def park(valet, ticket, zone_code: str, detail: str, hook_number: int, now=None, *, floor: str = "", note: str = "",

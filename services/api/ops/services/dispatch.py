@@ -317,7 +317,9 @@ def expire_offers(now=None) -> int:
                 continue
             _release_offer(task, now, AssignmentAttempt.Outcome.EXPIRED, "expired")
             expired += 1
-    return expired
+    from ops.services.intake import expire_parking_offers
+
+    return expired + expire_parking_offers(now)  # ADR-0031: a waiting car offered to a valet who did not answer
 
 
 def _offer_still_valid(task, token, staff, now) -> bool:

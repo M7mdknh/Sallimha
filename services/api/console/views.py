@@ -463,6 +463,18 @@ class RelocateStart(TicketCommand):
 
 
 @ticket_command(s.OfferToRequest, s.IdResponse)
+class OfferParking(TicketCommand):
+    """ADR-0031: offer a car nobody took from the waiting list to a named valet, as a request (ADR-0014); they accept
+    or decline in the app."""
+
+    def run(self, actor, ticket, data):
+        valet = Staff.objects.filter(pk=data["valet_id"], org_id=actor.org_id).first()
+        if valet is None:
+            raise DomainError("receiver_unavailable")
+        return {"id": intake.offer_parking_to(actor, ticket, valet).id}
+
+
+@ticket_command(s.OfferToRequest, s.IdResponse)
 class OfferTo(TicketCommand):
     """Hand a waiting request to a named valet (ADR-0014): an offer the valet accepts or declines in the app."""
 

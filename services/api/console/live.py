@@ -158,6 +158,9 @@ def allowed_actions(ticket, req, binding, actor=None) -> list[str]:
     if req is not None and req.state == "QUEUED" and ticket.state == Ticket.State.PARKED and \
             not ticket.tasks.filter(status__in=LIVE_TASK_STATUSES).exists():  # not while the car is being moved
         actions.append("offer_to")  # hand a waiting request to a named valet (ADR-0014)
+    if ticket.state == Ticket.State.RECEIVED and ticket.parking_started_at is None and \
+            not ticket.tasks.filter(status__in=LIVE_TASK_STATUSES).exists():
+        actions.append("offer_parking")  # a car waiting to be parked (ADR-0031)
     if req is not None and req.state == "ACCEPTED":
         actions.append("withdraw_with_custody")
         # A second transfer needs an accepted task; while the receiver has not acknowledged, theirs is RESERVED and
