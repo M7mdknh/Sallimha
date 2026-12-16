@@ -243,3 +243,37 @@ def test_a_customer_may_ask_for_the_car_while_it_still_waits_at_the_entrance(wor
     req, _ = retrieval.request_retrieval(ticket.bindings.get(), ticket)
     assert req.state == RetrievalRequest.State.WAITING_FOR_PARKING  # handled once it is parked, as for any car
     assert list(intake.waiting_cars(world.event)) == [ticket]  # still waiting to be parked
+
+
+def test_a_valet_who_registers_a_waiting_car_by_its_card_continues_it(world):
+    """Owner, 2026-12-16: the valet received the car and typed it in the registration form with the same card: it is
+    the waiting car, continued at the photos, not refused as a new car. The customer is not sent a second ticket."""
+    a, b = world.valets[0], world.valets[1]
+    for v in (a, b):
+        open_shift(world.event, v, world.supervisor)
+    ticket = _register(world)
+    sent = MessageOutbox.objects.filter(kind="guest.ticket").count()
+    app = login_as(a)
+    body = {"card_number": 11, "guest_phone": "0501110001", "guest_region": "SA", "language": "ar",
+            "plate_kind": "OTHER", "plate_text": "ABC 1234", "make_other": "Synthetic"}
+    response = _post(app, "/api/valet/intake", body)
+    assert response.status_code == 200, response.json()
+    assert response.json() == {"id": ticket.id, "ticket": "#011"}
+    assert Task.objects.get(ticket=ticket).assignee_id == a.id
+    assert app.get("/api/valet/work").json()["intake"]["step"] == "photos"
+    assert MessageOutbox.objects.filter(kind="guest.ticket").count() == sent and Ticket.objects.count() == 1
+    # the same card for another plate is a mistake, said plainly
+    other = _register(world, card=12, phone="+966501110002", plate="XYZ 9")
+    refused = _post(login_as(b), "/api/valet/intake", {**body, "card_number": 12})
+    assert refused.status_code == 409 and refused.json()["code"] == "card_waiting_other_car"
+    assert not Task.objects.filter(ticket=other).exists()
+
+
+def test_a_car_offered_to_the_valet_is_accepted_through_the_registration_form(world):
+    a = world.valets[0]
+    open_shift(world.event, a, world.supervisor)
+    ticket = _register(world)
+    offer = intake.offer_parking_to(world.supervisor, ticket, a)
+    again = intake.register_with_guest(a, "0501110001", _entry(), card_number=11)
+    offer.refresh_from_db()
+    assert again.id == ticket.id and offer.status == "ACCEPTED"
