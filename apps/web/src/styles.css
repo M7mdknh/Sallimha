@@ -868,3 +868,9 @@ details.card:not([open]) { gap: 0; }
 .queue-row { grid-template-columns: 88px minmax(0, 1fr); }
 .q-late { white-space: nowrap; padding: 1px 6px; }
 @media (max-width: 420px) { .queue-row { grid-template-columns: 84px minmax(0, 1fr); } }
+
+/* ADR-0031: the supervisor's entrance registration on the live page */
+.entrance-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.entrance-head h2 { margin: 0; display: flex; align-items: center; gap: 8px; }
+.entrance .task-form { margin-block-start: 12px; }
+.entrance .notice { margin-block: 12px 0; }

@@ -114,7 +114,8 @@ export function TaskCard({ task, work, refresh, serverNow }: { task: ValetTask; 
   useAcknowledgeOffer(task, refresh);
   const ticket = task.ticket;
   const isOffer = task.step === "offer";
-  const title = task.type === "INTAKE" ? t("intakeInProgress")
+  const title = isOffer && task.type === "INTAKE" ? t("offerPark") // a waiting car the supervisor offered (ADR-0031)
+    : task.type === "INTAKE" ? t("intakeInProgress")
     : isOffer ? (task.type === "RELOCATION" ? t("offerMove") : t("offerRetrieval"))
       : task.type === "RELOCATION" ? t("offerMove") : t("currentTask");
   return (
@@ -155,7 +156,7 @@ export function TaskCard({ task, work, refresh, serverNow }: { task: ValetTask; 
         </>
       ) : null}
       {task.step === "move" ? <MoveForm task={task} work={work} refresh={refresh} /> : null}
-      {task.type === "INTAKE" && task.step !== "custody_ack" ? (
+      {task.type === "INTAKE" && task.step !== "custody_ack" && !isOffer ? (
         <button type="button" className="btn btn-primary btn-big" onClick={() => navigate("/register")}>
           <Icon name="chevron" /> {t("continueIntake")}
         </button>
