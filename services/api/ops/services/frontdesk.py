@@ -384,12 +384,6 @@ def _tell_customer(booking, kind: str, *, once_per: str = "", **params) -> None:
                    dedupe_key=f"{kind}:{booking.id}{':' + once_per if once_per else ''}")
 
 
-def _may_tell(booking) -> bool:
-    """A WhatsApp booking's number wrote to us. A customer-page number was typed by whoever filled in the form
-    (ADR-0029), so it hears a decision only after the team marked it contacted: someone spoke with that number."""
-    return booking.source == BookingRequest.Source.WHATSAPP or booking.status == BookingRequest.Status.CONTACTED
-
-
 def _when(event, language: str) -> str:
     """The project's start at its place, as the customer reads it: «الخميس 14 يناير 2027، 8:00 م»."""
     from messaging.flows.front_desk import show_date, show_time
@@ -400,7 +394,10 @@ def _when(event, language: str) -> str:
     return f"{show_date(local.date().isoformat(), language)}{comma} {show_time(local.strftime('%H:%M'), language)}"
 
 
-def set_booking_status(actor, booking, status: str) -> BookingRequest:
+def set_booking_status(actor, booking, status: str, *, notify_customer: bool = True) -> BookingRequest:
+    """Every customer hears the team's decision, WhatsApp and customer-page bookings alike (owner, 2026-12-16). The one
+    exception is the admin's own call: a decline marked as spam (`notify_customer=False`), for a junk request whose
+    typed number may be a stranger's (ADR-0029). Audited either way."""
     _same_org(actor, booking.org_id, Role.ADMIN)
     if status not in (BookingRequest.Status.NEW, BookingRequest.Status.CONTACTED, BookingRequest.Status.DECLINED):
         raise DomainError("invalid_input")  # CONVERTED only by turning it into a project
@@ -408,11 +405,12 @@ def set_booking_status(actor, booking, status: str) -> BookingRequest:
         booking = BookingRequest.objects.select_for_update().get(pk=booking.pk)
         if booking.status == BookingRequest.Status.CONVERTED:
             raise DomainError("invalid_state")  # a project exists for it
-        declined = (status == BookingRequest.Status.DECLINED and booking.status != BookingRequest.Status.DECLINED
-                    and _may_tell(booking))
+        declined = status == BookingRequest.Status.DECLINED and booking.status != BookingRequest.Status.DECLINED
         BookingRequest.objects.filter(pk=booking.pk).update(status=status, handled_by=actor,
                                                             updated_at=timezone.now())
-        _audit("frontdesk.booking_status", actor, "booking", booking.id, status=status)
+        _audit("frontdesk.booking_status", actor, "booking", booking.id, status=status,
+               **({"customer_told": notify_customer} if declined else {}))
+        declined = declined and notify_customer
         if declined:
             _tell_customer(booking, "booking.declined")
     booking.refresh_from_db()
@@ -445,9 +443,8 @@ def convert_booking(actor, booking, *, name: str, starts_at, venue=None, new_pla
         BookingRequest.objects.filter(pk=booking.pk).update(status=BookingRequest.Status.CONVERTED, event=event,
                                                             handled_by=actor, updated_at=timezone.now())
         _audit("frontdesk.booking_converted", actor, "booking", booking.id, event_id=event.id)
-        if _may_tell(booking):
-            _tell_customer(booking, "booking.confirmed", once_per=str(event.id), date=_when(event, booking.language),
-                           place=venue.name)
+        _tell_customer(booking, "booking.confirmed", once_per=str(event.id), date=_when(event, booking.language),
+                       place=venue.name)
     return event
 
 

@@ -2,6 +2,16 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-16 — Website bookings always hear the decision
+
+- Confirming or declining a website booking now messages the customer on WhatsApp without marking it «تم التواصل»
+  first. Before, a website customer got no answer when the team decided straight away.
+- **Spam:** declining a website booking offers «طلب مزعج — اعتذر دون رسالة», for a junk request whose typed number may
+  be a stranger's. It is audited.
+- Website numbers never wrote to us, so these messages always go as templates: they need the four `booking_*`
+  templates Active. BLOCKED until observed on a real phone.
+- Backend tests: PASS.
+
 ## 2026-12-16 — Customer car messages stopped: their templates did not exist (fix)
 
 - **Found (production data, read-only query):** from 2026-12-15 20:04 every customer message after a valet action

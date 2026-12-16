@@ -2355,6 +2355,11 @@ export interface components {
         BookingRowStatusEnum: "NEW" | "CONTACTED" | "CONVERTED" | "DECLINED";
         BookingStatusRequestRequest: {
             status: components["schemas"]["BookingStatusRequestStatusEnum"];
+            /**
+             * @description Declining: false only for a request the admin marks as spam (no WhatsApp apology)
+             * @default true
+             */
+            notify_customer: boolean;
         };
         /**
          * @description * `NEW` - NEW

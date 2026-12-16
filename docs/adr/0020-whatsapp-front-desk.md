@@ -300,9 +300,15 @@ beginning".
     `booking_confirmed_ar` / `booking_declined_ar`; in English `booking_confirmed` / `booking_declined`. New templates
     get one template per language from the start, so a language Meta recategorises never blocks the other.
 - **Only decisions send:** "Contacted" sends nothing. Supervisors cannot decide (403).
-- **Customer-page bookings** (ADR-0029) are told only once the team has marked them «تم التواصل», meaning someone
-  spoke with that number. Their number was typed by whoever filled in the form. A junk booking carrying a stranger's
-  number, declined without contact, sends nothing (security review 2026-12-14). The app says so before the decision.
+- **Customer-page bookings** (ADR-0029) are told like WhatsApp ones, without being marked «تم التواصل» first.
+  - The owner's words (2026-12-16): "make sure when someone reserve from the website, they still get approve or
+    reject on their requests".
+  - Their number was typed by whoever filled in the form, so a junk request may carry a stranger's number. Declining
+    such a booking offers «طلب مزعج — اعتذر دون رسالة»: the admin's explicit call, audited (`customer_told: false`).
+    Without it, the apology is sent.
+  - This replaces the 2026-12-14 rule (told only after «تم التواصل»), which left website customers without an answer
+    whenever the team decided straight away. The security review's concern, no message to a stranger's typed number,
+    is now handled by the admin's spam choice rather than a status the team must remember to set.
 - **In the app:**
   - «اعتذار عن الحجز» now asks once more, because it messages the customer.
   - The project form says that creating the project sends the confirmation.
