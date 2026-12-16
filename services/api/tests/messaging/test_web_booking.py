@@ -122,3 +122,27 @@ def test_a_pin_never_attaches_to_a_page_booking(world):
     assert not add_booking_location("+966551112299", booking.id, {"latitude": 24.7, "longitude": 46.6})
     booking.refresh_from_db()
     assert booking.latitude is None
+
+
+def test_the_end_is_read_against_the_start_so_overnight_and_morning_events_both_work():
+    """2026-12-16: most events end after midnight, but a morning event ends the same day. An end at or before the start
+    is the next day; the summary names that day."""
+    from messaging.flows.front_desk import show_end
+
+    overnight = {"date": "2026-12-15", "start": "19:00", "end": "02:00"}
+    assert show_end(overnight, "ar") == "2:00 ص (صباح الأربعاء 16 ديسمبر)"
+    assert show_end(overnight, "en") == (
+        "2:00 am (the morning of Wednesday 16 December)")
+    assert show_end({"date": "2026-12-15", "start": "09:00", "end": "11:00"}, "ar") == "11:00 ص"  # same morning
+    assert show_end({"date": "2026-12-15", "start": "01:00", "end": "05:00"}, "ar") == "5:00 ص"  # same day
+    assert show_end({"date": "", "start": "19:00", "end": "02:00"}, "ar") == "2:00 ص (اليوم التالي)"  # no date known
+
+
+@pytest.mark.parametrize(("start", "end", "next_day"), [("19:00", "02:00", True), ("09:00", "11:00", False),
+                                                        ("01:00", "05:00", False), ("20:00", "20:00", True)])
+def test_a_website_booking_stores_which_day_it_ends(world, start, end, next_day):
+    response = _post(_form(start=start, end=end))
+    assert response.status_code == 200, response.json()
+    booking = BookingRequest.objects.get()
+    assert (booking.start_time.strftime("%H:%M"), booking.end_time.strftime("%H:%M"), booking.ends_next_day) == (
+        start, end, next_day)

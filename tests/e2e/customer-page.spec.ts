@@ -78,8 +78,15 @@ test("a visitor books from the page without WhatsApp, and the booking reaches th
   await page.getByLabel("عدد السيارات المتوقّع").selectOption("50_150");
   await page.getByLabel("مكان المناسبة").fill("Synthetic Web Hall");
   await page.getByLabel("تاريخ المناسبة").fill(day);
+  // The end is chosen after the start (2026-12-16): the rest of that day, then the next morning, each under its date.
+  await expect(page.getByLabel("إلى الساعة")).toBeDisabled();
   await page.getByLabel("من الساعة").selectOption("20:00");
-  await page.getByLabel("إلى الساعة").selectOption("01:00");
+  const end = page.getByLabel("إلى الساعة");
+  await expect(end).toBeEnabled();
+  await expect(end.locator("optgroup").nth(1)).toHaveAttribute("label", /^صباح اليوم التالي · /);
+  await expect(end.locator('option[value="01:00"]')).toHaveText("1:00 ص (صباح اليوم التالي)");
+  await expect(end.locator('option[value="19:30"]')).toHaveCount(0); // nothing before the start on the same day
+  await end.selectOption("01:00");
   await noHorizontalOverflow(page, "customer page booking form");
   await page.getByRole("button", { name: "إرسال طلب الحجز" }).click();
   const received = page.getByTestId("web-booking-received");
@@ -93,6 +100,7 @@ test("a visitor books from the page without WhatsApp, and the booking reaches th
   const booking = page.locator(".row", { hasText: name }).first();
   await expect(booking).toContainText("Synthetic Web Hall");
   await expect(booking).toContainText("20:00");
+  await expect(booking).toContainText("(صباح "); // the team sees the morning it ends, with its date
   await expect(booking).toContainText(reference);
   await expect(booking).toContainText("من الموقع · الرقم غير مؤكَّد"); // the team knows nobody confirmed the number
   await expect(booking.getByRole("button", { name: "اعتذار عن الحجز" })).toHaveClass(/btn-danger/);

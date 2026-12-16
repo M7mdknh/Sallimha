@@ -81,7 +81,12 @@ def test_the_filled_form_is_recorded_at_once_and_repeated_back(db, world):
     received, pin = list(_rows()[:2])[::-1]
     assert received.template == "frontdesk.book_received" and received.params["ref"] == f"B-{booking.id}"
     assert _payloads(received) == ["desk:restart"]  # Start over
-    assert "8:00 م – 1:00 ص (اليوم التالي)" in received.params["details"]
+    from datetime import timedelta
+
+    from messaging.flows.front_desk import show_date
+
+    next_day = show_date((day + timedelta(days=1)).isoformat(), "ar", year=False)  # ends after midnight, named
+    assert f"8:00 م – 1:00 ص (صباح {next_day})" in received.params["details"]
     assert pin.template == "frontdesk.book_pin" and pin.params["__ui"]["kind"] == "location"  # no location written
     assert _step() == "book_pin"
 
