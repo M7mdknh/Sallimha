@@ -88,6 +88,22 @@ test("the supervisor takes cars in at the entrance; one valet takes a car from t
   await expect(card).toHaveAttribute("data-step", "photos", { timeout: 15_000 });
   await parkIt(sara.page, { zone: "B", spot: "5" });
 
+  // The owner's case (2026-12-16): Fahad receives a waiting car and types it into the new-car form with its card. It is
+  // the same car, continued at the photos, not refused as a new one.
+  const third = await registerAtEntrance(page, "0501239903", "ENT 9903 سنترا");
+  const fahad = await device(browser, PHONE);
+  await loginValet(fahad.page, "fahad");
+  await fahad.page.getByRole("link", { name: "تسجيل سيارة" }).click();
+  const newCar = fahad.page.getByTestId("register");
+  await enterCar(newCar, "0501239903", "ENT 9903 سنترا");
+  await newCar.getByLabel("رقم الميدالية").fill(String(Number(third.slice(1))));
+  await newCar.getByRole("button", { name: "إرسال التذكرة" }).click();
+  await expect(newCar).toHaveAttribute("data-step", "photos");
+  await expect(newCar.locator(".ticket-no")).toHaveText(third);
+  await fahad.page.getByRole("link", { name: "مهامي" }).click();
+  await parkIt(fahad.page, { zone: "A", spot: "11" });
+  await fahad.context.close();
+
   await expect(page.getByTestId("waiting-to-park")).toHaveCount(0, { timeout: 15_000 }); // nothing left waiting
 
   // At the entrance the supervisor is often on a phone: the form fits.

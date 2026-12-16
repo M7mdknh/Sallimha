@@ -290,6 +290,9 @@ def register_with_guest(valet, guest_phone: str, entry: VehicleEntry, language: 
     if language not in ("ar", "en"):
         raise DomainError("invalid_input")
     parsed = guest_number(guest_phone, region)
+    waiting = _waiting_with_card(valet, card_number)
+    if waiting is not None:  # ADR-0031: the supervisor took this car in; the valet continues it, it is not a new car
+        return _continue_waiting(valet, waiting, entry, now)
     with transaction.atomic():
         ticket = register_vehicle(valet, now=now, card_number=card_number)
         twin = possible_duplicate(ticket, entry.key)
@@ -301,6 +304,35 @@ def register_with_guest(valet, guest_phone: str, entry: VehicleEntry, language: 
               "vehicle_exception_reason", "vehicle_make", "vehicle_model", "vehicle_colour")
         _audit("ticket.vehicle", valet, ticket, plate_kind=entry.kind, duplicate_confirmed=bool(twin))
         confirm_guest_phone(valet, ticket, parsed.e164, language=language, now=now)
+    return Ticket.objects.get(pk=ticket.pk)
+
+
+def _waiting_with_card(valet, card_number) -> Ticket | None:
+    """The car with this card that a supervisor took in and that this valet may park: waiting for anyone, or offered to
+    them. None for any other number (a new car)."""
+    shift = shifts.open_shift_for(valet)
+    if shift is None or card_number is None:
+        return None
+    ticket = (Ticket.objects.filter(event_id=shift.event_id, display_number=card_number, state=Ticket.State.RECEIVED,
+                                    parking_started_at__isnull=True).first())
+    if ticket is None:
+        return None
+    live = Task.objects.filter(ticket=ticket, status__in=LIVE_TASK_STATUSES).first()
+    if live is None or (live.status == Task.Status.OFFERED and live.assignee_id == valet.id):
+        return ticket
+    return None
+
+
+def _continue_waiting(valet, ticket, entry: VehicleEntry, now) -> Ticket:
+    """A valet who entered a waiting car in the registration form (same card): they take it, or accept it if it was
+    offered to them, and continue at the photos. Its customer already has the ticket, so nothing is sent again. A
+    different plate means the wrong card or car: refused, nothing changes."""
+    if entry.key and ticket.plate_key and entry.key != ticket.plate_key:
+        raise DomainError("card_waiting_other_car", ticket=f"#{ticket.display_number:03d}", plate=ticket.vehicle_plate)
+    offer = Task.objects.filter(ticket=ticket, assignee=valet, status=Task.Status.OFFERED).first()
+    outcome = accept_parking_offer(valet, offer.id, now) if offer else take_waiting(valet, ticket.id, now)
+    if outcome not in ("taken", "accepted", "duplicate"):
+        raise DomainError("busy" if outcome == "busy" else "car_taken")
     return Ticket.objects.get(pk=ticket.pk)
 
 
