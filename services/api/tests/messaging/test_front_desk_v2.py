@@ -111,7 +111,10 @@ def test_a_completed_form_is_recorded_at_once_then_the_pin_is_asked_for(db, worl
     assert (booking.contact_name, booking.place_text) == ("Synthetic Organiser", "Synthetic Hall")
     received, pin = _out()[1], _out()[0]
     assert received.template == "frontdesk.book_received" and received.params["ref"] == f"B-{booking.id}"
-    assert "8:00 م – 1:00 ص (اليوم التالي)" in received.params["details"]
+    from messaging.flows.front_desk import show_date
+
+    next_day = show_date((booking.event_date + timedelta(days=1)).isoformat(), "ar", year=False)
+    assert f"8:00 م – 1:00 ص (صباح {next_day})" in received.params["details"]  # the day it ends, named
     assert "Synthetic Hall" in received.params["details"]
     assert pin.template == "frontdesk.book_pin" and pin.params["__ui"]["kind"] == "location"
     assert _conv().step == "book_pin"
@@ -404,7 +407,7 @@ def test_dates_and_times_read_naturally_in_both_languages():
     assert show_time("8 pm", "en") == "8 pm"  # typed in the chat: shown as typed
 
 
-def test_the_published_flow_json_matches_what_the_front_desk_sends_and_reads():
+def test_the_published_flow_json_matches_what_the_front_desk_sends_and_reads(settings):
     """infra/whatsapp/booking-flow.json is what the owner publishes in WhatsApp Manager: its declared data must be
     exactly what the form message sends, and its completion payload exactly what clean_form reads."""
     import json
@@ -416,6 +419,8 @@ def test_the_published_flow_json_matches_what_the_front_desk_sends_and_reads():
 
     flow = json.loads((Path(dj.BASE_DIR).parents[1] / "infra/whatsapp/booking-flow.json").read_text())
     details, when = flow["screens"]
+    # This JSON is the version with the "next morning" end list: published together with the switch on (2026-12-16).
+    settings.WHATSAPP_BOOKING_FLOW_NEXT_DAY = True
     sent = set(form_data("ar", date(2026, 12, 11))) | {"init_name", "init_place", "init_notes"}
     assert set(details["data"]) == sent
     completed = when["layout"]["children"][-1]["on-click-action"]
@@ -511,3 +516,24 @@ def test_the_customer_page_reads_the_public_whatsapp_link_without_signing_in(db,
     assert body["link"].startswith("https://wa.me/966551989418?text=") and body["number"] == "+966551989418"
     assert body["qr_svg_data_uri"].startswith("data:image/svg+xml")
     assert set(body) == {"number", "text", "link", "qr_svg_data_uri"}  # nothing beyond the public contact
+
+
+def test_the_form_offers_next_morning_end_times_only_with_its_version_and_records_them(db, world, form, settings):
+    """2026-12-16: the published form's end list ends with the next morning, each time saying so. Sent only to the form
+    version that declares it; an older form gets exactly what it declares."""
+    from messaging.flows.front_desk import form_data
+
+    settings.WHATSAPP_BOOKING_FLOW_NEXT_DAY = False
+    assert "end_times" not in form_data("ar", _today())
+    settings.WHATSAPP_BOOKING_FLOW_NEXT_DAY = True
+    ends = form_data("ar", _today())["end_times"]
+    assert {"id": "02:00+1", "title": "2:00 ص (صباح اليوم التالي)"} in ends
+    assert {"id": "02:00", "title": "2:00 ص"} in ends  # the same day stays as it was
+    assert ends[-1]["id"] == "12:00+1" and len(ends) == 48 + 25
+    assert {"id": "01:00+1", "title": "1:00 am (next morning)"} in form_data("en", _today())["end_times"]
+    _arabic()
+    tap(STRANGER, "desk:menu:book")
+    submit_form(STRANGER, _answers(start="20:00", end="02:00+1"))
+    booking = BookingRequest.objects.get()
+    assert (booking.start_time, booking.end_time, booking.ends_next_day) == (time(20), time(2), True)
+    assert "2:00 ص (صباح " in _out()[1].params["details"]  # the summary names the morning it ends

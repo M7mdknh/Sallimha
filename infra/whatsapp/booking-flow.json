@@ -96,6 +96,30 @@
         "init_notes": {
           "type": "string",
           "__example__": ""
+        },
+        "end_times": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "23:30",
+              "title": "11:30 م"
+            },
+            {
+              "id": "02:00+1",
+              "title": "2:00 ص (صباح اليوم التالي)"
+            }
+          ]
         }
       },
       "layout": {
@@ -173,9 +197,13 @@
           {
             "type": "Dropdown",
             "name": "end",
-            "label": "إلى / To",
+            "label": "إلى / Until",
             "required": true,
-            "data-source": "${screen.DETAILS.data.times}"
+            "data-source": "${screen.DETAILS.data.end_times}"
+          },
+          {
+            "type": "TextBody",
+            "text": "تنتهي بعد منتصف الليل؟ اختر من «صباح اليوم التالي». / Ends after midnight? Choose a “next morning” time."
           },
           {
             "type": "TextArea",
