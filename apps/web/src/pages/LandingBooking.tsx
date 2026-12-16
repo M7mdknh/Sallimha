@@ -24,7 +24,10 @@ const COPY = {
     date: "تاريخ المناسبة",
     start: "من الساعة",
     end: "إلى الساعة",
-    endHint: "إن كان قبل وقت البدء فهو في اليوم التالي.",
+    endHint: "إن انتهت المناسبة بعد منتصف الليل فاختر الوقت من «صباح اليوم التالي».",
+    endFirst: "اختر وقت البدء أولًا",
+    sameDay: "نفس اليوم",
+    nextMorning: "صباح اليوم التالي",
     cars: "عدد السيارات المتوقّع",
     notes: "ملاحظات",
     optional: "(اختياري)",
@@ -59,7 +62,10 @@ const COPY = {
     date: "Date of the event",
     start: "From",
     end: "Until",
-    endHint: "Earlier than the start means the next day.",
+    endHint: "If the event ends after midnight, choose the time under “next morning”.",
+    endFirst: "Choose the start first",
+    sameDay: "Same day",
+    nextMorning: "next morning",
     cars: "Expected number of cars",
     notes: "Notes",
     optional: "(optional)",
@@ -102,6 +108,21 @@ function showTime(value: string, am: string, pm: string): string {
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? am : pm}`;
 }
 
+function dayLabel(day: string, lang: Lang, plusDays = 0): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + plusDays);
+  return d.toLocaleDateString(lang === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-GB",
+    { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+}
+
+/** End choices after the chosen start (2026-12-16): the rest of that day, then the next morning up to noon, each under
+ *  its own date, since most events end after midnight. The server reads an end at or before the start as the next
+ *  day, so the values stay "HH:MM". */
+function endGroups(start: string): { same: string[]; next: string[] } {
+  if (!start) return { same: [], next: [] };
+  return { same: TIMES.filter((t) => t > start), next: TIMES.filter((t) => t <= start && t <= "12:00") };
+}
+
 const EMPTY = { name: "", phone: "", event_type: "", place: "", date: "", start: "", end: "", cars: "", notes: "", website: "" };
 
 export default function LandingBooking({ lang, onOpenChange }: { lang: Lang; onOpenChange?: (open: boolean) => void }) {
@@ -114,9 +135,11 @@ export default function LandingBooking({ lang, onOpenChange }: { lang: Lang; onO
   const [sending, setSending] = useState(false);
   const [reference, setReference] = useState("");
   const today = todayInMadinah();
+  const ends = endGroups(form.start);
 
   const set = (key: keyof typeof EMPTY) => (e: { target: { value: string } }) => {
-    setForm((f) => ({ ...f, [key]: e.target.value }));
+    // a new start changes what each end means (same day or next morning): the end is chosen again
+    setForm((f) => ({ ...f, [key]: e.target.value, ...(key === "start" && e.target.value !== f.start ? { end: "" } : {}) }));
     if (key in errors) setErrors((x) => ({ ...x, [key]: undefined }));
   };
 
@@ -244,10 +267,17 @@ export default function LandingBooking({ lang, onOpenChange }: { lang: Lang; onO
               </div>
               <div className="lp-field">
                 <label htmlFor={fid("end")}>{c.end}</label>
-                <select id={fid("end")} value={form.end} onChange={set("end")}
+                <select id={fid("end")} value={form.end} onChange={set("end")} disabled={!form.start}
                   aria-invalid={!!errors.end} aria-describedby={described("end", true)}>
-                  <option value="">{c.choose}</option>
-                  {TIMES.map((t) => <option key={t} value={t}>{showTime(t, c.am, c.pm)}</option>)}
+                  <option value="">{form.start ? c.choose : c.endFirst}</option>
+                  <optgroup label={form.date ? `${c.sameDay} · ${dayLabel(form.date, lang)}` : c.sameDay}>
+                    {ends.same.map((t) => <option key={t} value={t}>{showTime(t, c.am, c.pm)}</option>)}
+                  </optgroup>
+                  <optgroup label={form.date ? `${c.nextMorning} · ${dayLabel(form.date, lang, 1)}` : c.nextMorning}>
+                    {ends.next.map((t) => (
+                      <option key={t} value={t}>{showTime(t, c.am, c.pm)} ({c.nextMorning})</option>
+                    ))}
+                  </optgroup>
                 </select>
                 {err("end")}
               </div>

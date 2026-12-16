@@ -429,7 +429,7 @@ def _understood(d: dict, lang: str) -> str:
     lines = [(chat_word("label_name", lang), d["name"]), (chat_word("label_type", lang),
              button_title(TYPE_LABELS[d["type"]], lang)), (chat_word("label_place", lang), d["place"] or "—"),
              (chat_word("label_date", lang), show_date(d["date"], lang)),
-             (chat_word("label_time", lang), f"{show_time(d['start'], lang)} – {show_time(d['end'], lang, d['start'])}"
+             (chat_word("label_time", lang), f"{show_time(d['start'], lang)} – {show_end(d, lang)}"
               if d["end"] else show_time(d["start"], lang)),
              (chat_word("label_cars", lang), button_title(CAR_LABELS[d["cars"]], lang) if d["cars"] in CAR_LABELS
               else "—")]
@@ -517,6 +517,23 @@ def show_time(value: str, lang: str, start: str | None = None) -> str:
     if start and TIME_VALUE.match(start) and value <= start:
         shown += " (اليوم التالي)" if lang == "ar" else " (next day)"
     return shown
+
+
+def show_end(d: dict, lang: str) -> str:
+    """The end with the day it falls on (2026-12-16): most events end after midnight, so "2:00 ص" alone is unclear. An
+    end at or before the start is the next day: "2:00 ص (صباح الثلاثاء 16 ديسمبر)". A same-day end (a morning event)
+    is shown as is."""
+    end, start = d.get("end", ""), d.get("start", "")
+    if not (TIME_VALUE.match(end or "") and TIME_VALUE.match(start or "")) or end > start:
+        return show_time(end, lang)
+    try:
+        next_day = (date.fromisoformat(d.get("date", "")) + timedelta(days=1)).isoformat()
+    except (TypeError, ValueError):
+        return show_time(end, lang, start)  # no real date: "(اليوم التالي)"
+    morning = end < "12:00"
+    if lang == "en":
+        return f"{show_time(end, lang)} ({'the morning of ' if morning else ''}{show_date(next_day, lang, year=False)})"
+    return f"{show_time(end, lang)} ({'صباح ' if morning else ''}{show_date(next_day, lang, year=False)})"
 
 
 def show_date(value: str, lang: str, *, year: bool = True) -> str:

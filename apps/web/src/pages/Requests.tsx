@@ -28,6 +28,16 @@ function bookingDate(b: Schemas["BookingRow"], lang: string) {
     { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" });
 }
 
+/** The day the event ends, when after midnight (2026-12-16): "صباح الأربعاء 16 ديسمبر", or "اليوم التالي" without a date. */
+function bookingEndDay(b: Schemas["BookingRow"], lang: string, nextDay: string, morning: string) {
+  if (!b.event_date) return nextDay;
+  const d = new Date(`${b.event_date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  const day = d.toLocaleDateString(lang === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-GB",
+    { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+  return b.end_time && b.end_time < "12:00" ? `${morning} ${day}` : day;
+}
+
 /** The shared WhatsApp pin: its name or address, and a link that opens it in Google Maps (no key needed). */
 function MapLink({ loc }: { loc: Schemas["SharedLocation"] | null }) {
   const { t } = useT();
@@ -343,7 +353,8 @@ function BookingRow({ b, places, onChanged }: { b: Schemas["BookingRow"]; places
         <dt>{t("dateLabel")}</dt><dd><bdi>{bookingDate(b, lang)}</bdi></dd>
         <dt>{t("timeLabel")}</dt>
         <dd>{b.start_time && b.end_time ? (
-          <><Id>{b.start_time}</Id> – <Id>{b.end_time}</Id>{b.ends_next_day ? <> ({t("nextDay")})</> : null}</>
+          <><Id>{b.start_time}</Id> – <Id>{b.end_time}</Id>
+            {b.ends_next_day ? <> (<bdi>{bookingEndDay(b, lang, t("nextDay"), t("morningOf"))}</bdi>)</> : null}</>
         ) : <><bdi>{b.start_text}</bdi> – <bdi>{b.end_text}</bdi></>}</dd>
         <dt>{t("carsLabel")}</dt><dd>{t(`cars_${b.cars_range}` as StringKey)}</dd>
         {b.notes ? <><dt>{t("notesLabel")}</dt><dd><bdi>{b.notes}</bdi></dd></> : null}

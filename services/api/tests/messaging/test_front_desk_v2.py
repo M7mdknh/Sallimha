@@ -111,7 +111,10 @@ def test_a_completed_form_is_recorded_at_once_then_the_pin_is_asked_for(db, worl
     assert (booking.contact_name, booking.place_text) == ("Synthetic Organiser", "Synthetic Hall")
     received, pin = _out()[1], _out()[0]
     assert received.template == "frontdesk.book_received" and received.params["ref"] == f"B-{booking.id}"
-    assert "8:00 م – 1:00 ص (اليوم التالي)" in received.params["details"]
+    from messaging.flows.front_desk import show_date
+
+    next_day = show_date((booking.event_date + timedelta(days=1)).isoformat(), "ar", year=False)
+    assert f"8:00 م – 1:00 ص (صباح {next_day})" in received.params["details"]  # the day it ends, named
     assert "Synthetic Hall" in received.params["details"]
     assert pin.template == "frontdesk.book_pin" and pin.params["__ui"]["kind"] == "location"
     assert _conv().step == "book_pin"

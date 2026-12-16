@@ -2,6 +2,17 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-16 — Bookings that end after midnight are shown with their day
+
+- **Website form:** the end is chosen after the start: the rest of that day, then «صباح اليوم التالي» up to noon, each
+  under its real date.
+- **Customer's WhatsApp summary and the Requests page:** an overnight end names its day, e.g. «2:00 ص (صباح الأربعاء 16
+  ديسمبر)». Morning events (9 AM → 11 AM, 1 AM → 5 AM) stay on the same day.
+- The rule itself was already right (an end at or before the start is the next day); what changed is that the
+  customer and the team now see it. ADR-0029 amendment.
+- **Checks:** backend suite PASS (new: overnight and morning cases, website and WhatsApp); browser tests
+  `customer-page` and `front-desk` PASS (SIMULATED WhatsApp).
+
 ## 2026-12-16 — Valets enter their project; the project shows who did what (ADR-0030)
 
 - **Valets:** the app opens on «اختر مشروعك» (open projects of their team), and «دخول المشروع» starts their own shift.

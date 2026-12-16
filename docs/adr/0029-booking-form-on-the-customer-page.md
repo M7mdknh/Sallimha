@@ -52,3 +52,20 @@
   - the row the admin sees.
 - `tests/e2e/customer-page.spec.ts`, desktop and phone: empty send shows the mistakes; a filled form gets a reference;
   the booking appears in the admin's booking requests. PASS locally. Nothing in it touches WhatsApp.
+
+## Amendment 2026-12-16: events that end after midnight
+
+Owner: most events end the next morning (start 15/12 at 7 PM, end 16/12 at 2 AM); a same-day morning end still
+matters.
+
+- **Rule (unchanged):** an end at or before the start is the next day; an end after the start is the same day. So
+  7 PM → 2 AM is the next morning, and 1 AM → 5 AM or 9 AM → 11 AM stay on the same day. Nothing is guessed from the
+  hour alone.
+- **Website form:** the end is chosen after the start. Its list has the rest of that day, then «صباح اليوم التالي» up
+  to noon, each group under its real date; every next-morning time says so. Changing the start clears the end.
+- **Customer's summary on WhatsApp** (form, one message or chat): the end names its day, e.g. «2:00 ص (صباح الأربعاء 16
+  ديسمبر)».
+- **Requests page:** the team sees the same, with the date.
+- **WhatsApp form (Flow):** unchanged, so nothing to republish. It cannot change its end list after the start is
+  chosen; the summary above shows the customer the day it understood.
+- **Not done:** a converted project still records only its start (the project has no end time to fill).
