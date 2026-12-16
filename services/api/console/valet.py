@@ -187,6 +187,12 @@ def work(staff, now) -> dict:
         recent = [{"ticket": _t(t.ticket), "type": t.type, "at": t.completed_at} for t in done]
     delayed = whatsapp_status() == "degraded" or active_whatsapp_outage(staff.org) is not None
     requests, can_take = _requests(staff, shift, now)
+    waiting = []
+    if shift is not None:
+        waiting = [{"ticket_id": t.id, "ticket": _t(t),
+                    "vehicle": " ".join(p for p in (t.vehicle_plate, t.vehicle_description) if p) or "—",
+                    "waited_s": max(0, int((now - t.created_at).total_seconds()))}
+                   for t in intake.waiting_cars(shift.event)]
     return {
         "server_time": now,
         "me": {"id": staff.id, "name": staff.full_name},
@@ -201,5 +207,7 @@ def work(staff, now) -> dict:
         "task": _task(staff, task) if task is not None else None,
         "intake": _task(staff, registering) if registering is not None else None,
         "requests": requests, "can_take": can_take,
+        "waiting": waiting,
+        "can_park": bool(shift) and shifts.on_duty(staff, shift.event) and not shifts.holds_registration(staff),
         "recent": recent,
     }

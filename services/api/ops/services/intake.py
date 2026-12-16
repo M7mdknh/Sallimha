@@ -350,6 +350,42 @@ def waiting_cars(event):
             .exclude(Exists(held)).order_by("created_at", "id"))
 
 
+def take_waiting(staff, ticket_id: int, now=None) -> str:
+    """ADR-0031: a free valet takes a car from the waiting list; the first to take it gets it, as with the requests list
+    (ADR-0014). It becomes their registration job, continued as usual (photos, start parking, spot and hook). Returns
+    taken | duplicate | gone | busy | not_available; shift, scope and availability are rechecked under the locks."""
+    now = now or timezone.now()
+    shift = shifts.open_shift_for(staff)
+    if shift is None or not staff.enabled or staff.role != Role.VALET:
+        return "not_available"
+    try:
+        with transaction.atomic():
+            lock_event(shift.event_id)
+            ticket = (Ticket.objects.select_for_update(no_key=True)
+                      .filter(pk=ticket_id, event_id=shift.event_id).first())
+            if ticket is None:
+                return "gone"
+            held = intake_task(ticket)
+            if held is not None and held.assignee_id == staff.id and held.status == Task.Status.ACCEPTED:
+                return "duplicate"
+            if not shifts.on_duty(staff, shift.event):
+                return "not_available"
+            if shifts.holds_registration(staff):
+                return "busy"
+            if (held is not None or ticket.state != Ticket.State.RECEIVED or ticket.parking_started_at is not None
+                    or shift.event.status != Event.Status.OPEN
+                    or Task.objects.filter(ticket=ticket, status__in=LIVE_TASK_STATUSES).exists()):
+                return "gone"
+            Task.objects.create(event_id=shift.event_id, ticket=ticket, type=Task.Type.INTAKE,
+                                status=Task.Status.ACCEPTED, assignee=staff, reserved_at=now, accepted_at=now)
+            _audit("ticket.take_waiting", staff, ticket)
+    except IntegrityError as exc:
+        from ops.services.dispatch import _violated
+
+        return "busy" if _violated(exc) == "one_live_intake_per_staff" else "gone"
+    return "taken"
+
+
 def park(valet, ticket, zone_code: str, detail: str, hook_number: int, now=None, *, floor: str = "", note: str = "",
          pin=None) -> Ticket:
     """Staff app, stage 3: the place (zone, spot, floor, description, optional confirmed pin) and the key hook,

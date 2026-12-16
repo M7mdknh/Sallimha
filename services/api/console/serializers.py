@@ -1142,6 +1142,13 @@ class ValetRequest(serializers.Serializer):
     mine = serializers.BooleanField(help_text="This valet parked the car")
 
 
+class ValetWaitingCar(serializers.Serializer):
+    ticket_id = serializers.IntegerField()
+    ticket = serializers.CharField()
+    vehicle = serializers.CharField()
+    waited_s = serializers.IntegerField()
+
+
 class ValetWork(serializers.Serializer):
     server_time = serializers.DateTimeField()
     me = ValetMe()
@@ -1154,6 +1161,8 @@ class ValetWork(serializers.Serializer):
     intake = ValetTask(allow_null=True, help_text="The car being registered (ADR-0014)")
     requests = ValetRequest(many=True, help_text="Waiting requests of this operation, longest wait first")
     can_take = serializers.BooleanField(help_text="On duty and not already bringing back or moving a car")
+    waiting = ValetWaitingCar(many=True, help_text="Cars the supervisor took in, waiting to be parked (ADR-0031)")
+    can_park = serializers.BooleanField(help_text="On duty and not already registering a car")
     recent = ValetRecent(many=True)
 
 

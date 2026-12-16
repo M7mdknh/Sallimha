@@ -312,6 +312,22 @@ class TakeRequest(ValetCommand):
                                               {"gone": "request_taken"}))
 
 
+class TakeWaiting(ValetCommand):
+    """Take a car the supervisor took in (ADR-0031); the first valet to take it gets it. Only cars of the valet's own
+    project exist here; anything else is 404."""
+
+    @command_schema(None, s.OutcomeResponse)
+    @idempotent_post
+    @domain_response
+    def post(self, request, ticket_id):
+        staff = actor_of(request)
+        shift = shifts.open_shift_for(staff)
+        if shift is None or not Ticket.objects.filter(pk=ticket_id, event_id=shift.event_id).exists():
+            raise Http404
+        return out(s.OutcomeResponse, _settle(intake.take_waiting(staff, ticket_id), ("taken", "duplicate"),
+                                              {"gone": "car_taken"}))
+
+
 class Ready(ValetCommand):
     @command_schema(None, s.OutcomeResponse)
     @idempotent_post

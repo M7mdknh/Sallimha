@@ -104,3 +104,49 @@ def test_the_api_registers_and_the_live_page_lists_waiting_cars(world):
 def test_registered_at_is_now(world):
     before = timezone.now()
     assert _register(world).created_at >= before
+
+
+# --- a valet takes a waiting car -----------------------------------------------------------------------------------
+
+def test_a_valet_takes_a_waiting_car_and_parks_it_as_usual(world):
+    from tests.ops.intake_helpers import JPEG
+
+    valet = world.valets[0]
+    open_shift(world.event, valet, world.supervisor)
+    ticket = _register(world)
+    app = login_as(valet)
+    (row,) = app.get("/api/valet/work").json()["waiting"]
+    assert (row["ticket_id"], row["ticket"], app.get("/api/valet/work").json()["can_park"]) == (ticket.id, "#011", True)
+    assert _post(app, f"/api/valet/waiting/{ticket.id}/take").json() == {"outcome": "taken"}
+    task = Task.objects.get(ticket=ticket)
+    assert (task.type, task.status, task.assignee_id) == ("INTAKE", "ACCEPTED", valet.id)
+    work = app.get("/api/valet/work").json()
+    assert work["intake"]["step"] == "photos" and work["waiting"] == [] and work["can_park"] is False
+    assert AuditEvent.objects.filter(action="ticket.take_waiting", entity_id=ticket.id).exists()
+    for _ in range(intake.REQUIRED_PHOTOS):
+        intake.attach_intake_media(valet, ticket, JPEG, "image/jpeg")
+    intake.start_parking(valet, ticket)
+    intake.record_location(valet, ticket, "A", "3")
+    intake.complete_parking(valet, ticket, ticket.display_number)
+    ticket.refresh_from_db()
+    assert (ticket.state, ticket.parked_by_id, ticket.registered_by_id) == ("PARKED", valet.id, world.supervisor.id)
+
+
+def test_the_first_valet_wins_and_a_busy_or_other_project_valet_is_refused(world):
+    a, b, c = world.valets
+    for v in (a, b):
+        open_shift(world.event, v, world.supervisor)
+    ticket = _register(world)
+    assert intake.take_waiting(a, ticket.id) == "taken"
+    assert intake.take_waiting(a, ticket.id) == "duplicate"
+    assert intake.take_waiting(b, ticket.id) == "gone"
+    second = _register(world, card=12, phone="+966501110002", plate="XYZ 9")
+    assert intake.take_waiting(a, second.id) == "busy"  # one car in registration at a time
+    other = make_event(org=world.org, name="Other night")
+    from tests.factories import assign
+
+    assign(other, c)
+    open_shift(other, c, world.supervisor)
+    assert _post(login_as(c), f"/api/valet/waiting/{second.id}/take").status_code == 404
+    refused = _post(login_as(a), f"/api/valet/waiting/{second.id}/take")
+    assert refused.status_code == 409 and refused.json()["code"] == "busy"
