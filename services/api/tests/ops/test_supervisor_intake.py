@@ -277,3 +277,47 @@ def test_a_car_offered_to_the_valet_is_accepted_through_the_registration_form(wo
     again = intake.register_with_guest(a, "0501110001", _entry(), card_number=11)
     offer.refresh_from_db()
     assert again.id == ticket.id and offer.status == "ACCEPTED"
+
+
+def test_a_card_whose_hook_still_holds_an_earlier_projects_key_is_refused_at_the_entrance(world):
+    """Owner, 2026-12-17: hooks belong to the place and keep a key across projects until it is released. A card whose
+    hook still holds another car's key is refused when the car is registered (supervisor or valet), naming that car
+    and project, instead of at parking."""
+    from tests.factories import assign
+    from tests.ops.intake_helpers import park
+
+    earlier = make_event(venue=world.event.venue, org=world.org, name="Earlier night")
+    other = world.valets[2]
+    assign(earlier, other)
+    open_shift(earlier, other, world.supervisor)
+    park(other, earlier, phone="+966501110077", card=11)  # its key hangs on hook 11 at this place
+    with pytest.raises(DomainError, match="card_hook_held") as refused:
+        _register(world, card=11)
+    assert refused.value.detail == {"ticket": "#011", "project": "Earlier night"}
+    valet = world.valets[0]
+    open_shift(world.event, valet, world.supervisor)
+    with pytest.raises(DomainError, match="card_hook_held"):
+        intake.register_with_guest(valet, "0501110005", _entry("NEW 5"), card_number=11)
+    assert _register(world, card=12).display_number == 12  # another card is fine
+
+
+def test_parking_on_a_hook_another_key_holds_names_that_car(world):
+    from ops.models import KeyOccupancy
+    from tests.factories import assign
+    from tests.ops.intake_helpers import JPEG, park
+
+    valet = world.valets[0]
+    open_shift(world.event, valet, world.supervisor)
+    ticket = _register(world, card=14)
+    assert intake.take_waiting(valet, ticket.id) == "taken"
+    intake.attach_intake_media(valet, ticket, JPEG, "image/jpeg")
+    intake.start_parking(valet, ticket)
+    intake.record_location(valet, ticket, "A", "1")
+    earlier = make_event(venue=world.event.venue, org=world.org, name="Earlier night")
+    assign(earlier, world.valets[2])
+    open_shift(earlier, world.valets[2], world.supervisor)
+    old = park(world.valets[2], earlier, phone="+966501110078", card=15)
+    KeyOccupancy.objects.filter(ticket=old).update(hook_number=14)  # a key hung there after this car was registered
+    with pytest.raises(DomainError, match="hook_occupied") as refused:
+        intake.complete_parking(valet, ticket, 14)
+    assert refused.value.detail == {"ticket": "#015", "project": "Earlier night"}

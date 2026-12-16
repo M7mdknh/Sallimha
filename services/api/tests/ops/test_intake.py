@@ -142,12 +142,19 @@ def test_parked_after_location_and_hook_releases_valet(on_shift):
 
 def test_hook_collision_rejected_across_events(on_shift):
     """AT-33 / AT-43: venue hooks are shared by every event at the venue; a key still on its tag's hook from an
-    earlier project blocks the same tag number in a later one."""
+    earlier project blocks the same tag number in a later one, now at registration (2026-12-17) and, should a key be
+    hung there meanwhile, at parking."""
     first = park(on_shift.valets[0], on_shift.event)
     later = make_event(venue=on_shift.event.venue, name="Later")
     v_later = make_staff(on_shift.org)
     open_shift(later, v_later, on_shift.supervisor)
-    ticket = register_and_confirm(v_later, later, phone="+966509999999", card=first.display_number)
+    with pytest.raises(DomainError) as refused:
+        register_and_confirm(v_later, later, phone="+966509999999", card=first.display_number)
+    assert (refused.value.code, refused.value.detail["project"]) == ("card_hook_held", on_shift.event.name)
+    ticket = register_and_confirm(v_later, later, phone="+966509999999", card=first.display_number + 1)
+    from ops.models import KeyOccupancy
+
+    KeyOccupancy.objects.filter(ticket=first).update(hook_number=ticket.display_number)  # hung there meanwhile
     through_photos(v_later, ticket)
     intake.start_parking(v_later, ticket)
     intake.record_location(v_later, ticket, "A", "3")

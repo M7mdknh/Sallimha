@@ -79,12 +79,29 @@ def number_in_use(event, number: int) -> bool:
     return Ticket.objects.filter(event=event, display_number=number).exclude(state__in=FREE_STATES).exists()
 
 
+def hook_holder(event, number: int) -> KeyOccupancy | None:
+    """The key still hanging on hook `number` at this place (ADR-0026: the tag's number is its hook). Hooks belong to
+    the place and keep a key across projects until it is released (ADR-0005 C1), so an earlier project's car can hold
+    the hook of a card number this project has not used yet."""
+    return (KeyOccupancy.objects.filter(key_station__venue_id=event.venue_id, hook_number=number,
+                                        released_at__isnull=True)
+            .select_related("ticket__event").order_by("id").first())
+
+
+def _held_elsewhere(holder: KeyOccupancy) -> DomainError:
+    ticket = holder.ticket
+    return DomainError("card_hook_held", ticket=f"#{ticket.display_number:03d}", project=ticket.event.name)
+
+
 def _allocate_number(event, card_number: int | None) -> int:
-    """The ticket's number: the paired card's (refused while another car holds it), or the next free one. The caller
-    holds the event row lock."""
+    """The ticket's number: the paired card's (refused while another car holds it, or while another car's key still
+    hangs on its hook at this place), or the next free one. The caller holds the event row lock."""
     if card_number is not None:
         if number_in_use(event, card_number):
             raise DomainError("card_in_use", ticket=f"#{card_number:03d}")
+        holder = hook_holder(event, card_number)
+        if holder is not None:  # 2026-12-17: refused at the entrance, not discovered at parking
+            raise _held_elsewhere(holder)
         return card_number
     event.display_seq += 1
     while number_in_use(event, event.display_seq):  # skip a number a card already holds
@@ -702,6 +719,10 @@ def complete_parking(valet, ticket, hook_number: int, key_station=None, now=None
                 send_parked(ticket, binding, now)
             _audit("ticket.parked", valet, ticket, hook=int(hook_number), zone=ticket.location_zone.code)
     except IntegrityError as exc:
+        holder = hook_holder(ticket.event, int(hook_number)) if str(hook_number).isdigit() else None
+        if holder is not None and holder.ticket_id != ticket.id:
+            raise DomainError("hook_occupied", ticket=f"#{holder.ticket.display_number:03d}",
+                              project=holder.ticket.event.name) from exc
         raise DomainError("hook_occupied") from exc
     return ticket
 
