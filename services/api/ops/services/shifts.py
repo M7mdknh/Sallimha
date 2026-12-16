@@ -73,6 +73,67 @@ def start_shift(actor, event, staff, now=None) -> Shift:
     return shift
 
 
+def projects_to_enter(staff):
+    """The open projects a valet may check in to (ADR-0030): on the project's team, the project open and not
+    archived, the place with it."""
+    from ops.models import Event
+
+    return (Event.objects.filter(org_id=staff.org_id, status=Event.Status.OPEN, archived_at__isnull=True,
+                                 assignments__staff=staff)
+            .select_related("venue").order_by("starts_at", "id"))
+
+
+def check_in(staff, event, now=None) -> Shift:
+    """A valet enters a project from the app (ADR-0030): starts their own shift there. Only a project whose team they
+    are on, open and not archived; one open shift per person (the database constraint decides between two taps). A
+    repeat for the project they are already in returns that shift."""
+    now = now or timezone.now()
+    if staff.role != Role.VALET or not staff.enabled:
+        raise DomainError("forbidden")
+    if event.org_id != staff.org_id or not EventAssignment.objects.filter(event=event, staff=staff).exists():
+        raise DomainError("not_on_project_team")
+    if event.status != event.Status.OPEN or event.archived_at is not None:
+        raise DomainError("event_closed")
+    current = open_shift_for(staff)
+    if current is not None:
+        if current.event_id == event.id:
+            return current
+        raise DomainError("shift_already_open", project=current.event.name)
+    try:
+        with transaction.atomic():
+            shift = Shift.objects.create(event=event, staff=staff, started_at=now, started_by=staff)
+            audit("shift.check_in", actor_id=staff.id, actor_label=actor_label(staff), channel="console",
+                  entity_type="shift", entity_id=shift.id, event_id=event.id, summary={"staff_id": staff.id})
+    except IntegrityError:
+        current = open_shift_for(staff)
+        if current is not None and current.event_id == event.id:
+            return current
+        raise DomainError("shift_already_open") from None
+    from messaging import notify  # local import: messaging depends on ops
+
+    notify.shift_started(shift)
+    return shift
+
+
+def check_out(staff, now=None) -> Shift | None:
+    """A valet leaves their project from the app (ADR-0030). Refused while they hold a car (the same rule as a
+    supervisor ending the shift: custody is never left open); None when there is no shift to leave."""
+    now = now or timezone.now()
+    with transaction.atomic():
+        shift = open_shift_for(staff, lock=True)
+        if shift is None:
+            return None
+        if live_task(staff) is not None:
+            raise DomainError("custody_open")
+        UnavailablePeriod.objects.filter(shift=shift, ended_at__isnull=True).update(ended_at=now)
+        shift.ended_at = now
+        shift.ended_by = staff
+        shift.save(update_fields=["ended_at", "ended_by"])
+        audit("shift.check_out", actor_id=staff.id, actor_label=actor_label(staff), channel="console",
+              entity_type="shift", entity_id=shift.id, event_id=shift.event_id, summary={"staff_id": staff.id})
+    return shift
+
+
 def end_shift(actor, shift, now=None) -> Shift:
     now = now or timezone.now()
     require(actor, Role.SUPERVISOR, shift.event)

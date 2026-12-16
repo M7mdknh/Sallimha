@@ -309,6 +309,7 @@ SPECTACULAR_SETTINGS = {
         "ContactStateEnum": "console.serializers.CONTACT_STATES",
         "EventStatusEnum": "console.serializers.EVENT_STATUSES",
         "TeamStatusEnum": "console.serializers.TEAM_STATUSES",
+        "WorkStatusEnum": "console.serializers.WORK_STATUSES",
         "IncidentStatusEnum": "console.serializers.INCIDENT_STATUSES",
         "RoleEnum": "console.serializers.ROLES",
         "CarryoverStatusEnum": "console.serializers.CARRYOVER_STATUSES",

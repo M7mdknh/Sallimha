@@ -132,6 +132,18 @@ def event_live(request, event_id):
     return out(s.LiveSnapshot, live.snapshot(scoped_event(actor, event_id), timezone.now()))
 
 
+@extend_schema(responses={200: s.TeamWork, 404: OpenApiResponse(description="Not found or out of scope")})
+@api_view(["GET"])
+@permission_classes([IsConsoleStaff])
+def event_team_work(request, event_id):
+    """Who did what in the project (ADR-0030): the supervisor's live page and the admin dashboard read the same rows."""
+    from ops.services import reports
+
+    actor = actor_of(request)
+    event = scoped_event(actor, event_id)
+    return out(s.TeamWork, {"generated_at": timezone.now(), **reports.team_work(event)})
+
+
 class ConsoleCommand(APIView):
     permission_classes = [IsConsoleStaff]
 

@@ -624,6 +624,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{event_id}/team-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Who did what in the project (ADR-0030): the supervisor's live page and the admin dashboard read the same rows. */
+        get: operations["events_team_work_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{event_id}/templates": {
         parameters: {
             query?: never;
@@ -1803,6 +1820,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/valet/check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The valet enters a project of their team (ADR-0030). */
+        post: operations["valet_check_in_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/valet/check-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The valet leaves their project; refused while they hold a car (ADR-0030). */
+        post: operations["valet_check_out_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/valet/intake": {
         parameters: {
             query?: never;
@@ -2462,6 +2513,17 @@ export interface components {
          * @enum {string}
          */
         CategoryEnum: "missing_vehicle" | "key_issue" | "damage" | "identity_dispute" | "notification_failure" | "operational_delay" | "complaint";
+        CheckInRequestRequest: {
+            event_id: number;
+        };
+        CheckInResponse: {
+            shift_id: number;
+            event_id: number;
+        };
+        CheckOutResponse: {
+            /** @description False when there was no project to leave */
+            left: boolean;
+        };
         ClearHoldRequestRequest: {
             reason: string;
             hold_id: number;
@@ -2677,6 +2739,8 @@ export interface components {
             request_to_ready: components["schemas"]["StageStat"];
             problems: components["schemas"]["DashboardProblems"];
             team: components["schemas"]["DashboardTeam"];
+            /** @description Who registered, parked and handed over each car (ADR-0030) */
+            cars_log: components["schemas"]["WorkCar"][];
         };
         DashboardCars: {
             receiving: number;
@@ -2695,14 +2759,6 @@ export interface components {
             maps_url: string | null;
             period: components["schemas"]["EventPeriod"];
         };
-        DashboardMember: {
-            staff_id: number;
-            name: string;
-            status: components["schemas"]["TeamStatusEnum"];
-            task: string | null;
-            parked: number;
-            delivered: number;
-        };
         DashboardProblems: {
             /** @description Items needing attention that nobody has acknowledged */
             alerts: number;
@@ -2717,7 +2773,7 @@ export interface components {
             busy: number;
             unavailable: number;
             not_started: number;
-            members: components["schemas"]["DashboardMember"][];
+            members: components["schemas"]["WorkMember"][];
         };
         DeadLetter: {
             id: number;
@@ -3735,6 +3791,13 @@ export interface components {
             ticket_id: number;
             status: string;
         };
+        TeamWork: {
+            /** Format: date-time */
+            generated_at: string;
+            members: components["schemas"]["WorkMember"][];
+            /** @description Up to 100, the latest activity first */
+            cars: components["schemas"]["WorkCar"][];
+        };
         TemplateCopy: {
             ar: string;
             en: string;
@@ -3966,6 +4029,14 @@ export interface components {
             /** Format: binary */
             photo: string;
         };
+        ValetProject: {
+            id: number;
+            name: string;
+            venue: string;
+            maps_url: string | null;
+            /** Format: date-time */
+            starts_at: string;
+        };
         ValetRecent: {
             ticket: string;
             type: components["schemas"]["TypeEnum"];
@@ -4115,6 +4186,8 @@ export interface components {
             me: components["schemas"]["ValetMe"];
             shift: components["schemas"]["ValetShift"] | null;
             assigned: components["schemas"]["ValetAssigned"] | null;
+            /** @description Without a shift: the open projects this valet may enter (ADR-0030) */
+            projects: components["schemas"]["ValetProject"][];
             venue: components["schemas"]["ValetVenue"] | null;
             customer_messages: components["schemas"]["CustomerMessagesEnum"];
             /** @description The car to bring back or move (ADR-0014) */
@@ -4181,6 +4254,53 @@ export interface components {
             detail?: string;
             hook_number: number;
         };
+        /** @description One car's people and times in the project, the latest activity first. */
+        WorkCar: {
+            ticket_id: number;
+            ticket: string;
+            plate: string;
+            vehicle: string;
+            state: components["schemas"]["TicketStateEnum"];
+            registered_by: string | null;
+            /** Format: date-time */
+            registered_at: string;
+            parked_by: string | null;
+            /** Format: date-time */
+            parked_at: string | null;
+            /** @description Who is bringing it back now */
+            bringing: string | null;
+            /** Format: date-time */
+            ready_at: string | null;
+            delivered_by: string | null;
+            /** Format: date-time */
+            delivered_at: string | null;
+        };
+        /** @description One person who worked a shift in the project (ADR-0030); `left` once their last shift there ended. */
+        WorkMember: {
+            staff_id: number;
+            name: string;
+            status: components["schemas"]["WorkStatusEnum"];
+            /** @description Tickets they are handling now */
+            task: string | null;
+            /**
+             * Format: date-time
+             * @description Their first shift's start in this project
+             */
+            since: string;
+            /** Format: date-time */
+            left_at: string | null;
+            registered: number;
+            parked: number;
+            delivered: number;
+        };
+        /**
+         * @description * `available` - available
+         *     * `busy` - busy
+         *     * `unavailable` - unavailable
+         *     * `left` - left
+         * @enum {string}
+         */
+        WorkStatusEnum: "available" | "busy" | "unavailable" | "left";
         /**
          * @description * `ok` - ok
          *     * `failing` - failing
@@ -5998,6 +6118,34 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    events_team_work_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamWork"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -10194,6 +10342,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AvailabilityResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    valet_check_in_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckInRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CheckInRequestRequest"];
+                "multipart/form-data": components["schemas"]["CheckInRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckInResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    valet_check_out_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per intended action; a repeat replays the stored result */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckOutResponse"];
                 };
             };
             400: {

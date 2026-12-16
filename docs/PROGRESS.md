@@ -2,6 +2,19 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-16 — Valets enter their project; the project shows who did what (ADR-0030)
+
+- **Valets:** the app opens on «اختر مشروعك» (open projects of their team), and «دخول المشروع» starts their own shift.
+  - In a project, a bar at the top says «تعمل الآن في …», with «مغادرة المشروع» (refused while holding a car).
+  - Supervisors can still start and end shifts.
+- **Supervisors:** the live project page gains «من أنجز ماذا»:
+  - everyone who worked there, those who left included, with what they handle now and the cars they registered,
+    parked and handed over;
+  - a car log naming who registered, parked, is bringing and handed over each car, and when.
+  - It refreshes every 5 s.
+- **Admins:** the dashboard shows the same rows and refreshes every 5 s, instead of 10 s and open shifts only.
+- **Checks:** backend tests, and the roles and valet-app browser tests (desktop and phone): PASS.
+
 ## 2026-12-16 — Website bookings always hear the decision
 
 - Confirming or declining a website booking now messages the customer on WhatsApp without marking it «تم التواصل»

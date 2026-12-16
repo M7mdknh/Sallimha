@@ -95,9 +95,21 @@ test("an admin adds a valet with a password, the valet signs in, and only the ad
   await person.page.getByLabel(/^كلمة المرور$/).fill(`harbour-${n}-lamp`);
   await person.page.getByRole("button", { name: /^دخول$/ }).click();
   await person.page.waitForURL(/\/work$/);
-  await expect(person.page.getByTestId("no-shift")).toContainText("ليلة العرض (تجريبي)"); // on the team, no shift yet
-  // The place's location, before the shift starts (ADR-0024).
-  await expect(person.page.getByTestId("place-map-link")).toHaveAttribute("href", /google\.com\/maps\?q=24\.7646,46\.6402/);
+  // On the team, no shift yet: the valet enters the project themselves (ADR-0030).
+  const picker = person.page.getByTestId("project-picker");
+  const option = picker.locator(".project-option", { hasText: "ليلة العرض (تجريبي)" });
+  await expect(option).toBeVisible();
+  // The place's location, before entering (ADR-0024).
+  await expect(option.getByTestId("place-map-link")).toHaveAttribute("href", /google\.com\/maps\?q=24\.7646,46\.6402/);
+  await option.getByRole("button", { name: "دخول المشروع" }).click();
+  const bar = person.page.getByTestId("project-bar");
+  await expect(bar).toContainText("تعمل الآن في");
+  await expect(bar).toContainText("ليلة العرض (تجريبي)");
+  await expect(person.page.getByTestId("waiting-list")).toBeVisible();
+  // Leaving asks once, then the picker is back.
+  await bar.getByRole("button", { name: "مغادرة المشروع" }).click();
+  await bar.getByRole("button", { name: "نعم، غادر" }).click();
+  await expect(person.page.getByTestId("project-picker")).toBeVisible();
 
   // The admin changes it: the valet's open session ends and only the new password works.
   await row.getByRole("button", { name: "تغيير كلمة المرور" }).click();

@@ -144,6 +144,34 @@ class Availability(ValetCommand):
         return out(s.AvailabilityResponse, {"availability": result})
 
 
+class CheckIn(ValetCommand):
+    """The valet enters a project of their team (ADR-0030)."""
+
+    @command_schema(s.CheckInRequest, s.CheckInResponse)
+    @idempotent_post
+    @domain_response
+    def post(self, request):
+        from ops.models import Event
+
+        staff = actor_of(request)
+        event_id = validated(s.CheckInRequest, request.data)["event_id"]
+        event = Event.objects.filter(pk=event_id, org_id=staff.org_id).first()
+        if event is None:
+            raise DomainError("not_on_project_team")
+        shift = shifts.check_in(staff, event)
+        return out(s.CheckInResponse, {"shift_id": shift.id, "event_id": event.id})
+
+
+class CheckOut(ValetCommand):
+    """The valet leaves their project; refused while they hold a car (ADR-0030)."""
+
+    @command_schema(None, s.CheckOutResponse)
+    @idempotent_post
+    @domain_response
+    def post(self, request):
+        return out(s.CheckOutResponse, {"left": shifts.check_out(actor_of(request)) is not None})
+
+
 class Intake(ValetCommand):
     @command_schema(s.ValetIntakeRequest, s.ValetIntakeResponse)
     @idempotent_post

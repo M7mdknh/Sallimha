@@ -8,15 +8,13 @@ import { navigate } from "../router";
 import { rememberEvent } from "../session";
 import { useT } from "../strings";
 import { usePoll } from "../usePoll";
+import { WorkCars, WorkTeam } from "../components/TeamWork";
 import { venueClock, venueTime } from "../venueTime";
 import { formatElapsed } from "./Live";
 
 const Duration = ({ seconds }: { seconds: number | null | undefined }) =>
   <Id>{seconds === null || seconds === undefined ? "—" : formatElapsed(seconds)}</Id>;
 
-const STATUS: Record<string, [string, string]> = {
-  available: ["success", "check"], busy: ["info", "car"], unavailable: ["neutral", "clock"],
-};
 
 /** Four counts in one band: what is parked, who is waiting, what was delivered, how long a request takes to be ready
  *  (defined on screen). No scores and no invented figures. */
@@ -87,29 +85,7 @@ function Team({ d }: { d: Board }) {
         <StatusPill tone="neutral" icon="clock" label={`${state("unavailable")} ${d.team.unavailable}`} />
         {d.team.not_started ? <span className="muted">{t("dashNotStarted")} <Id>{d.team.not_started}</Id></span> : null}
       </p>
-      {d.team.members.length === 0 ? <Empty text={t("teamNobodyOnShift")} /> : (
-        <div className="table-wrap">
-          <table className="table team-table">
-            <thead><tr><th scope="col">{t("dashColName")}</th><th scope="col">{t("dashColStatus")}</th>
-              <th scope="col">{t("dashColTask")}</th><th scope="col" className="num">{t("dashParkedBy")}</th>
-              <th scope="col" className="num">{t("dashDeliveredBy")}</th></tr></thead>
-            <tbody>
-              {d.team.members.map((m) => {
-                const [tone, icon] = STATUS[m.status];
-                return (
-                  <tr key={m.staff_id}>
-                    <th scope="row">{m.name}</th>
-                    <td><StatusPill tone={tone} icon={icon} label={state(m.status)} /></td>
-                    <td><Id>{m.task ?? "—"}</Id></td>
-                    <td className="num"><Id>{m.parked}</Id></td>
-                    <td className="num"><Id>{m.delivered}</Id></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <WorkTeam members={d.team.members} zone={d.event.time_zone} />
     </section>
   );
 }
@@ -136,6 +112,10 @@ function Body({ d }: { d: Board }) {
         <Problems d={d} />
         <Team d={d} />
       </div>
+      <section className="dash-section" aria-labelledby="dcars-h" data-testid="dash-cars">
+        <h2 id="dcars-h">{t("workCars")}</h2>
+        <WorkCars cars={d.cars_log} zone={zone} />
+      </section>
       <a className="row-link" href={`/events/${d.event.id}/report`}
         onClick={(e) => { e.preventDefault(); navigate(`/events/${d.event.id}/report`); }}>
         <span className="row-title">{t("dashFullReport")}</span>
@@ -152,7 +132,8 @@ export function Dashboard({ me: _me, eventHint }: { me: Me; eventHint?: number }
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [chosen, setChosen] = useState<number | undefined>(eventHint);
   useEffect(() => { api.events().then(setEvents).catch(() => undefined); }, []);
-  const poll = usePoll(() => api.dashboard(chosen), 10_000, [chosen]);
+  // The same pace as the valets' app, so the board follows the work as it happens (ADR-0030).
+  const poll = usePoll(() => api.dashboard(chosen), 5_000, [chosen]);
   const current = chosen ?? poll.data?.event.id;
   return (
     <main className="page dash">

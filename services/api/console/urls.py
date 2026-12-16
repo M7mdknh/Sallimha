@@ -12,6 +12,8 @@ urlpatterns = [
     # The valet app (ADR-0011): valets only; each call reaches the valet's own shift, task and ticket.
     path("valet/work", views_valet.work),
     path("valet/availability", views_valet.Availability.as_view()),
+    path("valet/check-in", views_valet.CheckIn.as_view()),
+    path("valet/check-out", views_valet.CheckOut.as_view()),
     path("valet/intake", views_valet.Intake.as_view()),
     path("valet/tickets/<int:ticket_id>/photo", views_valet.Photo.as_view()),
     path("valet/tickets/<int:ticket_id>/vehicle", views_valet.CorrectVehicle.as_view()),
@@ -36,6 +38,7 @@ urlpatterns = [
     path("staff/<int:staff_id>/team", views_admin.StaffTeam.as_view()),
     path("events/", views.events),
     path("events/<int:event_id>/live", views.event_live),
+    path("events/<int:event_id>/team-work", views.event_team_work),
     path("events/<int:event_id>/shifts", views.StartShift.as_view()),
     path("shifts/<int:shift_id>/end", views.EndShift.as_view()),
     path("alerts/<int:alert_id>/ack", views.AckAlert.as_view()),

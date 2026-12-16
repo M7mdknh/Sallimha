@@ -299,6 +299,27 @@ h3 { font-size: 16px; line-height: 1.5; color: var(--sl-plum); margin: 4px 0 0; 
 .valet-page { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 16px 16px 112px; display: grid; gap: 16px;
   align-content: start; }
 .valet-event { color: var(--sl-muted); font-size: 14px; }
+/* The project the valet works in (ADR-0030): entered first, then always on top. */
+.project-bar { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--sl-radius-card); background: var(--sl-plum);
+  color: var(--sl-surface); }
+.project-bar-label { font-size: 13px; color: #E4C68A; font-weight: 700; }
+.project-bar .project-name { margin: 0; font-size: 22px; line-height: 1.35; color: var(--sl-surface); }
+.project-bar-place { margin: 0; font-size: 14px; color: #CFC4DD; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.project-bar-place a { color: #E4C68A; }
+.project-bar .project-leave-btn { justify-self: start; color: var(--sl-surface); }
+.project-bar .project-leave-btn:hover { background: rgb(255 255 255 / 12%); }
+.project-leave { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--sl-radius-input); background: var(--sl-surface);
+  color: var(--sl-ink); }
+.project-leave p { margin: 0; }
+.project-pick { gap: 12px; }
+.project-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.project-option { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--sl-border); border-radius: var(--sl-radius-card); }
+.project-option .project-name { margin: 0; font-size: 20px; font-weight: 700; color: var(--sl-plum); }
+.project-option p { margin: 0; }
+/* Who did what (ADR-0030) */
+.team-table tr.is-left { color: var(--sl-muted); }
+.who-line { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
+.who-chip { white-space: nowrap; }
 .valet-event strong { color: var(--sl-plum); }
 .tabbar { position: fixed; inset-inline: 0; bottom: 0; z-index: 3; display: grid; grid-template-columns: 1fr 1fr;
   background: var(--sl-surface); border-block-start: 1px solid var(--sl-border);

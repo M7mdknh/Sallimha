@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import {
-  cameraPhoto, customerReady, customerRequests, device, enterCar, loginAs, loginValet, mainNav, noHorizontalOverflow, openTicket, PHONE, registerAndPark, SMALL_PHONE, takeFromList, taskStep, VALETS,
+  cameraPhoto, customerReady, customerRequests, device, enterCar, loginAs, loginValet, mainNav, noHorizontalOverflow, openProject, openTicket, PHONE, registerAndPark, SMALL_PHONE, takeFromList, taskStep, VALETS,
   typeKeyTag,
 } from "./helpers";
 
@@ -50,6 +50,15 @@ test("a valet registers, parks and delivers a car in the app; the customer is se
   await expect(page.getByRole("log").getByRole("button", { name: "ممتازة" }).last()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: new RegExp(VALETS.majed.phone.replace("+", "\\+")) })).toHaveCount(0);
   await valet.context.close();
+
+  // The supervisor's project page shows who did what, in step with the work (ADR-0030).
+  await page.goto("/operations");
+  await openProject(page);
+  const who = page.getByTestId("who-did-what");
+  const car = who.getByTestId("work-cars").locator(".row", { hasText: ticket });
+  await expect(car).toContainText(`ركنها ${VALETS.majed.name}`, { timeout: 15_000 });
+  await expect(car).toContainText(`سلّمها ${VALETS.majed.name}`);
+  await expect(who.getByTestId("work-team")).toContainText(VALETS.majed.name);
 });
 
 test("double taps and a second tab never repeat a registration, and the flow resumes where the server is", async (
