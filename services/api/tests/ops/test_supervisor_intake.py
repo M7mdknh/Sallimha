@@ -1,0 +1,106 @@
+"""The supervisor registers cars at the entrance; valets park them from a waiting list or by the supervisor's offer
+(ADR-0031). Synthetic people, numbers and cars; WhatsApp is SIMULATED."""
+
+import uuid
+
+import pytest
+from django.utils import timezone
+
+from core.errors import DomainError
+from core.models import AuditEvent
+from messaging.models import MessageOutbox
+from ops.models import Task, Ticket
+from ops.services import events, intake
+from tests.console.conftest import login_as
+from tests.factories import make_event, open_shift
+
+GUEST = "+966501110001"
+
+
+def _entry(plate="ABC 1234"):
+    return intake.vehicle_entry("OTHER", text=plate, description="Synthetic sedan")
+
+
+def _register(world, card=11, phone=GUEST, actor=None, plate="ABC 1234", **kw):
+    return intake.register_by_supervisor(actor or world.supervisor, world.event, phone, _entry(plate),
+                                         card_number=card, **kw)
+
+
+def _post(client, url, data=None):
+    return client.post(url, data or {}, format="json", HTTP_IDEMPOTENCY_KEY=uuid.uuid4().hex)
+
+
+# --- registering ---------------------------------------------------------------------------------------------------
+
+def test_the_supervisor_registers_a_car_without_a_job_and_the_customer_gets_the_ticket(world):
+    ticket = _register(world)
+    assert (ticket.state, ticket.display_number, ticket.registered_by_id) == ("RECEIVED", 11, world.supervisor.id)
+    assert not Task.objects.filter(ticket=ticket).exists()  # nobody holds a job: the supervisor holds the car
+    assert ticket.vehicle_plate == "ABC 1234" and ticket.bindings.get().language == "ar"
+    assert MessageOutbox.objects.filter(kind="guest.ticket", ticket=ticket).exists()
+    assert AuditEvent.objects.filter(action="ticket.register", entity_id=ticket.id, channel="console").exists()
+    # several in a row, without waiting for anyone
+    second = _register(world, card=12, phone="+966501110002", plate="XYZ 9")
+    assert list(intake.waiting_cars(world.event)) == [ticket, second]
+
+
+def test_only_a_supervisor_or_admin_of_the_open_project_registers(world):
+    with pytest.raises(DomainError, match="forbidden"):
+        _register(world, actor=world.valets[0])
+    other = make_event(name="Elsewhere")  # another organisation
+    with pytest.raises(DomainError, match="forbidden"):
+        intake.register_by_supervisor(world.supervisor, other, GUEST, _entry(), card_number=11)
+    assert _register(world, actor=world.admin).registered_by_id == world.admin.id
+    world.event.status = world.event.Status.CLOSED
+    world.event.save(update_fields=["status"])
+    with pytest.raises(DomainError, match="event_closed"):
+        _register(world, card=13, phone="+966501110003")
+
+
+def test_a_card_in_use_or_a_possible_duplicate_is_refused_and_leaves_nothing(world):
+    _register(world)
+    with pytest.raises(DomainError, match="card_in_use"):
+        _register(world, phone="+966501110002", plate="NEW 1")
+    with pytest.raises(DomainError, match="possible_duplicate"):
+        _register(world, card=12, phone="+966501110002")  # same plate still here
+    assert Ticket.objects.count() == 1
+    assert _register(world, card=12, phone="+966501110002", confirm_duplicate=True).display_number == 12
+
+
+def test_a_waiting_car_leaves_the_list_when_cancelled_and_blocks_closing(world):
+    ticket = _register(world)
+    with pytest.raises(DomainError, match="custody_open"):
+        events.close_event(world.admin, world.event)
+    intake.cancel_ticket(world.supervisor, ticket, "customer left", guest_has_vehicle_and_keys=True)
+    assert list(intake.waiting_cars(world.event)) == []
+
+
+def test_valets_on_shift_are_alerted_only_when_alerts_are_on(world, settings):
+    open_shift(world.event, world.valets[0], world.supervisor)
+    open_shift(world.event, world.valets[1], world.supervisor)
+    settings.VALET_WHATSAPP_ALERTS = False
+    _register(world)
+    assert not MessageOutbox.objects.filter(kind="valet.park_alert").exists()
+    settings.VALET_WHATSAPP_ALERTS = True
+    ticket = _register(world, card=12, phone="+966501110002", plate="XYZ 9")
+    rows = MessageOutbox.objects.filter(kind="valet.park_alert", ticket=ticket)
+    assert {r.staff_id for r in rows} == {world.valets[0].id, world.valets[1].id}
+    assert rows[0].params["ticket"] == "#012"
+
+
+def test_the_api_registers_and_the_live_page_lists_waiting_cars(world):
+    client = login_as(world.supervisor)
+    body = {"card_number": 21, "guest_phone": "0501110021", "guest_region": "SA", "language": "en",
+            "plate_kind": "OTHER", "plate_text": "API 21", "make_other": "Synthetic"}
+    response = _post(client, f"/api/events/{world.event.id}/intake", body)
+    assert response.status_code == 200, response.json()
+    assert response.json()["ticket"] == "#021"
+    live = client.get(f"/api/events/{world.event.id}/live").json()
+    (row,) = live["waiting"]
+    assert (row["ticket"], row["offered_to"], row["registered_by"]) == ("#021", None, world.supervisor.full_name)
+    assert _post(login_as(world.valets[0]), f"/api/events/{world.event.id}/intake", body).status_code in (403, 404)
+
+
+def test_registered_at_is_now(world):
+    before = timezone.now()
+    assert _register(world).created_at >= before

@@ -60,6 +60,25 @@ def alert_valets(req, now) -> int:
     return count
 
 
+def alert_park(ticket, now) -> int:
+    """ADR-0031: a car the supervisor took in waits to be parked. Same audience, link and switch as the request alert;
+    dropped at send time once a valet took it or the car left the list."""
+    if not settings.VALET_WHATSAPP_ALERTS:
+        return 0
+    shifts = (Shift.objects.filter(event_id=ticket.event_id, ended_at__isnull=True, staff__role=Role.VALET,
+                                   staff__enabled=True, availability=Shift.Availability.AVAILABLE,
+                                   break_pending=False).select_related("staff"))
+    count = 0
+    for shift in shifts:
+        row = outbox.enqueue(
+            "valet.park_alert", staff=shift.staff, ticket=ticket, template="valet.park_alert",
+            params={"ticket": f"#{ticket.display_number:03d}", "venue": ticket.event.venue.name,
+                    "__ui": {"kind": "url", "url": app_url(), "cta_key": APP_LINK_UI}},
+            dedupe_key=f"valet.park_alert:{ticket.id}:{shift.staff_id}", now=now)
+        count += row is not None
+    return count
+
+
 def reply_on_duty(staff, inb) -> None:
     """The staff reply to a valet who writes while on a project: the app link, never the customer menu."""
     outbox.note_inbound(staff=staff, at=inb.timestamp)  # their message opens the window for this reply

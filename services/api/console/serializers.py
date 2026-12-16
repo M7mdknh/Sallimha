@@ -122,6 +122,17 @@ class LiveRequest(serializers.Serializer):
     failed_offers = serializers.IntegerField()
 
 
+class LiveWaitingCar(serializers.Serializer):
+    """ADR-0031: a car the supervisor took in that no valet holds yet (an offered one shows to whom)."""
+    ticket_id = serializers.IntegerField()
+    ticket = serializers.CharField()
+    vehicle = serializers.CharField()
+    since = serializers.DateTimeField()
+    elapsed_s = serializers.IntegerField()
+    registered_by = serializers.CharField(allow_blank=True)
+    offered_to = serializers.CharField(allow_null=True)
+
+
 class TeamTask(serializers.Serializer):
     type = serializers.ChoiceField(choices=["INTAKE", "RETRIEVAL", "RELOCATION"])
     ticket = serializers.CharField()
@@ -167,6 +178,7 @@ class LiveSnapshot(serializers.Serializer):
     attention = AttentionItem(many=True)
     counts = serializers.DictField(child=serializers.IntegerField())
     requests = LiveRequest(many=True)
+    waiting = LiveWaitingCar(many=True, help_text="Cars waiting to be parked (ADR-0031), oldest first")
     team = TeamMember(many=True)
     not_started = StaffBrief(many=True)
     addable = StaffBrief(many=True, help_text="Organisation valets not yet on this event who can start a shift")

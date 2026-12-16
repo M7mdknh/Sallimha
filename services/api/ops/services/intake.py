@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from core.audit import audit
@@ -71,6 +72,20 @@ def number_in_use(event, number: int) -> bool:
     return Ticket.objects.filter(event=event, display_number=number).exclude(state__in=FREE_STATES).exists()
 
 
+def _allocate_number(event, card_number: int | None) -> int:
+    """The ticket's number: the paired card's (refused while another car holds it), or the next free one. The caller
+    holds the event row lock."""
+    if card_number is not None:
+        if number_in_use(event, card_number):
+            raise DomainError("card_in_use", ticket=f"#{card_number:03d}")
+        return card_number
+    event.display_seq += 1
+    while number_in_use(event, event.display_seq):  # skip a number a card already holds
+        event.display_seq += 1
+    event.save(update_fields=["display_seq"])
+    return event.display_seq
+
+
 def register_vehicle(valet, now=None, *, card_number: int | None = None) -> Ticket:
     """`card_number`: the paired card handed to the customer, whose key tag goes on the key (ADR-0022); the ticket
     takes its number. Without one (the retired WhatsApp flow, setup commands) the next free number is used."""
@@ -93,16 +108,7 @@ def register_vehicle(valet, now=None, *, card_number: int | None = None) -> Tick
             event = Event.objects.select_for_update(no_key=True).get(pk=shift.event_id)
             if event.status != Event.Status.OPEN:
                 raise DomainError("event_closed")
-            if card_number is not None:
-                if number_in_use(event, card_number):
-                    raise DomainError("card_in_use", ticket=f"#{card_number:03d}")
-                number = card_number
-            else:
-                event.display_seq += 1
-                while number_in_use(event, event.display_seq):  # skip a number a card already holds
-                    event.display_seq += 1
-                event.save(update_fields=["display_seq"])
-                number = event.display_seq
+            number = _allocate_number(event, card_number)
             ticket = Ticket.objects.create(event=event, display_number=number, registered_by=valet, created_at=now)
             Task.objects.create(event=event, ticket=ticket, type=Task.Type.INTAKE, status=Task.Status.ACCEPTED,
                                 assignee=valet, reserved_at=now, accepted_at=now)
@@ -289,6 +295,59 @@ def register_with_guest(valet, guest_phone: str, entry: VehicleEntry, language: 
         _audit("ticket.vehicle", valet, ticket, plate_kind=entry.kind, duplicate_confirmed=bool(twin))
         confirm_guest_phone(valet, ticket, parsed.e164, language=language, now=now)
     return Ticket.objects.get(pk=ticket.pk)
+
+
+def register_by_supervisor(actor, event, guest_phone: str, entry: VehicleEntry, language: str = "ar", *,
+                           region: str = "SA", confirm_duplicate: bool = False, card_number: int,
+                           now=None) -> Ticket:
+    """ADR-0031: the supervisor takes a car in at the entrance (number, plate, card) without waiting for a valet. One
+    transaction creates the ticket, binds the customer and queues their WhatsApp ticket, as a valet's registration,
+    but creates no job: the supervisor holds the car until a valet takes it from the waiting list or accepts the
+    supervisor's offer. Valets on shift are alerted (when alerts are on)."""
+    from ops.permissions import require
+    from ops.services.staff_whatsapp import alert_park
+
+    now = now or timezone.now()
+    require(actor, Role.SUPERVISOR, event)
+    if language not in ("ar", "en"):
+        raise DomainError("invalid_input")
+    if not isinstance(card_number, int) or card_number not in CARD_NUMBERS:
+        raise DomainError("card_invalid")
+    parsed = guest_number(guest_phone, region)
+    try:
+        with transaction.atomic():
+            lock_event(event.id)
+            event = Event.objects.select_for_update(no_key=True).get(pk=event.pk)
+            if event.status != Event.Status.OPEN or event.archived_at is not None:
+                raise DomainError("event_closed")
+            number = _allocate_number(event, card_number)
+            ticket = Ticket.objects.create(event=event, display_number=number, registered_by=actor, created_at=now)
+            twin = possible_duplicate(ticket, entry.key)
+            if twin is not None and not confirm_duplicate:
+                raise _duplicate(twin, actor)
+            apply_vehicle(ticket, entry)
+            binding = _create_binding(ticket, parsed.e164, language, actor, 1, now)
+            ticket.phone_confirmed_at = now
+            ticket.guest_language = language
+            _bump(ticket, "vehicle_plate", "plate_kind", "plate_key", "vehicle_description", "vehicle_raw",
+                  "vehicle_exception_reason", "vehicle_make", "vehicle_model", "vehicle_colour", "phone_confirmed_at",
+                  "guest_language")
+            send_ticket(ticket, binding, now)
+            _audit("ticket.register", actor, ticket, channel="console", waiting=True,
+                   duplicate_confirmed=bool(twin))
+            _audit("guest.phone_confirmed", actor, ticket, channel="console", masked=binding.phone_masked)
+            alert_park(ticket, now)
+    except IntegrityError as exc:
+        raise DomainError("card_in_use", ticket=f"#{card_number:03d}") from exc  # a race for the same card
+    return ticket
+
+
+def waiting_cars(event):
+    """Cars taken in by a supervisor that no valet holds yet (ADR-0031), oldest first. An offered car is not listed:
+    it waits for that valet's answer."""
+    held = Task.objects.filter(ticket=OuterRef("pk"), status__in=LIVE_TASK_STATUSES)
+    return (Ticket.objects.filter(event=event, state=Ticket.State.RECEIVED, parking_started_at__isnull=True)
+            .exclude(Exists(held)).order_by("created_at", "id"))
 
 
 def park(valet, ticket, zone_code: str, detail: str, hook_number: int, now=None, *, floor: str = "", note: str = "",

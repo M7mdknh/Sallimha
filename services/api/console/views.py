@@ -148,6 +148,25 @@ class ConsoleCommand(APIView):
     permission_classes = [IsConsoleStaff]
 
 
+class RegisterCar(ConsoleCommand):
+    """ADR-0031: the supervisor takes a car in at the entrance; it waits for a valet (no job yet)."""
+
+    @command_schema(s.ValetIntakeRequest, s.ValetIntakeResponse)
+    @idempotent_post
+    @domain_response
+    def post(self, request, event_id):
+        from console.views_valet import vehicle_from
+
+        actor = actor_of(request)
+        event = scoped_event(actor, event_id)
+        data = validated(s.ValetIntakeRequest, request.data)
+        ticket = intake.register_by_supervisor(actor, event, data["guest_phone"], vehicle_from(data),
+                                               data.get("language", "ar"), region=data.get("guest_region") or "SA",
+                                               confirm_duplicate=data.get("confirm_duplicate", False),
+                                               card_number=data["card_number"])
+        return out(s.ValetIntakeResponse, {"id": ticket.id, "ticket": f"#{ticket.display_number:03d}"})
+
+
 class StartShift(ConsoleCommand):
     @command_schema(s.StartShiftRequest, s.ShiftResponse)
     @idempotent_post

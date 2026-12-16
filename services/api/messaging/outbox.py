@@ -40,7 +40,8 @@ def _notify_worker() -> None:
     wake("outbox")
 
 
-STAFF_NOTICES = frozenset({"valet.request_alert", "valet.on_duty"})  # ADR-0028: pointers to the app, nothing more
+# ADR-0028 and ADR-0031: pointers to the app, nothing more
+STAFF_NOTICES = frozenset({"valet.request_alert", "valet.park_alert", "valet.on_duty"})
 
 
 def enqueue(kind: str, *, staff=None, binding=None, to_phone: str | None = None, template: str, params: dict,

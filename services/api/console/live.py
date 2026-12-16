@@ -78,6 +78,16 @@ def snapshot(event, now) -> dict:
             "assignee": task.assignee.full_name if task and task.status in LIVE_TASK_STATUSES else None,
             "location": _location(ticket), "hook": _hook(ticket), "failed_offers": req.failed_offers,
         })
+    waiting = []  # the valets' list is intake.waiting_cars; here offered cars show too, with the valet's name
+    for ticket in (Ticket.objects.filter(event=event, state=Ticket.State.RECEIVED, parking_started_at__isnull=True)
+                   .exclude(tasks__status__in=["RESERVED", "ACCEPTED"])
+                   .select_related("registered_by").order_by("created_at", "id")):
+        offer = (ticket.tasks.filter(type=Task.Type.INTAKE, status=Task.Status.OFFERED)
+                 .select_related("assignee").first())
+        waiting.append({"ticket_id": ticket.id, "ticket": _t(ticket), "vehicle": _vehicle(ticket),
+                        "since": ticket.created_at, "elapsed_s": int((now - ticket.created_at).total_seconds()),
+                        "registered_by": ticket.registered_by.full_name if ticket.registered_by_id else "",
+                        "offered_to": offer.assignee.full_name if offer else None})
     team = []
     on_shift = set()
     for shift in Shift.objects.filter(event=event, ended_at__isnull=True).select_related("staff"):
@@ -123,6 +133,7 @@ def snapshot(event, now) -> dict:
                        "ticket": _t(a.ticket) if a.ticket_id else None, "ticket_id": a.ticket_id} for a in alerts],
         "counts": counts,
         "requests": requests,
+        "waiting": waiting,
         "team": sorted(team, key=lambda m: (m["status"] != "available", m["name"])),
         "not_started": not_started,
     }

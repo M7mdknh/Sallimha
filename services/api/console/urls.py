@@ -39,6 +39,7 @@ urlpatterns = [
     path("events/", views.events),
     path("events/<int:event_id>/live", views.event_live),
     path("events/<int:event_id>/team-work", views.event_team_work),
+    path("events/<int:event_id>/intake", views.RegisterCar.as_view()),
     path("events/<int:event_id>/shifts", views.StartShift.as_view()),
     path("shifts/<int:shift_id>/end", views.EndShift.as_view()),
     path("alerts/<int:alert_id>/ack", views.AckAlert.as_view()),

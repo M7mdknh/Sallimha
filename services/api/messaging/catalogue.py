@@ -336,6 +336,14 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Parked — ticket {ticket}, {location}, key {hook}. Thank you.",
     },
     # ADR-0028: notices to valets; the work itself is in the app.
+    # ADR-0031: a car the supervisor took in at the entrance waits to be parked; a pointer to the app only.
+    "valet.park_alert": {
+        "ar": "*سيارة بانتظار الركن*\n\nرقم التذكرة: *{ticket}*\nالمكان: *{venue}*\n\n"
+        "استلمها المشرف عند المدخل. افتح التطبيق واختر السيارة من قائمة السيارات بانتظار الركن.",
+        "en": "*Car waiting to be parked*\n\nTicket: *{ticket}*\nPlace: *{venue}*\n\n"
+        "The supervisor took it in at the entrance. Open the app and pick it from the list of cars waiting to be "
+        "parked.",
+    },
     "valet.request_alert": {
         "ar": "*طلب سيارة جديد*\n\nرقم التذكرة: *{ticket}*\nالمكان: *{venue}*\n\n"
               "العميل ينتظر سيارته. افتح التطبيق واختر الطلب من القائمة لإحضارها.",
@@ -448,6 +456,7 @@ MESSAGES: dict[str, dict[str, str]] = {
 TEMPLATE_PARAMS: dict[str, tuple[str, ...]] = {
     "guest.ticket": ("ticket", "venue"),
     "valet.request_alert": ("ticket", "venue"),
+    "valet.park_alert": ("ticket", "venue"),
     "guest.parked": ("ticket",),
     "guest.parked_photo": ("ticket",),
     "guest.car_ready": ("pickup_point", "ticket"),
@@ -465,6 +474,7 @@ TEMPLATE_PARAMS: dict[str, tuple[str, ...]] = {
 # template. Any other template and language: the kind's name with "_" for ".".
 TEMPLATE_NAMES: dict[tuple[str, str], str] = {
     ("valet.request_alert", "ar"): "valet_request_alert_ar",
+    ("valet.park_alert", "ar"): "valet_park_alert_ar",
     # New templates are submitted as one template per language from the start, so a recategorised language never
     # blocks the other.
     ("booking.confirmed", "ar"): "booking_confirmed_ar",
