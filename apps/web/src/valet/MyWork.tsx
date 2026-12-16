@@ -81,6 +81,40 @@ function WaitingCars({ work, refresh }: { work: ValetWork; refresh: () => Promis
   );
 }
 
+/** Cars the supervisor took in at the entrance (ADR-0031): the first valet to tap «سأركنها» parks it, continuing as
+ *  with their own registration (photos, start parking, spot and hook). */
+function CarsToPark({ work, refresh }: { work: ValetWork; refresh: () => Promise<void> }) {
+  const { t } = useT();
+  const { run, busy, problem } = useAction(refresh);
+  const rows = work.waiting;
+  return (
+    <section className="card waiting to-park" aria-labelledby="to-park-h" data-testid="to-park-list">
+      <h2 id="to-park-h">{t("waitingToPark")} <span className="count"><Id>{rows.length}</Id></span></h2>
+      {!work.can_park ? <p className="muted">{work.intake ? t("finishParkingFirst") : t("takeWhenAvailable")}</p> : null}
+      {problem ? <p className="form-error" role="alert">{problem}</p> : null}
+      <ul className="waiting-rows">
+        {rows.map((r) => (
+          <li key={r.ticket_id} className="waiting-row is-ok" data-testid="to-park-row" data-ticket={r.ticket}>
+            <div className="waiting-main">
+              <p className="waiting-car">{r.vehicle}</p>
+              <p className="waiting-meta"><Id>{r.ticket}</Id> · {t("atTheEntrance")}</p>
+              <p className="waiting-tags">
+                <span className="waited">{t("waitedLabel")} <Id>{formatElapsed(r.waited_s)}</Id></span>
+              </p>
+            </div>
+            {work.can_park ? (
+              <button type="button" className="btn btn-primary" disabled={busy !== null}
+                onClick={() => run(`park:${r.ticket_id}`, (key) => api.valet.takeWaiting(r.ticket_id, key))}>
+                <Icon name="car" /> {t("takeToPark")}
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function MyWork({ work, refresh, serverNow }: { work: ValetWork; refresh: () => Promise<void>;
   serverNow: () => number }) {
   const { t, lang } = useT();
@@ -100,6 +134,7 @@ export function MyWork({ work, refresh, serverNow }: { work: ValetWork; refresh:
       {/* One key in both places: when a lost tap empties the list it moves below, keeping its "another valet took
           it" message instead of being remounted without it. */}
       {work.shift && waiting ? <WaitingCars key="waiting" work={work} refresh={refresh} /> : null}
+      {work.shift && work.waiting.length ? <CarsToPark work={work} refresh={refresh} /> : null}
       {work.task || work.intake ? null : (
         <section className="card task-card is-idle" data-testid="task-card" data-step="none">
           <h2>{t("noTask")}</h2>

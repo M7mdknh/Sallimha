@@ -5,6 +5,7 @@ import { Icon } from "../components/Icon";
 import { PlaceMapLink } from "../components/PlaceMapLink";
 import { ProjectTeamCard } from "../components/ProjectTeamCard";
 import { Id, LoadFailed, SkeletonRows, StaleBanner, StatusPill } from "../components/States";
+import { RegisterAtEntrance, WaitingToPark } from "../components/EntranceIntake";
 import { TicketPanel } from "../components/TicketPanel";
 import { navigate } from "../router";
 import { useT } from "../strings";
@@ -278,6 +279,11 @@ export function Live({ me, eventId, ticketId }: { me: Me; eventId: number; ticke
             )}
           </section>
 
+          {/* Problems first; then the entrance (ADR-0031), then the requests. */}
+          {snapshot.event.status === "OPEN" ? (
+            <RegisterAtEntrance eventId={eventId} disabled={disabled} onDone={refresh} />
+          ) : null}
+          <WaitingToPark rows={snapshot.waiting} warn={snapshot.wait_warning_s} current={ticketId} onOpen={openTicket} />
           <Queue rows={snapshot.requests} warn={snapshot.wait_warning_s} critical={snapshot.wait_critical_s}
             current={ticketId} onOpen={openTicket} />
 

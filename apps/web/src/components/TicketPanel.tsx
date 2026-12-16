@@ -69,6 +69,8 @@ const ACTIONS: Record<string, { endpoint: string; hint?: StringKey; fields: Fiel
     REASON] },
   offer_to: { endpoint: "offer-to", hint: "action_offer_to_hint", fields: [
     { name: "valet_id", label: "toStaff", kind: "staff", required: true }] },
+  offer_parking: { endpoint: "offer-parking", hint: "action_offer_parking_hint", fields: [
+    { name: "valet_id", label: "toStaff", kind: "staff", required: true }] },
   relocate_start: { endpoint: "relocate-start", hint: "action_relocate_start_hint", fields: [
     { name: "to_staff_id", label: "toStaff", kind: "staff", required: true }, REASON] },
   relocate_complete: { endpoint: "relocate-complete", hint: "action_relocate_complete_hint", fields: [

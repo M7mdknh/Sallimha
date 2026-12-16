@@ -122,6 +122,17 @@ class LiveRequest(serializers.Serializer):
     failed_offers = serializers.IntegerField()
 
 
+class LiveWaitingCar(serializers.Serializer):
+    """ADR-0031: a car the supervisor took in that no valet holds yet (an offered one shows to whom)."""
+    ticket_id = serializers.IntegerField()
+    ticket = serializers.CharField()
+    vehicle = serializers.CharField()
+    since = serializers.DateTimeField()
+    elapsed_s = serializers.IntegerField()
+    registered_by = serializers.CharField(allow_blank=True)
+    offered_to = serializers.CharField(allow_null=True)
+
+
 class TeamTask(serializers.Serializer):
     type = serializers.ChoiceField(choices=["INTAKE", "RETRIEVAL", "RELOCATION"])
     ticket = serializers.CharField()
@@ -167,6 +178,7 @@ class LiveSnapshot(serializers.Serializer):
     attention = AttentionItem(many=True)
     counts = serializers.DictField(child=serializers.IntegerField())
     requests = LiveRequest(many=True)
+    waiting = LiveWaitingCar(many=True, help_text="Cars waiting to be parked (ADR-0031), oldest first")
     team = TeamMember(many=True)
     not_started = StaffBrief(many=True)
     addable = StaffBrief(many=True, help_text="Organisation valets not yet on this event who can start a shift")
@@ -1130,6 +1142,13 @@ class ValetRequest(serializers.Serializer):
     mine = serializers.BooleanField(help_text="This valet parked the car")
 
 
+class ValetWaitingCar(serializers.Serializer):
+    ticket_id = serializers.IntegerField()
+    ticket = serializers.CharField()
+    vehicle = serializers.CharField()
+    waited_s = serializers.IntegerField()
+
+
 class ValetWork(serializers.Serializer):
     server_time = serializers.DateTimeField()
     me = ValetMe()
@@ -1142,6 +1161,8 @@ class ValetWork(serializers.Serializer):
     intake = ValetTask(allow_null=True, help_text="The car being registered (ADR-0014)")
     requests = ValetRequest(many=True, help_text="Waiting requests of this operation, longest wait first")
     can_take = serializers.BooleanField(help_text="On duty and not already bringing back or moving a car")
+    waiting = ValetWaitingCar(many=True, help_text="Cars the supervisor took in, waiting to be parked (ADR-0031)")
+    can_park = serializers.BooleanField(help_text="On duty and not already registering a car")
     recent = ValetRecent(many=True)
 
 

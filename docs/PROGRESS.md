@@ -2,6 +2,18 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-16 — The supervisor takes cars in at the entrance; valets park them from a waiting list (ADR-0031)
+
+- **Supervisor:** «تسجيل سيارة عند المدخل» on the live page: number, card, plate and car; several in a row. The
+  customer gets their WhatsApp ticket at once; the car waits in «سيارات بانتظار الركن».
+- **Valets:** «سأركنها» takes a waiting car (first tap wins), then photos, start parking, spot and key tag as usual.
+- **Offer:** the supervisor offers a waiting car to a named valet; accept, decline or lapse back to the list.
+- **Alert:** `valet.park_alert` to valets on shift (new templates `valet_park_alert` / `valet_park_alert_ar`, owner
+  submits), only with its own switch `VALET_PARK_ALERTS` (off until both are Active). An offered car is not the
+  valet's until they accept it.
+- **Checks:** backend suite PASS (14 new tests); full browser suite PASS (SIMULATED WhatsApp).
+  Real phones: BLOCKED.
+
 ## 2026-12-16 — Bookings that end after midnight are shown with their day
 
 - **Website form:** the end is chosen after the start: the rest of that day, then «صباح اليوم التالي» up to noon, each

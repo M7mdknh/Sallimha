@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
-import { ApiError, api, newKey, type ValetTask, type ValetWork } from "../api/client";
+import { ApiError, api, newKey, type Schemas, type ValetTask, type ValetWork } from "../api/client";
 import { Icon } from "../components/Icon";
 import { EMPTY_PHONE, PhoneField, readablePhone, type PhoneValue } from "../components/PhoneField";
 import { PlateField, plateBody, type PlateValue } from "../components/PlateField";
@@ -41,7 +41,12 @@ type Duplicate = { ticket: string; state: string; mine: boolean };
 
 /** Stage 1: the customer's number and the car, then the ticket is sent at once. The number as it will be read sits
  *  beside the Send button, so the valet reads it back to the customer; nothing else asks for confirmation. */
-function CustomerStage({ refresh }: { refresh: () => Promise<void> }) {
+export function CustomerStage({ refresh, register = api.valet.intake, onSent }: {
+  refresh: () => Promise<void>;
+  /** The supervisor's console registers into the waiting list instead (ADR-0031). */
+  register?: (body: Schemas["ValetIntakeRequestRequest"], key: string) => Promise<{ ticket: string }>;
+  onSent?: (ticket: string) => void;
+}) {
   const { t, verror, state, lang } = useT();
   const [d, setD] = useState<Draft>(readDraft);
   const [busy, setBusy] = useState(false);
@@ -69,10 +74,12 @@ function CustomerStage({ refresh }: { refresh: () => Promise<void> }) {
     setBusy(true);
     setErrors({});
     try {
-      await api.valet.intake(body, sent.current.key);
+      const done = await register(body, sent.current.key);
       sent.current = null;
       clearDraft();
+      setD(readDraft());
       setDuplicate(null);
+      onSent?.(done.ticket);
       await refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "generic";
@@ -451,6 +458,8 @@ export function Register({ work, refresh }: { work: ValetWork; refresh: () => Pr
   if (!task && !work.shift) return <main className="valet-page"><p className="state-block">{t("noShiftBody")}</p></main>;
 
   const stage = task ? SERVER_STAGE[task.step] ?? 2 : 1;
+  // Not theirs yet: a handover to acknowledge, or a waiting car offered to them (ADR-0031), answered on My work.
+  const answerFirst = task?.step === "custody_ack" || task?.step === "offer";
   return (
     <main className="valet-page">
       <section className="card task-card flow" aria-labelledby="reg-h" data-testid="register" data-step={task?.step ?? "customer"}>
@@ -462,7 +471,7 @@ export function Register({ work, refresh }: { work: ValetWork; refresh: () => Pr
         {task ? (
           <div className="task-vehicle-row">
             <p className="task-vehicle">{task.ticket.vehicle}</p>
-            {task.ticket.entry && task.step !== "custody_ack" && !correcting ? (
+            {task.ticket.entry && !answerFirst && !correcting ? (
               <button type="button" className="btn btn-quiet" onClick={() => setCorrecting(true)}>
                 <Icon name="edit" size={18} /> {t("correctDetails")}</button>
             ) : null}
@@ -487,11 +496,11 @@ export function Register({ work, refresh }: { work: ValetWork; refresh: () => Pr
                 () => setParked(task.ticket.number))} />
           </>
         ) : null}
-        {task?.step === "custody_ack" ? (
+        {answerFirst ? (
           <button type="button" className="btn btn-primary btn-big" onClick={() => navigate("/work")}>{t("navMyWork")}</button>
         ) : null}
         {task && !correcting && task.ticket.state === "RECEIVED" && !task.ticket.parking_started
-          && task.step !== "custody_ack" ? <StartOver key={task.ticket.id} task={task} refresh={refresh} /> : null}
+          && !answerFirst ? <StartOver key={task.ticket.id} task={task} refresh={refresh} /> : null}
         {task && task.ticket.state === "RECEIVED" && task.ticket.parking_started ? (
           <p className="muted small">{t("wrongCar")}</p>
         ) : null}

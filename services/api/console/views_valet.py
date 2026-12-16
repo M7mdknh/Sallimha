@@ -32,9 +32,10 @@ def _own_ticket(staff, ticket_id) -> Ticket:
 
 
 def _own_intake(staff, ticket_id) -> Ticket:
-    """The ticket this valet is registering right now (their live INTAKE task); anything else is 404."""
+    """The ticket this valet is registering right now (their accepted INTAKE task; an offer is not theirs yet,
+    ADR-0031); anything else is 404."""
     if not Task.objects.filter(assignee=staff, ticket_id=ticket_id, type=Task.Type.INTAKE,
-                               status__in=LIVE_TASK_STATUSES).exists():
+                               status=Task.Status.ACCEPTED).exists():
         raise Http404
     return Ticket.objects.select_related("event").get(pk=ticket_id)
 
@@ -281,7 +282,8 @@ class Accept(ValetCommand):
     def post(self, request, task_id):
         staff = actor_of(request)
         task = _own_task(staff, task_id)
-        accept = relocation.accept_move if task.type == Task.Type.RELOCATION else dispatch.accept_offer
+        accept = {Task.Type.RELOCATION: relocation.accept_move,
+                  Task.Type.INTAKE: intake.accept_parking_offer}.get(task.type, dispatch.accept_offer)
         return out(s.OutcomeResponse, _settle(accept(staff, task.id), ("accepted", "duplicate")))
 
 
@@ -292,7 +294,8 @@ class Decline(ValetCommand):
     def post(self, request, task_id):
         staff = actor_of(request)
         task = _own_task(staff, task_id)
-        decline = relocation.decline_move if task.type == Task.Type.RELOCATION else dispatch.decline_offer
+        decline = {Task.Type.RELOCATION: relocation.decline_move,
+                   Task.Type.INTAKE: intake.decline_parking_offer}.get(task.type, dispatch.decline_offer)
         return out(s.OutcomeResponse, _settle(decline(staff, task.id), ("declined",)))
 
 
@@ -310,6 +313,22 @@ class TakeRequest(ValetCommand):
             raise Http404
         return out(s.OutcomeResponse, _settle(dispatch.take_request(staff, request_id), ("taken", "duplicate"),
                                               {"gone": "request_taken"}))
+
+
+class TakeWaiting(ValetCommand):
+    """Take a car the supervisor took in (ADR-0031); the first valet to take it gets it. Only cars of the valet's own
+    project exist here; anything else is 404."""
+
+    @command_schema(None, s.OutcomeResponse)
+    @idempotent_post
+    @domain_response
+    def post(self, request, ticket_id):
+        staff = actor_of(request)
+        shift = shifts.open_shift_for(staff)
+        if shift is None or not Ticket.objects.filter(pk=ticket_id, event_id=shift.event_id).exists():
+            raise Http404
+        return out(s.OutcomeResponse, _settle(intake.take_waiting(staff, ticket_id), ("taken", "duplicate"),
+                                              {"gone": "car_taken"}))
 
 
 class Ready(ValetCommand):

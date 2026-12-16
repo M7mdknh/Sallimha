@@ -360,6 +360,9 @@ PUBLIC_APP_URL = os.environ.get("PUBLIC_APP_URL", "https://www.sallimhom.app").s
 # ADR-0028: the valets' new-request alerts start only when this is on, after Meta has approved the
 # valet_request_alert template (before that, each alert outside a valet's 24-hour window would fail at Meta).
 VALET_WHATSAPP_ALERTS = os.environ.get("VALET_WHATSAPP_ALERTS", "").strip().lower() in {"1", "true", "on", "yes"}
+# ADR-0031: the "car waiting to be parked" alert has its own templates (valet_park_alert / _ar), so its own switch: on
+# only once both are Active, or every supervisor registration would queue refused messages.
+VALET_PARK_ALERTS = os.environ.get("VALET_PARK_ALERTS", "").strip().lower() in {"1", "true", "on", "yes"}
 STAFF_CHANNEL = _env("STAFF_CHANNEL", "app")
 if STAFF_CHANNEL not in {"app", "whatsapp"}:
     raise ImproperlyConfigured("STAFF_CHANNEL must be app or whatsapp")

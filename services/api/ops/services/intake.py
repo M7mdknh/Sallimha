@@ -2,9 +2,11 @@
 
 import re
 from dataclasses import dataclass
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from core.audit import audit
@@ -51,8 +53,14 @@ def _lock_ticket(ticket) -> Ticket:
     return Ticket.objects.select_for_update(no_key=True).get(pk=ticket.pk)
 
 
+def owned_intake_task(ticket) -> Task | None:
+    """The registration someone holds: an accepted job. A waiting car offered to a valet (ADR-0031) is not theirs
+    until they accept it, so no photo, start parking, correction or start over before that."""
+    return Task.objects.filter(ticket=ticket, type=Task.Type.INTAKE, status=Task.Status.ACCEPTED).first()
+
+
 def _require_owner(valet, ticket) -> Task:
-    task = intake_task(ticket)
+    task = owned_intake_task(ticket)
     if task is None or task.assignee_id != valet.id:
         raise DomainError("not_intake_owner")
     return task
@@ -69,6 +77,20 @@ FREE_STATES = (Ticket.State.DELIVERED, Ticket.State.CANCELLED)  # a card's numbe
 
 def number_in_use(event, number: int) -> bool:
     return Ticket.objects.filter(event=event, display_number=number).exclude(state__in=FREE_STATES).exists()
+
+
+def _allocate_number(event, card_number: int | None) -> int:
+    """The ticket's number: the paired card's (refused while another car holds it), or the next free one. The caller
+    holds the event row lock."""
+    if card_number is not None:
+        if number_in_use(event, card_number):
+            raise DomainError("card_in_use", ticket=f"#{card_number:03d}")
+        return card_number
+    event.display_seq += 1
+    while number_in_use(event, event.display_seq):  # skip a number a card already holds
+        event.display_seq += 1
+    event.save(update_fields=["display_seq"])
+    return event.display_seq
 
 
 def register_vehicle(valet, now=None, *, card_number: int | None = None) -> Ticket:
@@ -93,16 +115,7 @@ def register_vehicle(valet, now=None, *, card_number: int | None = None) -> Tick
             event = Event.objects.select_for_update(no_key=True).get(pk=shift.event_id)
             if event.status != Event.Status.OPEN:
                 raise DomainError("event_closed")
-            if card_number is not None:
-                if number_in_use(event, card_number):
-                    raise DomainError("card_in_use", ticket=f"#{card_number:03d}")
-                number = card_number
-            else:
-                event.display_seq += 1
-                while number_in_use(event, event.display_seq):  # skip a number a card already holds
-                    event.display_seq += 1
-                event.save(update_fields=["display_seq"])
-                number = event.display_seq
+            number = _allocate_number(event, card_number)
             ticket = Ticket.objects.create(event=event, display_number=number, registered_by=valet, created_at=now)
             Task.objects.create(event=event, ticket=ticket, type=Task.Type.INTAKE, status=Task.Status.ACCEPTED,
                                 assignee=valet, reserved_at=now, accepted_at=now)
@@ -289,6 +302,195 @@ def register_with_guest(valet, guest_phone: str, entry: VehicleEntry, language: 
         _audit("ticket.vehicle", valet, ticket, plate_kind=entry.kind, duplicate_confirmed=bool(twin))
         confirm_guest_phone(valet, ticket, parsed.e164, language=language, now=now)
     return Ticket.objects.get(pk=ticket.pk)
+
+
+def register_by_supervisor(actor, event, guest_phone: str, entry: VehicleEntry, language: str = "ar", *,
+                           region: str = "SA", confirm_duplicate: bool = False, card_number: int,
+                           now=None) -> Ticket:
+    """ADR-0031: the supervisor takes a car in at the entrance (number, plate, card) without waiting for a valet. One
+    transaction creates the ticket, binds the customer and queues their WhatsApp ticket, as a valet's registration,
+    but creates no job: the supervisor holds the car until a valet takes it from the waiting list or accepts the
+    supervisor's offer. Valets on shift are alerted (when alerts are on)."""
+    from ops.permissions import require
+    from ops.services.staff_whatsapp import alert_park
+
+    now = now or timezone.now()
+    require(actor, Role.SUPERVISOR, event)
+    if language not in ("ar", "en"):
+        raise DomainError("invalid_input")
+    if not isinstance(card_number, int) or card_number not in CARD_NUMBERS:
+        raise DomainError("card_invalid")
+    parsed = guest_number(guest_phone, region)
+    try:
+        with transaction.atomic():
+            lock_event(event.id)
+            event = Event.objects.select_for_update(no_key=True).get(pk=event.pk)
+            if event.status != Event.Status.OPEN or event.archived_at is not None:
+                raise DomainError("event_closed")
+            number = _allocate_number(event, card_number)
+            ticket = Ticket.objects.create(event=event, display_number=number, registered_by=actor, created_at=now)
+            twin = possible_duplicate(ticket, entry.key)
+            if twin is not None and not confirm_duplicate:
+                raise _duplicate(twin, actor)
+            apply_vehicle(ticket, entry)
+            binding = _create_binding(ticket, parsed.e164, language, actor, 1, now)
+            ticket.phone_confirmed_at = now
+            ticket.guest_language = language
+            _bump(ticket, "vehicle_plate", "plate_kind", "plate_key", "vehicle_description", "vehicle_raw",
+                  "vehicle_exception_reason", "vehicle_make", "vehicle_model", "vehicle_colour", "phone_confirmed_at",
+                  "guest_language")
+            send_ticket(ticket, binding, now)
+            _audit("ticket.register", actor, ticket, channel="console", waiting=True,
+                   duplicate_confirmed=bool(twin))
+            _audit("guest.phone_confirmed", actor, ticket, channel="console", masked=binding.phone_masked)
+            alert_park(ticket, now)
+    except IntegrityError as exc:
+        raise DomainError("card_in_use", ticket=f"#{card_number:03d}") from exc  # a race for the same card
+    return ticket
+
+
+def waiting_cars(event):
+    """Cars taken in by a supervisor that no valet holds yet (ADR-0031), oldest first. An offered car is not listed:
+    it waits for that valet's answer."""
+    held = Task.objects.filter(ticket=OuterRef("pk"), status__in=LIVE_TASK_STATUSES)
+    return (Ticket.objects.filter(event=event, state=Ticket.State.RECEIVED, parking_started_at__isnull=True)
+            .exclude(Exists(held)).order_by("created_at", "id"))
+
+
+def take_waiting(staff, ticket_id: int, now=None) -> str:
+    """ADR-0031: a free valet takes a car from the waiting list; the first to take it gets it, as with the requests list
+    (ADR-0014). It becomes their registration job, continued as usual (photos, start parking, spot and hook). Returns
+    taken | duplicate | gone | busy | not_available; shift, scope and availability are rechecked under the locks."""
+    now = now or timezone.now()
+    shift = shifts.open_shift_for(staff)
+    if shift is None or not staff.enabled or staff.role != Role.VALET:
+        return "not_available"
+    try:
+        with transaction.atomic():
+            lock_event(shift.event_id)
+            ticket = (Ticket.objects.select_for_update(no_key=True)
+                      .filter(pk=ticket_id, event_id=shift.event_id).first())
+            if ticket is None:
+                return "gone"
+            held = intake_task(ticket)
+            if held is not None and held.assignee_id == staff.id and held.status == Task.Status.ACCEPTED:
+                return "duplicate"
+            if not shifts.on_duty(staff, shift.event):
+                return "not_available"
+            if shifts.holds_registration(staff):
+                return "busy"
+            if (held is not None or ticket.state != Ticket.State.RECEIVED or ticket.parking_started_at is not None
+                    or shift.event.status != Event.Status.OPEN
+                    or Task.objects.filter(ticket=ticket, status__in=LIVE_TASK_STATUSES).exists()):
+                return "gone"
+            Task.objects.create(event_id=shift.event_id, ticket=ticket, type=Task.Type.INTAKE,
+                                status=Task.Status.ACCEPTED, assignee=staff, reserved_at=now, accepted_at=now)
+            _audit("ticket.take_waiting", staff, ticket)
+    except IntegrityError as exc:
+        from ops.services.dispatch import _violated
+
+        return "busy" if _violated(exc) == "one_live_intake_per_staff" else "gone"
+    return "taken"
+
+
+def _waiting(ticket) -> bool:
+    return (ticket.state == Ticket.State.RECEIVED and ticket.parking_started_at is None
+            and not Task.objects.filter(ticket=ticket, status__in=LIVE_TASK_STATUSES).exists())
+
+
+def offer_parking_to(actor, ticket, valet, now=None) -> Task:
+    """ADR-0031: the supervisor offers a waiting car to a named valet. Custody does not move until the valet accepts in
+    the app; declined or lapsed (the project's hard limit) it returns to the waiting list."""
+    from ops.permissions import require
+    from ops.services.dispatch import timings
+
+    now = now or timezone.now()
+    require(actor, Role.SUPERVISOR, ticket.event)
+    if valet.org_id != ticket.event.org_id or valet.role != Role.VALET or not valet.enabled:
+        raise DomainError("receiver_unavailable")
+    try:
+        with transaction.atomic():
+            lock_event(ticket.event_id)
+            if not shifts.on_duty(valet, ticket.event) or shifts.holds_registration(valet):
+                raise DomainError("receiver_unavailable")
+            ticket = _lock_ticket(ticket)
+            if not _waiting(ticket):
+                raise DomainError("invalid_state")
+            task = Task.objects.create(event=ticket.event, ticket=ticket, type=Task.Type.INTAKE,
+                                       status=Task.Status.OFFERED, assignee=valet, reserved_at=now,
+                                       hard_deadline=now + timedelta(seconds=timings(ticket.event)["hard_limit_s"]))
+            _audit("ticket.offer_parking", actor, ticket, channel="console", valet=valet.id, task_id=task.id)
+    except IntegrityError as exc:
+        from ops.services.dispatch import _violated
+
+        raise DomainError("receiver_unavailable" if _violated(exc) == "one_live_intake_per_staff"
+                          else "invalid_state") from exc
+    return task
+
+
+def _locked_parking_offer(staff, task_id: int) -> Task | None:
+    ticket_id = Task.objects.filter(pk=task_id, type=Task.Type.INTAKE).values_list("ticket_id", flat=True).first()
+    if ticket_id is None:
+        return None
+    Ticket.objects.select_for_update(no_key=True).get(pk=ticket_id)  # canonical order: ticket → task
+    task = Task.objects.select_for_update(no_key=True).get(pk=task_id)
+    return task if task.assignee_id == staff.id else None
+
+
+def accept_parking_offer(staff, task_id: int, now=None) -> str:
+    """The valet accepts the supervisor's offer: the car becomes their registration job.
+    Returns accepted | duplicate | stale."""
+    now = now or timezone.now()
+    with transaction.atomic():
+        task = _locked_parking_offer(staff, task_id)
+        if task is None:
+            return "stale"
+        if task.status == Task.Status.ACCEPTED:
+            return "duplicate"
+        if (task.status != Task.Status.OFFERED or (task.hard_deadline and now > task.hard_deadline)
+                or shifts.open_shift_for(staff, task.event) is None or not staff.enabled):
+            return "stale"
+        task.status = Task.Status.ACCEPTED
+        task.accepted_at = now
+        task.save(update_fields=["status", "accepted_at"])
+        _audit("ticket.offer_parking_accepted", staff, task.ticket, task_id=task.id)
+    return "accepted"
+
+
+def _release_parking_offer(task, now, reason: str) -> None:
+    task.status = Task.Status.RELEASED
+    task.released_at = now
+    task.release_reason = reason
+    task.save(update_fields=["status", "released_at", "release_reason"])
+    shifts.on_task_released(task.assignee, now)
+    _audit(f"ticket.offer_parking_{reason}", task.assignee, task.ticket, task_id=task.id)
+
+
+def decline_parking_offer(staff, task_id: int, now=None) -> str:
+    """declined | stale. The car returns to the waiting list."""
+    now = now or timezone.now()
+    with transaction.atomic():
+        task = _locked_parking_offer(staff, task_id)
+        if task is None or task.status != Task.Status.OFFERED:
+            return "stale"
+        _release_parking_offer(task, now, "declined")
+    return "declined"
+
+
+def expire_parking_offers(now=None) -> int:
+    """Worker: an offer nobody answered within the hard limit returns the car to the waiting list."""
+    now = now or timezone.now()
+    expired = 0
+    for task_id in Task.objects.filter(type=Task.Type.INTAKE, status=Task.Status.OFFERED,
+                                       hard_deadline__lte=now).values_list("id", flat=True):
+        with transaction.atomic():
+            ticket_id = Task.objects.get(pk=task_id).ticket_id
+            Ticket.objects.select_for_update(no_key=True).get(pk=ticket_id)
+            task = Task.objects.select_for_update(no_key=True).get(pk=task_id)
+            if task.status == Task.Status.OFFERED and task.hard_deadline <= now:
+                _release_parking_offer(task, now, "expired")
+                expired += 1
+    return expired
 
 
 def park(valet, ticket, zone_code: str, detail: str, hook_number: int, now=None, *, floor: str = "", note: str = "",
@@ -491,7 +693,7 @@ def transfer_intake(actor, ticket, to_staff, reason: str, now=None) -> CustodyTr
             if not shifts.on_duty(to_staff, ticket.event) or shifts.holds_registration(to_staff):
                 raise DomainError("receiver_unavailable")
             ticket = _lock_ticket(ticket)
-            task = intake_task(ticket)
+            task = owned_intake_task(ticket)  # an offered or waiting car is offered again, not handed over
             if task is None or ticket.state != Ticket.State.RECEIVED:
                 raise DomainError("invalid_state")
             previous = task.assignee
@@ -542,7 +744,7 @@ def cancel_ticket(actor, ticket, reason: str, *, guest_has_vehicle_and_keys: boo
         if not is_supervisor:
             # The registering valet may start over until Start parking, even after the ticket was sent (ADR-0014):
             # the customer still has the car and keys, which the valet confirms.
-            task = intake_task(ticket)
+            task = owned_intake_task(ticket)
             if task is None or task.assignee_id != actor.id:
                 raise DomainError("forbidden")
         if ticket.parking_started_at is not None:

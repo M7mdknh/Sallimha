@@ -15,6 +15,7 @@ All console actions require authenticated staff, role permission and event scope
 | Resolve/close incidents | No | No | Yes | Yes | Yes |
 | Exceptional request or verified handover | No | Assigned events; reason required | Yes | Yes | Yes |
 | Cancel empty ticket | No | Assigned events; reason | Yes | Yes | Yes |
+| Take a car in at the entrance (ADR-0031): register it for the waiting list; offer a waiting car to a named valet | Take one from the waiting list; accept or decline an offer | Assigned events | Yes | Yes | Yes |
 | Declare unclaimed and approve custody | No | Propose | Approve | Approve | Approve |
 | Reports and filtered export | No | Live operational view only | Yes, no guest-phone bulk export | Yes | Yes |
 | People directory / role grants | No | No | Only below manager | Only below admin | All; protect last super admin |

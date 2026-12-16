@@ -58,6 +58,11 @@ def register() -> None:
                    bool(row.binding_id) and row.binding.revoked_at is None)
     hooks.register("guest.ticket", relevant=_binding_active)
     # ADR-0028: an alert is pointless once the request left the open list or the valet's shift ended.
+    # ADR-0031: pointless once a valet holds the car, it was cancelled, or the valet's shift ended.
+    hooks.register("valet.park_alert", relevant=lambda row: bool(
+        row.ticket_id and row.ticket.state == Ticket.State.RECEIVED and row.ticket.parking_started_at is None
+        and not row.ticket.tasks.filter(status__in=["RESERVED", "OFFERED", "ACCEPTED"]).exists()
+        and Shift.objects.filter(staff_id=row.staff_id, event_id=row.ticket.event_id, ended_at__isnull=True).exists()))
     hooks.register("valet.request_alert", relevant=lambda row: bool(
         row.ticket_id and RetrievalRequest.objects.filter(ticket_id=row.ticket_id, state="QUEUED").exists()
         and Shift.objects.filter(staff_id=row.staff_id, event_id=row.ticket.event_id, ended_at__isnull=True).exists()))

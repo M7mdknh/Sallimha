@@ -129,6 +129,8 @@ export const api = {
       call<Schemas["AvailabilityResponse"]>("POST", "/api/valet/availability", { available }, key),
     intake: (body: Schemas["ValetIntakeRequestRequest"], key: string) =>
       call<Schemas["ValetIntakeResponse"]>("POST", "/api/valet/intake", body, key),
+    takeWaiting: (ticketId: number, key: string) =>
+      call<Schemas["OutcomeResponse"]>("POST", `/api/valet/waiting/${ticketId}/take`, {}, key),
     photo: (ticketId: number, photo: Blob, key: string) => {
       const form = new FormData();
       form.append("photo", photo, "car.jpg");
@@ -176,6 +178,9 @@ export const api = {
   allEvents: () => call<EventSummary[]>("GET", "/api/events/?archived=1"),
   live: (eventId: number) => call<LiveSnapshot>("GET", `/api/events/${eventId}/live`),
   teamWork: (eventId: number) => call<Schemas["TeamWork"]>("GET", `/api/events/${eventId}/team-work`),
+  /** ADR-0031: the supervisor takes a car in at the entrance; it waits for a valet. */
+  registerCar: (eventId: number, body: Schemas["ValetIntakeRequestRequest"], key: string) =>
+    call<Schemas["ValetIntakeResponse"]>("POST", `/api/events/${eventId}/intake`, body, key),
   ticket: (ticketId: number) => call<TicketDetail>("GET", `/api/tickets/${ticketId}`),
   ackAlert: (alertId: number, key: string) =>
     call<Schemas["AlertAckResponse"]>("POST", `/api/alerts/${alertId}/ack`, {}, key),

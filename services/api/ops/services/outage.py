@@ -294,7 +294,7 @@ def start_intake(actor, event, *, valet, guest_phone: str, entry, confirmed_via:
 def _intake_owner(ticket):
     from ops.services import intake
 
-    task = intake.intake_task(ticket)
+    task = intake.owned_intake_task(ticket)
     if task is None:
         raise DomainError("invalid_state")
     return task.assignee
