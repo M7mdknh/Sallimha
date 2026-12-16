@@ -2,6 +2,14 @@
 
 Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT RUN. Results obtained with the local fake WhatsApp transport are **SIMULATED** and are not real integration evidence.
 
+## 2026-12-17 — A card whose hook holds an earlier project's key is refused at registration
+
+- **Found (owner's phone):** car #001 was refused at parking: hook 1 at the place still held the key of #001 from an
+  earlier project (keys stay until released; card numbers are checked per project).
+- **Change:** registration (valet or supervisor) refuses that card at once, naming the car and project; parking's
+  refusal names the car too; messages say the admin releases it under «سيارات متبقية». ADR-0026 amendment.
+- **Checks:** backend suite PASS (2 new tests, 2 updated to the earlier refusal).
+
 ## 2026-12-16 — The supervisor takes cars in at the entrance; valets park them from a waiting list (ADR-0031)
 
 - **Supervisor:** «تسجيل سيارة عند المدخل» on the live page: number, card, plate and car; several in a row. The

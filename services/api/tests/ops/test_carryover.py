@@ -40,18 +40,18 @@ def test_key_hook_reserved_across_events_until_explicit_release(ops):
     next_event = make_event(venue=ops.event.venue, name="Next night")
     v = make_staff(ops.org)
     open_shift(next_event, v, ops.manager)
-    other = register_and_confirm(v, next_event, "+966501112222", card=ticket.display_number)  # the same tag number
-    through_photos(v, other)
-    intake.start_parking(v, other)
-    intake.record_location(v, other, "A", "1")
-    with pytest.raises(DomainError) as err:
-        intake.complete_parking(v, other, other.display_number)
-    assert err.value.code == "hook_occupied"
+    with pytest.raises(DomainError) as err:  # the same tag number: refused at registration (2026-12-17)
+        register_and_confirm(v, next_event, "+966501112222", card=ticket.display_number)
+    assert err.value.code == "card_hook_held"
     with pytest.raises(DomainError):
         carryover.release_carryover(ops.supervisor, case, "collected_verified", "Owner collected")
     carryover.release_carryover(ops.manager, case, "collected_verified", "Owner showed ticket and ID in person")
     assert KeyOccupancy.objects.get(ticket=ticket, hook_number=ticket.display_number).release_reason == \
         "carryover_release"
+    other = register_and_confirm(v, next_event, "+966501112222", card=ticket.display_number)
+    through_photos(v, other)
+    intake.start_parking(v, other)
+    intake.record_location(v, other, "A", "1")
     intake.complete_parking(v, other, other.display_number)
 
 

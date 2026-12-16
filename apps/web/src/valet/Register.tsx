@@ -86,6 +86,10 @@ export function CustomerStage({ refresh, register = api.valet.intake, onSent }: 
       if (code === "possible_duplicate" && err instanceof ApiError) {
         setDuplicate({ ticket: String(err.detail.ticket ?? ""), state: String(err.detail.ticket_state ?? ""),
           mine: Boolean(err.detail.mine) });
+      } else if (CARD_CODES.test(code) && err instanceof ApiError) {
+        // which car holds the number or its hook (2026-12-17), so the supervisor knows what to release
+        const held = err.detail.ticket ? ` (${String(err.detail.ticket)}${err.detail.project ? ` · ${String(err.detail.project)}` : ""})` : "";
+        setErrors({ card: verror(code) + held });
       } else if (CARD_CODES.test(code)) setErrors({ card: verror(code) });
       else if (PHONE_CODES.test(code)) setErrors({ phone: verror(code) });
       else if (PLATE_CODES.test(code)) setErrors({ plate: verror(code) });

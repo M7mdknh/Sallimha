@@ -57,3 +57,10 @@
 ## Consequences
 - The place's "key hooks" figure is now informational for parking. It still limits nothing else.
 - BLOCKED until observed: a real plate checked against the two-row display at a venue.
+
+## Amendment 2026-12-17: a hook still holding an earlier project's key
+Hooks belong to the place and keep a key across projects until it is released (ADR-0005 C1), while card numbers are
+checked per project. A card whose hook still held another car's key was accepted at registration and refused only at
+parking («خطاف هذا الرقم مشغول»), as the owner found. Now the registration (valet or supervisor) refuses such a card
+(`card_hook_held`, naming the car and project), and a refusal at parking names the car holding the hook. The admin
+frees it with «تحرير المفتاح والمركبة» under Carryover.
