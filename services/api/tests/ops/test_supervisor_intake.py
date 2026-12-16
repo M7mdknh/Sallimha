@@ -78,10 +78,11 @@ def test_a_waiting_car_leaves_the_list_when_cancelled_and_blocks_closing(world):
 def test_valets_on_shift_are_alerted_only_when_alerts_are_on(world, settings):
     open_shift(world.event, world.valets[0], world.supervisor)
     open_shift(world.event, world.valets[1], world.supervisor)
-    settings.VALET_WHATSAPP_ALERTS = False
+    settings.VALET_WHATSAPP_ALERTS = True  # the request alert's switch alone sends nothing: own templates, own switch
+    settings.VALET_PARK_ALERTS = False
     _register(world)
     assert not MessageOutbox.objects.filter(kind="valet.park_alert").exists()
-    settings.VALET_WHATSAPP_ALERTS = True
+    settings.VALET_PARK_ALERTS = True
     ticket = _register(world, card=12, phone="+966501110002", plate="XYZ 9")
     rows = MessageOutbox.objects.filter(kind="valet.park_alert", ticket=ticket)
     assert {r.staff_id for r in rows} == {world.valets[0].id, world.valets[1].id}
@@ -210,3 +211,35 @@ def test_an_offer_needs_a_free_valet_of_the_project_and_a_waiting_car(world):
         intake.offer_parking_to(world.supervisor, second, b)  # not waiting any more
     with pytest.raises(DomainError, match="forbidden"):
         intake.offer_parking_to(world.valets[2], ticket, a)
+
+
+
+def test_an_offered_car_is_not_the_valets_until_they_accept(world):
+    from tests.ops.intake_helpers import JPEG
+
+    a = world.valets[0]
+    open_shift(world.event, a, world.supervisor)
+    ticket = _register(world)
+    intake.offer_parking_to(world.supervisor, ticket, a)
+    with pytest.raises(DomainError, match="not_intake_owner"):
+        intake.attach_intake_media(a, ticket, JPEG, "image/jpeg")
+    with pytest.raises(DomainError, match="not_intake_owner"):
+        intake.start_parking(a, ticket)
+    with pytest.raises(DomainError, match="forbidden"):
+        intake.cancel_ticket(a, ticket, "start over", guest_has_vehicle_and_keys=True)
+    app = login_as(a)
+    assert _post(app, f"/api/valet/tickets/{ticket.id}/start-parking").status_code in (404, 409)  # refused
+    assert _post(app, f"/api/valet/tickets/{ticket.id}/phone",
+                 {"guest_phone": "0501110099", "guest_region": "SA", "language": "ar"}).status_code in (404, 409)
+    ticket.refresh_from_db()
+    assert (ticket.state, ticket.parking_started_at) == ("RECEIVED", None)
+
+
+def test_a_customer_may_ask_for_the_car_while_it_still_waits_at_the_entrance(world):
+    from ops.models import RetrievalRequest
+    from ops.services import retrieval
+
+    ticket = _register(world)
+    req, _ = retrieval.request_retrieval(ticket.bindings.get(), ticket)
+    assert req.state == RetrievalRequest.State.WAITING_FOR_PARKING  # handled once it is parked, as for any car
+    assert list(intake.waiting_cars(world.event)) == [ticket]  # still waiting to be parked

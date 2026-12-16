@@ -53,8 +53,14 @@ def _lock_ticket(ticket) -> Ticket:
     return Ticket.objects.select_for_update(no_key=True).get(pk=ticket.pk)
 
 
+def owned_intake_task(ticket) -> Task | None:
+    """The registration someone holds: an accepted job. A waiting car offered to a valet (ADR-0031) is not theirs
+    until they accept it, so no photo, start parking, correction or start over before that."""
+    return Task.objects.filter(ticket=ticket, type=Task.Type.INTAKE, status=Task.Status.ACCEPTED).first()
+
+
 def _require_owner(valet, ticket) -> Task:
-    task = intake_task(ticket)
+    task = owned_intake_task(ticket)
     if task is None or task.assignee_id != valet.id:
         raise DomainError("not_intake_owner")
     return task
@@ -687,7 +693,7 @@ def transfer_intake(actor, ticket, to_staff, reason: str, now=None) -> CustodyTr
             if not shifts.on_duty(to_staff, ticket.event) or shifts.holds_registration(to_staff):
                 raise DomainError("receiver_unavailable")
             ticket = _lock_ticket(ticket)
-            task = intake_task(ticket)
+            task = owned_intake_task(ticket)  # an offered or waiting car is offered again, not handed over
             if task is None or ticket.state != Ticket.State.RECEIVED:
                 raise DomainError("invalid_state")
             previous = task.assignee
@@ -738,7 +744,7 @@ def cancel_ticket(actor, ticket, reason: str, *, guest_has_vehicle_and_keys: boo
         if not is_supervisor:
             # The registering valet may start over until Start parking, even after the ticket was sent (ADR-0014):
             # the customer still has the car and keys, which the valet confirms.
-            task = intake_task(ticket)
+            task = owned_intake_task(ticket)
             if task is None or task.assignee_id != actor.id:
                 raise DomainError("forbidden")
         if ticket.parking_started_at is not None:

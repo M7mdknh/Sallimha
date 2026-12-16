@@ -61,9 +61,9 @@ def alert_valets(req, now) -> int:
 
 
 def alert_park(ticket, now) -> int:
-    """ADR-0031: a car the supervisor took in waits to be parked. Same audience, link and switch as the request alert;
-    dropped at send time once a valet took it or the car left the list."""
-    if not settings.VALET_WHATSAPP_ALERTS:
+    """ADR-0031: a car the supervisor took in waits to be parked. Same audience and link as the request alert, its own
+    switch (its templates are approved separately); dropped at send time once a valet took it or it left the list."""
+    if not settings.VALET_PARK_ALERTS:
         return 0
     shifts = (Shift.objects.filter(event_id=ticket.event_id, ended_at__isnull=True, staff__role=Role.VALET,
                                    staff__enabled=True, availability=Shift.Availability.AVAILABLE,

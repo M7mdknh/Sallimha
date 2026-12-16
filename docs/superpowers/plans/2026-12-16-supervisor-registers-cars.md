@@ -68,12 +68,12 @@ since}]`, `can_park: bool`.
 
 **Files:** `ops/services/intake.py`, `ops/services/dispatch.py` (`expire_offers`), `console/valet.py` (`_intake_step`
 → `"offer"` when OFFERED), `console/views_valet.py` (Accept/Decline route INTAKE), `console/views.py`, `console/live.py`
-(action `assign_parking`). Test: same file.
+(action `offer_parking`). Test: same file.
 
 **Produces:** `intake.offer_parking_to(actor, ticket, valet, now=None) -> Task`;
 `intake.accept_parking_offer(staff, task_id, now=None) -> str` (`accepted|duplicate|stale`);
 `intake.decline_parking_offer(staff, task_id, now=None) -> str` (`declined|stale`);
-`POST /api/tickets/<id>/assign-parking {staff_id}`.
+`POST /api/tickets/<id>/offer-parking {valet_id}`.
 
 - [ ] Tests: offer → OFFERED with hard_deadline; accept → ACCEPTED; decline → RELEASED and back on list; expiry →
   RELEASED; offer to a busy/other-project valet refused; offered car not takeable by others.

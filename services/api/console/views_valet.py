@@ -32,9 +32,10 @@ def _own_ticket(staff, ticket_id) -> Ticket:
 
 
 def _own_intake(staff, ticket_id) -> Ticket:
-    """The ticket this valet is registering right now (their live INTAKE task); anything else is 404."""
+    """The ticket this valet is registering right now (their accepted INTAKE task; an offer is not theirs yet,
+    ADR-0031); anything else is 404."""
     if not Task.objects.filter(assignee=staff, ticket_id=ticket_id, type=Task.Type.INTAKE,
-                               status__in=LIVE_TASK_STATUSES).exists():
+                               status=Task.Status.ACCEPTED).exists():
         raise Http404
     return Ticket.objects.select_related("event").get(pk=ticket_id)
 

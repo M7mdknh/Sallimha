@@ -29,12 +29,14 @@ supervisor able to assign one; WhatsApp messages kept for both the customer and 
   is the same exception tool as handing a request nobody took (ADR-0014), not routine dispatch: AT-59 still holds,
   and the route is `offer-parking` like `offer-to`. Audited `ticket.offer_parking*`.
 - **Alert.** Valets on shift and not on a break get `valet.park_alert` (WhatsApp Utility templates
-  `valet_park_alert` / `valet_park_alert_ar`, ticket and place, link to `/work`), only while `VALET_WHATSAPP_ALERTS`
-  is on, dropped at send time once a valet holds the car (ADR-0028's rules).
+  `valet_park_alert` / `valet_park_alert_ar`, ticket and place, link to `/work`), only while its own switch
+  `VALET_PARK_ALERTS` is on, dropped at send time once a valet holds the car (ADR-0028's rules).
+- **An offer is not ownership.** Photos, start parking, corrections and start over need an accepted job: a valet
+  holding only an offer must accept it first.
 - **Unchanged.** Corrections and cancelling from the car panel; a waiting car blocks closing the project.
 
 ## Consequences
-- The owner submits the two `valet_park_alert` templates; until they are approved, keep `VALET_WHATSAPP_ALERTS` as it
-  is for the request alert (both use it).
+- The owner submits the two `valet_park_alert` templates and sets `VALET_PARK_ALERTS=true` only once both are Active;
+  until then nothing is queued (with `VALET_WHATSAPP_ALERTS` on, each alert would otherwise fail at Meta).
 - Real phones: the customer's ticket on a supervisor's registration and the valet alert are BLOCKED until seen on a
   real phone; simulated tests pass.

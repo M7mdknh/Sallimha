@@ -89,5 +89,14 @@ test("the supervisor takes cars in at the entrance; one valet takes a car from t
   await parkIt(sara.page, { zone: "B", spot: "5" });
 
   await expect(page.getByTestId("waiting-to-park")).toHaveCount(0, { timeout: 15_000 }); // nothing left waiting
+
+  // At the entrance the supervisor is often on a phone: the form fits.
+  const phone = await device(browser, PHONE);
+  await loginAs(phone.page, "supervisor");
+  await phone.page.getByTestId("entrance-intake").getByRole("button", { name: "تسجيل سيارة" }).click();
+  await expect(phone.page.getByTestId("entrance-intake").locator("form")).toBeVisible();
+  await noHorizontalOverflow(phone.page, "supervisor's entrance form on a phone");
+  if (process.env.SHOTS) await phone.page.screenshot({ path: `${process.env.SHOTS}/entrance-phone.png`, fullPage: true });
+  await phone.context.close();
   for (const d of [majed, sara]) await d.context.close();
 });

@@ -1,6 +1,7 @@
 # Supervisor registers cars; valets park them from a waiting list (design)
 
-Date: 2026-12-16. Status: proposed, awaiting the owner's approval. Decision record to write: ADR-0031.
+Date: 2026-12-16. Status: approved by the owner 2026-12-16; built (ADR-0031). As built: the offer route is `offer-parking` (AT-59), the
+alert has its own switch `VALET_PARK_ALERTS`, and only an accepted job counts as holding the car. Decision record to write: ADR-0031.
 
 ## Why
 At a busy entrance many cars arrive together while the valets are still out parking. Today only a valet can register

@@ -9,8 +9,9 @@ Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT 
 - **Valets:** «سأركنها» takes a waiting car (first tap wins), then photos, start parking, spot and key tag as usual.
 - **Offer:** the supervisor offers a waiting car to a named valet; accept, decline or lapse back to the list.
 - **Alert:** `valet.park_alert` to valets on shift (new templates `valet_park_alert` / `valet_park_alert_ar`, owner
-  submits), only with `VALET_WHATSAPP_ALERTS`.
-- **Checks:** backend suite PASS (12 new tests); browser test `supervisor-intake.spec.ts` PASS (SIMULATED WhatsApp).
+  submits), only with its own switch `VALET_PARK_ALERTS` (off until both are Active). An offered car is not the
+  valet's until they accept it.
+- **Checks:** backend suite PASS (14 new tests); full browser suite PASS (SIMULATED WhatsApp).
   Real phones: BLOCKED.
 
 ## 2026-12-16 — Valets enter their project; the project shows who did what (ADR-0030)
