@@ -66,6 +66,9 @@ matters.
 - **Customer's summary on WhatsApp** (form, one message or chat): the end names its day, e.g. «2:00 ص (صباح الأربعاء 16
   ديسمبر)».
 - **Requests page:** the team sees the same, with the date.
-- **WhatsApp form (Flow):** unchanged, so nothing to republish. It cannot change its end list after the start is
-  chosen; the summary above shows the customer the day it understood.
+- **WhatsApp form (Flow), new version:** its end list is the same day's times, then «صباح اليوم التالي» up to noon,
+  each saying so (ids `HH:MM+1`), with a line under it: «تنتهي بعد منتصف الليل؟ اختر من «صباح اليوم التالي».». A Flow
+  cannot change a list after another answer, so both groups are always there. The app sends that list only with
+  `WHATSAPP_BOOKING_FLOW_NEXT_DAY=true`, set together with the new version's `WHATSAPP_BOOKING_FLOW_ID` (an older
+  form declares exactly its own data and may not open with more). Old answers (`HH:MM`) still follow the rule above.
 - **Not done:** a converted project still records only its start (the project has no end time to fill).

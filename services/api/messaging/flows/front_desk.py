@@ -39,6 +39,8 @@ FORM_BOOKING = ("book_form",)
 CHAT_BOOKING = ("book_details",)
 MAX_PLACES = 7  # list rows: places + "Another place" + Back + Cancel ≤ 10 (WhatsApp)
 TIME_SLOT = re.compile(r"^([01]\d|2[0-3]):(00|30)$")  # the form's 30-minute slots
+END_SLOT = re.compile(r"^([01]\d|2[0-3]):(00|30)(\+1)?$")  # "+1": the next morning, chosen as such (2026-12-16)
+NEXT_DAY = "+1"
 TYPE_LABELS = {"wedding": "type_wedding", "conference": "type_conference", "party": "type_party",
                "hospitality": "type_hospitality", "other": "type_other"}
 CAR_LABELS = {"lt50": "cars_lt50", "50_150": "cars_50_150", "150_300": "cars_150_300", "300": "cars_300"}
@@ -507,6 +509,16 @@ def time_slots() -> list[str]:
     return [f"{h:02d}:{m:02d}" for h in range(24) for m in (0, 30)]
 
 
+def end_slots(lang: str) -> list[dict]:
+    """The WhatsApp form's end choices (2026-12-16): the same day's times, then the next morning up to noon, each saying
+    so, since most events end after midnight. Sent only to the form version that declares them
+    (WHATSAPP_BOOKING_FLOW_NEXT_DAY)."""
+    morning = "صباح اليوم التالي" if lang == "ar" else "next morning"
+    return ([{"id": t, "title": show_time(t, lang)} for t in time_slots()]
+            + [{"id": t + NEXT_DAY, "title": f"{show_time(t, lang)} ({morning})"}
+               for t in time_slots() if t <= "12:00"])
+
+
 def show_time(value: str, lang: str, start: str | None = None) -> str:
     """"20:30" → "8:30 م" / "8:30 pm"; an end earlier than the start is the next day. Typed text is shown as typed."""
     if not TIME_VALUE.match(value or ""):
@@ -524,7 +536,9 @@ def show_end(d: dict, lang: str) -> str:
     end at or before the start is the next day: "2:00 ص (صباح الثلاثاء 16 ديسمبر)". A same-day end (a morning event)
     is shown as is."""
     end, start = d.get("end", ""), d.get("start", "")
-    if not (TIME_VALUE.match(end or "") and TIME_VALUE.match(start or "")) or end > start:
+    chosen_next = (end or "").endswith(NEXT_DAY)
+    end = (end or "").removesuffix(NEXT_DAY)
+    if not (TIME_VALUE.match(end) and TIME_VALUE.match(start or "")) or (end > start and not chosen_next):
         return show_time(end, lang)
     try:
         next_day = (date.fromisoformat(d.get("date", "")) + timedelta(days=1)).isoformat()
@@ -555,6 +569,7 @@ def form_data(lang: str, today: date) -> dict:
     return {"types": [{"id": k, "title": button_title(v, lang)} for k, v in TYPE_LABELS.items()],
             "cars": [{"id": k, "title": button_title(v, lang)} for k, v in CAR_LABELS.items()],
             "times": [{"id": t, "title": show_time(t, lang)} for t in time_slots()],
+            **({"end_times": end_slots(lang)} if settings.WHATSAPP_BOOKING_FLOW_NEXT_DAY else {}),
             "min_date": today.isoformat(), "max_date": (today + timedelta(days=365)).isoformat()}
 
 
@@ -575,8 +590,8 @@ def clean_form(raw: dict, *, today: date) -> tuple[dict, bool]:
             answers["date"] = day.isoformat()
     except ValueError:
         pass
-    for key in ("start", "end"):
-        if TIME_SLOT.match(str(raw.get(key, ""))):
+    for key, slot in (("start", TIME_SLOT), ("end", END_SLOT)):
+        if slot.match(str(raw.get(key, ""))):
             answers[key] = raw[key]
     complete = all(answers.get(k) for k in ("name", "place", "type", "cars", "date", "start", "end"))
     return answers, complete

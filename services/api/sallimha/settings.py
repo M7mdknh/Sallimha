@@ -346,6 +346,10 @@ if WHATSAPP_BOOKING_FLOW_ID and not WHATSAPP_BOOKING_FLOW_ID.isdigit():
 # The optional rating form after a customer-service conversation ends (infra/whatsapp/rating-flow.json). Without it the
 # customer rates with three buttons and no note.
 WHATSAPP_RATING_FLOW_ID = os.environ.get("WHATSAPP_RATING_FLOW_ID", "").strip()
+# The booking form version whose end list has "next morning" times (infra/whatsapp/booking-flow.json, 2026-12-16). Turn
+# on together with WHATSAPP_BOOKING_FLOW_ID of that version: an older form does not declare the list and may not open.
+WHATSAPP_BOOKING_FLOW_NEXT_DAY = os.environ.get("WHATSAPP_BOOKING_FLOW_NEXT_DAY", "").strip().lower() in {
+    "1", "true", "on", "yes"}
 if WHATSAPP_RATING_FLOW_ID and not WHATSAPP_RATING_FLOW_ID.isdigit():
     raise ImproperlyConfigured("WHATSAPP_RATING_FLOW_ID must be the numeric Flow ID shown in WhatsApp Manager")
 # Staff work in the web app; customers use WhatsApp (ADR-0011). "whatsapp" keeps the retired valet conversation for

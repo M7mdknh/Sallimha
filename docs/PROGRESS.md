@@ -8,6 +8,9 @@ Newest first. Status vocabulary: PASS / PASS (SIMULATED) / FAIL / BLOCKED / NOT 
   under its real date.
 - **Customer's WhatsApp summary and the Requests page:** an overnight end names its day, e.g. «2:00 ص (صباح الأربعاء 16
   ديسمبر)». Morning events (9 AM → 11 AM, 1 AM → 5 AM) stay on the same day.
+- **WhatsApp form:** a new version of `infra/whatsapp/booking-flow.json` lists «صباح اليوم التالي» end times; the owner
+  publishes it and sets `WHATSAPP_BOOKING_FLOW_ID` to it with `WHATSAPP_BOOKING_FLOW_NEXT_DAY=true` (BLOCKED until
+  seen on a real phone).
 - The rule itself was already right (an end at or before the start is the next day); what changed is that the
   customer and the team now see it. ADR-0029 amendment.
 - **Checks:** backend suite PASS (new: overnight and morning cases, website and WhatsApp); browser tests

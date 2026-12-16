@@ -73,10 +73,12 @@ def _form_when(data: dict) -> dict:
     except (TypeError, ValueError):
         return {}
     start, end = data.get("start", ""), data.get("end", "")
+    chosen_next = end.endswith("+1")  # the form's "next morning" choice (2026-12-16)
+    end = end.removesuffix("+1")
     if not (TIME_VALUE.match(start) and TIME_VALUE.match(end)):
         return {"event_date": day}
     return {"event_date": day, "start_time": time.fromisoformat(start), "end_time": time.fromisoformat(end),
-            "ends_next_day": end <= start}
+            "ends_next_day": chosen_next or end <= start}
 
 
 def record_booking(phone: str, language: str, data: dict, *,
